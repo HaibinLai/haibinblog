@@ -108,6 +108,16 @@ const wordCount = countArticleWords(post.body ?? '');
       import { initPaperFigures } from '../../lib/paper-figures';
       initPaperFigures();
 
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || event.data?.type !== 'matrix-io-height') return;
+        const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[data-matrix-io]')]
+          .find((candidate) => candidate.contentWindow === event.source);
+        const height = Number(event.data.height);
+        if (frame && Number.isFinite(height) && height >= 300 && height <= 2400) {
+          frame.style.height = `${height}px`;
+        }
+      });
+
       const renderMermaidDiagrams = async () => {
         const mermaidBlocks = [
           ...Array.from(document.querySelectorAll<HTMLElement>('.prose pre[data-language="mermaid"]')),

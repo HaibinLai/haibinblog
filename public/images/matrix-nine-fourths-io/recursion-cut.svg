@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" role="img" aria-labelledby="title desc">
+  <title id="title">在平方根 M 处切断递归树得到 I/O 上界</title>
+  <desc id="desc">边长 n 的根节点每层产生 r 个边长缩小 u 倍的子问题，到边长 b 约等于平方根 M 时共有 r 的 L 次方个驻留子问题，每个搬运 b 平方个 word。</desc>
+  <rect width="900" height="340" rx="18" fill="#faf8f5"/>
+  <g font-family="sans-serif" fill="#392c33">
+    <text x="42" y="40" font-size="20" font-weight="700">一条简单的上界调度：在 b ≈ √M 处切断递归树</text>
+    <path d="M450 100 L265 160 M450 100 L450 160 M450 100 L635 160 M265 205 L160 253 M265 205 L267 253 M450 205 L450 253 M635 205 L633 253 M635 205 L740 253" stroke="#b69da4" stroke-width="2" fill="none"/>
+    <rect x="360" y="65" width="180" height="48" rx="9" fill="#f5e6eb" stroke="#9b4b63"/>
+    <text x="450" y="95" text-anchor="middle" font-size="17" font-weight="700" fill="#6c2b41">边长 n</text>
+    <rect x="192" y="160" width="145" height="44" rx="8" fill="#f7eee7" stroke="#bd8e5f"/>
+    <rect x="378" y="160" width="145" height="44" rx="8" fill="#f7eee7" stroke="#bd8e5f"/>
+    <rect x="564" y="160" width="145" height="44" rx="8" fill="#f7eee7" stroke="#bd8e5f"/>
+    <text x="265" y="188" text-anchor="middle" font-size="16">n / u</text><text x="450" y="188" text-anchor="middle" font-size="16">n / u</text><text x="635" y="188" text-anchor="middle" font-size="16">n / u</text>
+    <text x="450" y="149" text-anchor="middle" font-size="14" fill="#6f6266">每个节点分出 r 个子乘法（只画出三个）</text>
+    <path d="M45 244 H855" stroke="#9e4460" stroke-dasharray="8 6" stroke-width="2" fill="none"/>
+    <rect x="58" y="257" width="175" height="47" rx="8" fill="#e8f1f3" stroke="#63919b"/>
+    <rect x="363" y="257" width="175" height="47" rx="8" fill="#e8f1f3" stroke="#63919b"/>
+    <rect x="668" y="257" width="175" height="47" rx="8" fill="#e8f1f3" stroke="#63919b"/>
+    <text x="145" y="286" text-anchor="middle" font-size="16" fill="#34606b">边长 b 的驻留块</text>
+    <text x="450" y="286" text-anchor="middle" font-size="16" fill="#34606b">共有 rᴸ 个</text>
+    <text x="755" y="286" text-anchor="middle" font-size="16" fill="#34606b">每个搬运 O(b²)</text>
+    <text x="450" y="329" text-anchor="middle" font-size="17" font-weight="700" fill="#6c2b41">rᴸ · b² = (n/b)ᵅ b² = nᵅ / M^(ᵅ/2−1)</text>
+  </g>
+</svg>

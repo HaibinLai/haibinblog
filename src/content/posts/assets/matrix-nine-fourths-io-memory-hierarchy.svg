@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="title desc">
+  <title id="title">矩阵乘法的三层存储与两条数据传输边界</title>
+  <desc id="desc">L1 快存储、L2 缓存和 DRAM 慢存储依次相连，L1 与 L2、L2 与 DRAM 各自有独立的搬运计数。</desc>
+  <rect width="900" height="300" rx="18" fill="#faf8f5"/>
+  <text x="42" y="39" fill="#462a35" font-family="sans-serif" font-size="20" font-weight="700">同一次乘法，可以在不同边界产生不同的 I/O</text>
+  <g font-family="sans-serif">
+    <rect x="42" y="75" width="210" height="145" rx="14" fill="#f7e9ee" stroke="#a63b5a" stroke-width="2"/>
+    <text x="60" y="107" font-size="23" font-weight="700" fill="#75263e">L1</text>
+    <text x="60" y="133" font-size="14" fill="#624d57">容量 M₁，直接做算术</text>
+    <rect x="60" y="153" width="45" height="36" rx="5" fill="#dceef5" stroke="#80aebe"/><text x="70" y="177" font-size="15" fill="#315466">A</text>
+    <rect x="113" y="153" width="45" height="36" rx="5" fill="#fff0d5" stroke="#d2b16b"/><text x="123" y="177" font-size="15" fill="#735322">B</text>
+    <rect x="166" y="153" width="45" height="36" rx="5" fill="#ead2dc" stroke="#b5768e"/><text x="176" y="177" font-size="15" fill="#75263e">C</text>
+    <rect x="345" y="75" width="210" height="145" rx="14" fill="#fff5e5" stroke="#c89145" stroke-width="2"/>
+    <text x="363" y="107" font-size="23" font-weight="700" fill="#865c2b">L2</text>
+    <text x="363" y="133" font-size="14" fill="#6d5b47">容量 M₂，保留更多块</text>
+    <text x="363" y="175" font-size="16" fill="#765f49">复用、替换、写回</text>
+    <rect x="648" y="75" width="210" height="145" rx="14" fill="#edf0f0" stroke="#748891" stroke-width="2"/>
+    <text x="666" y="107" font-size="23" font-weight="700" fill="#425760">DRAM</text>
+    <text x="666" y="133" font-size="14" fill="#53656b">输入与最终结果</text>
+    <text x="666" y="175" font-size="16" fill="#53656b">慢存储</text>
+    <path d="M263 135 H335" stroke="#913d57" stroke-width="3" fill="none"/>
+    <path d="M272 128 L261 135 L272 142 M326 128 L337 135 L326 142" stroke="#913d57" stroke-width="3" fill="none"/>
+    <path d="M566 135 H638" stroke="#b47b36" stroke-width="3" fill="none"/>
+    <path d="M575 128 L564 135 L575 142 M629 128 L640 135 L629 142" stroke="#b47b36" stroke-width="3" fill="none"/>
+    <text x="298" y="117" text-anchor="middle" font-size="14" font-weight="700" fill="#913d57">Q₁₂</text>
+    <text x="601" y="117" text-anchor="middle" font-size="14" font-weight="700" fill="#a06a2e">Q₂D</text>
+    <text x="42" y="260" font-size="15" fill="#5e5559">一次 L2→L1 和一次 DRAM→L2 是两条不同的物理传输；模型要逐边说明容量、布局与计费单位。</text>
+  </g>
+</svg>
