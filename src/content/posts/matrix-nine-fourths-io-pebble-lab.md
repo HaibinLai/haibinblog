@@ -39,7 +39,7 @@ $$
 
 ## 2. 从一条边界走向多层存储
 
-真实系统的存储不是简单的“快”和“慢”。L1、L2、DRAM 之间各有容量和数据传输边界。为了看清区别，下面的第二个实验固定做 **$4\times4$ 经典乘法的 64 次标量乘积**，只改循环顺序和两级 cache 容量。它采用明确的模拟规则：包含式 LRU、word 传输、脏部分和 write-back。图上 $Q_{12}$ 和 $Q_{2D}$ 分别数两条物理边的流量。
+真实系统的存储不是简单的“快”和“慢”。L1、L2、DRAM 之间各有容量和数据传输边界。为了看清区别，下面的第二个实验固定做 **$16\times16$ 经典乘法的 4096 次标量乘积**，只改循环顺序和两级 cache 容量。它采用明确的模拟规则：包含式 LRU、word 传输、脏部分和 write-back。图上 $Q_{12}$ 和 $Q_{2D}$ 分别数两条物理边的流量。
 
 ![L1、L2、DRAM 三层存储，各有独立的数据传输边界](./assets/matrix-nine-fourths-io-memory-hierarchy.svg)
 
@@ -47,15 +47,15 @@ $$
 
 <iframe data-matrix-io src="../../interactive/matrix-io/?mode=hierarchy" title="多层 cache 矩阵乘法实验：调整 L1/L2 容量、循环顺序并观察传输" loading="lazy" style="display:block;width:100%;height:570px;border:1px solid #e4dad8;border-radius:12px;background:#faf8f5"></iframe>
 
-[单独打开多层实验](../../interactive/matrix-io/?mode=hierarchy)。可以先让 L1 很小、L2 较大，分别运行 $i\to j\to k$、$i\to k\to j$ 和 $2\times2$ 分块。三者得到相同的 $C$，但 L1 与 L2 上的轨迹不同。这个例子只模拟一种确定性缓存策略；真实 CPU/GPU 的 cache line、预取、写分配、共享缓存和片上存储，都需要另建模型。
+[单独打开多层实验](../../interactive/matrix-io/?mode=hierarchy)。可以先让 L1 很小、L2 较大，分别运行 $i\to j\to k$、$i\to k\to j$ 和 $4\times4$ 分块。可以逐次推进、一次推进 64 次，也可以拖动进度条直接比较某个时刻。三者得到相同的 $C$，但 L1 与 L2 上的轨迹不同。这个例子只模拟一种确定性缓存策略；真实 CPU/GPU 的 cache line、预取、写分配、共享缓存和片上存储，都需要另建模型。
 
-在默认的 $M_1=6,M_2=18$ words 下，把 64 次乘法和最后的输出写回全部跑完，模拟器给出：
+在默认的 $M_1=24,M_2=192$ words 下，把 4096 次乘法和最后的输出写回全部跑完，模拟器给出：
 
 | 顺序 | L1 ↔ L2 | L2 ↔ DRAM |
 |---|---:|---:|
-| $i\to j\to k$ | 144 | 96 |
-| $i\to k\to j$ | 192 | 96 |
-| $2\times2$ 分块 | 144 | 80 |
+| $i\to j\to k$ | 8448 | 4608 |
+| $i\to k\to j$ | 12288 | 4608 |
+| $4\times4$ 分块 | 6912 | 1536 |
 
 这是这个 LRU 模型的**执行轨迹计数**，可以在上面逐步复现。它说明“某种顺序减少 I/O”必须同时说明你数的是哪一条边；不能把这三个数字搬去代表真实硬件测量。
 

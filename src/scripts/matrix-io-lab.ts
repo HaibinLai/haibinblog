@@ -236,30 +236,33 @@ function initGame() {
 }
 
 function initHierarchy() {
-  const n = 4;
+  const n = 16;
+  const blockSize = 4;
+  const totalSteps = n ** 3;
   const a = (i: number, k: number) => 1 + ((i * 3 + k * 2) % 5);
   const b = (k: number, j: number) => 1 + ((k * 4 + j) % 4);
   const m1Input = el<HTMLInputElement>('sim-m1');
   const m2Input = el<HTMLInputElement>('sim-m2');
+  const seekInput = el<HTMLInputElement>('sim-seek');
   const orderInput = el<HTMLSelectElement>('sim-order');
   let stepIndex = 0;
 
   function steps(): Product[] {
     const list: Product[] = [];
-    const push = (i: number, j: number, k: number) => list.push({ i, j, k, a: `A${i}${k}`, b: `B${k}${j}`, c: `C${i}${j}` });
+    const push = (i: number, j: number, k: number) => list.push({ i, j, k, a: `A${i},${k}`, b: `B${k},${j}`, c: `C${i},${j}` });
     if (orderInput.value === 'ijk') for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) push(i, j, k);
     if (orderInput.value === 'ikj') for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) push(i, j, k);
-    if (orderInput.value === 'block') for (let ii = 0; ii < n; ii += 2) for (let jj = 0; jj < n; jj += 2) for (let kk = 0; kk < n; kk += 2)
-      for (let i = ii; i < ii + 2; i++) for (let j = jj; j < jj + 2; j++) for (let k = kk; k < kk + 2; k++) push(i, j, k);
+    if (orderInput.value === 'block') for (let ii = 0; ii < n; ii += blockSize) for (let jj = 0; jj < n; jj += blockSize) for (let kk = 0; kk < n; kk += blockSize)
+      for (let i = ii; i < ii + blockSize; i++) for (let j = jj; j < jj + blockSize; j++) for (let k = kk; k < kk + blockSize; k++) push(i, j, k);
     return list;
   }
+  let all = steps();
 
   function simulate(count: number) {
     const m1 = Number(m1Input.value), m2 = Number(m2Input.value);
     const l1 = new Map<string, CacheEntry>(), l2 = new Map<string, CacheEntry>();
     const seenC = new Set<string>(), dramC = new Set<string>();
     const cValues = new Map<string, number>();
-    const all = steps();
     let q12 = 0, q2d = 0, title = '尚未开始';
     let events: string[] = [];
     const log = (value: string) => events.push(value);
@@ -293,7 +296,8 @@ function initHierarchy() {
       l1.set(key, { dirty: false });
       if (!freshC) { q12++; log(`${key}: L2 → L1`); }
     }
-    for (const p of all.slice(0, count)) {
+    for (let index = 0; index < count; index++) {
+      const p = all[index];
       events = [];
       access(p.a); access(p.b); access(p.c);
       cValues.set(p.c, (cValues.get(p.c) || 0) + a(p.i, p.k) * b(p.k, p.j));
@@ -302,17 +306,17 @@ function initHierarchy() {
       log(`执行 ${title}`);
     }
     if (count === all.length) {
-      events = ['64 次乘法已完成；冲刷所有脏 C。'];
+      events = [`${totalSteps} 次乘法已完成；冲刷所有脏 C。`];
       for (const key of [...l1.keys()]) if (kind(key) === 'C' && l1.get(key)?.dirty) {
         l1.get(key)!.dirty = false; l2.get(key)!.dirty = true; q12++; log(`${key}: L1 → L2 (最终写回)`);
       }
       for (const key of [...l2.keys()]) if (kind(key) === 'C' && l2.get(key)?.dirty) {
         l2.get(key)!.dirty = false; dramC.add(key); q2d++; log(`${key}: L2 → DRAM (最终写回)`);
       }
-      title = '64 次乘法完成，C 已写回 DRAM';
+      title = `${totalSteps} 次乘法完成，C 已写回 DRAM`;
       const expected = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) =>
         Array.from({ length: n }, (_, k) => a(i, k) * b(k, j)).reduce((sum, value) => sum + value, 0)));
-      if (!expected.every((row, i) => row.every((value, j) => cValues.get(`C${i}${j}`) === value))) throw new Error('Matrix multiplication result mismatch');
+      if (!expected.every((row, i) => row.every((value, j) => cValues.get(`C${i},${j}`) === value))) throw new Error('Matrix multiplication result mismatch');
       if (dramC.size !== n * n) throw new Error('Final outputs were not stored');
     }
     return { l1, l2, dramC, q12, q2d, title, events };
@@ -333,7 +337,8 @@ function initHierarchy() {
     el('sim-q12').textContent = `${state.q12} words`;
     el('sim-q2d').textContent = `${state.q2d} words`;
     el('sim-step-title').textContent = state.title;
-    el('sim-progress').textContent = `${stepIndex} / 64 次标量乘法`;
+    el('sim-progress').textContent = `${stepIndex} / ${totalSteps} 次标量乘法`;
+    seekInput.value = String(stepIndex);
     keyList('sim-l1-keys', state.l1.keys(), state.l1);
     keyList('sim-l2-keys', state.l2.keys(), state.l2);
     keyList('sim-dram-keys', state.dramC);
@@ -342,7 +347,8 @@ function initHierarchy() {
     el('sim-bars').innerHTML = [
       ['L1 ↔ L2', state.q12, false], ['L2 ↔ DRAM', state.q2d, true],
     ].map(([label, value, second]) => `<div class="bar-row"><span>${label}</span><div class="bar-track"><div class="bar-fill${second ? ' secondary' : ''}" style="width:${100 * Number(value) / max}%"></div></div><strong>${value}</strong></div>`).join('');
-    (el<HTMLButtonElement>('sim-step')).disabled = stepIndex >= 64;
+    (el<HTMLButtonElement>('sim-step')).disabled = stepIndex >= totalSteps;
+    (el<HTMLButtonElement>('sim-batch')).disabled = stepIndex >= totalSteps;
   }
   function reset() { stepIndex = 0; render(); }
   m1Input.addEventListener('input', () => {
@@ -350,10 +356,12 @@ function initHierarchy() {
     m2Input.min = m1Input.value; reset();
   });
   m2Input.addEventListener('input', reset);
-  orderInput.addEventListener('change', reset);
+  orderInput.addEventListener('change', () => { all = steps(); reset(); });
+  seekInput.addEventListener('input', () => { stepIndex = Number(seekInput.value); render(); });
   el('sim-reset').addEventListener('click', reset);
-  el('sim-step').addEventListener('click', () => { stepIndex = Math.min(64, stepIndex + 1); render(); });
-  el('sim-run').addEventListener('click', () => { stepIndex = 64; render(); });
+  el('sim-step').addEventListener('click', () => { stepIndex = Math.min(totalSteps, stepIndex + 1); render(); });
+  el('sim-batch').addEventListener('click', () => { stepIndex = Math.min(totalSteps, stepIndex + blockSize ** 3); render(); });
+  el('sim-run').addEventListener('click', () => { stepIndex = totalSteps; render(); });
   m2Input.min = m1Input.value;
   render();
 }
