@@ -1,7 +1,7 @@
 ---
 title: 9/4 的矩阵乘法，数据到底要搬多少？
 slug: matrix-nine-fourths-io-pebble-lab
-description: 从红蓝 Pebble 的手动实验出发，推导固定递归算法的 I/O 量级，再看 Pass 显式构造的系数、容量与天文常数。
+description: 从红蓝 Pebble 的数据搬运实验出发，推导固定递归算法的 I/O 量级，再看 Pass 显式构造的系数、容量与天文常数。
 publishedAt: 2026-11-29T12:00:00Z
 updatedAt: 2026-11-29T12:00:00Z
 category: Research
@@ -27,13 +27,13 @@ B=\begin{pmatrix}2&1\\1&3\end{pmatrix},\quad
 AB=\begin{pmatrix}4&7\\10&15\end{pmatrix}.
 $$
 
-下面是一个简化的 [Hong–Kung 红蓝 Pebble 模型](https://www.cs.rochester.edu/~cding/Teaching/573Spring2005/ur_only/HongKungSTOC81.pdf)。蓝色代表慢存储里的值，红色代表快存储里的值。做 $A_{ik}B_{kj}$ 时，两个输入和目标部分和 $C_{ij}$ 都要在快存储中。一次读入或一次写回各算一个 word-I/O；算术本身不计入 $Q$。尝试把容量改成 3、4、5 个 word，换不同的乘法顺序。
+下面是一个简化的 [Hong–Kung 红蓝 Pebble 模型](https://www.cs.rochester.edu/~cding/Teaching/573Spring2005/ur_only/HongKungSTOC81.pdf)。蓝色代表慢存储里的值，红色代表快存储里的值。做 $A_{ik}B_{kj}$ 时，两个输入和目标部分和 $C_{ij}$ 都要在快存储中。一次读入或一次写回各算一个 word-I/O；算术本身不计入 $Q$。三个数就位后，乘法会自动执行；一个数的所有用途结束后也会自动归还。你只需要决定哪些数先装入、哪些仍有用的数要提前移出。尝试把容量改成 3、4、5 个 word，换不同的驻留顺序。
 
-<iframe data-matrix-io src="../../interactive/matrix-io/?mode=game" title="红蓝 Pebble 手动实验：拖拽 A、B、C，完成 2×2 矩阵乘法并计数 I/O" loading="lazy" style="display:block;width:100%;height:800px;border:1px solid #e4dad8;border-radius:12px;background:#faf8f5"></iframe>
+<iframe data-matrix-io src="../../interactive/matrix-io/?mode=game" title="红蓝 Pebble 数据搬运实验：拖拽 A、B、C，自动完成 2×2 矩阵乘法并计数 I/O" loading="lazy" style="display:block;width:100%;height:800px;border:1px solid #e4dad8;border-radius:12px;background:#faf8f5"></iframe>
 
-[单独打开手动实验](../../interactive/matrix-io/?mode=game)。手机上可以点击方块装入，再点击快存储方块或“移出”；桌面也可以拖拽。这个玩具实验只给出**你亲手执行的那条轨迹**。它不声称找到该容量下的最优调度，更不是 $n$ 增大时的下界证明。
+[单独打开搬运实验](../../interactive/matrix-io/?mode=game)。手机上可以点击方块装入，再点击快存储方块或“移出”；桌面也可以拖拽。乘法和无后续用途的方块归还由程序自动完成，你仍然决定**数据搬运的轨迹**。它不声称找到该容量下的最优调度，更不是 $n$ 增大时的下界证明。
 
-有两个容易忽略的计数细节。其一，$C_{ij}$ 第一次在快存储中置零，不必从慢存储读取；部分和以后若被逐出，写回算一次，重新载入又算一次。其二，完成八个标量乘积后，四个 $C_{ij}$ 必须最终写到慢存储。于是即使算术步骤完全相同，执行顺序也会改变 $Q$。
+有两个容易忽略的计数细节。其一，$C_{ij}$ 第一次在快存储中置零，不必从慢存储读取；部分和以后若被逐出，写回算一次，重新载入又算一次。其二，$C_{ij}$ 的两项都算完后会自动写到慢存储。于是即使算术步骤完全相同，数据驻留与逐出顺序也会改变 $Q$。
 
 在这个实例里，8 个不同的输入**位置**至少各读一次、4 个输出至少各写一次，所以有一个很容易验证的 $Q\ge12$ 基线。把容量设为 7，实验中可以安排一条恰好达到 12 的轨迹；再缩到 4，观察自己为了保留 $C$ 的部分和必须怎样取舍。小容量是否还必须额外搬运，需要继续分析执行顺序，不能只靠端点计数。
 

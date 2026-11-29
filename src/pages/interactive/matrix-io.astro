@@ -39,6 +39,7 @@
       .tile[data-kind="B"] { background: #fff4df; border-color: #e1c996; color: #745321; }
       .tile[data-kind="C"] { background: #f8edf2; border-color: #d8b9c5; color: #75354b; }
       .tile { cursor: grab; }
+      .tile:disabled { opacity: .46; cursor: default; }
       .tile.dragging { opacity: .48; }
       .drag-ghost { position: fixed; z-index: 1000; width: 74px; min-height: 44px; pointer-events: none; box-shadow: 0 8px 22px rgba(55,32,41,.2); transform: translate(-50%,-50%); }
       .tile:focus-visible, .slot:focus-visible, .button:focus-visible { outline: 3px solid #4479aa; outline-offset: 2px; }
@@ -99,13 +100,13 @@
   <body>
     <main class="lab">
       <section id="game" hidden>
-        <div class="lab-head"><div><h1>亲手玩一次红蓝 Pebble</h1><p class="sub">把 A、B 和 C 放进红色快存储，执行 2×2 矩阵乘法的 8 个标量乘积。</p></div><span class="pill">word-I/O · 不重算</span></div>
-        <div class="controls"><label>快存储槽位 <span id="game-m-label">4 words</span><input id="game-m" type="range" min="3" max="7" value="4" /></label><button id="game-reset" class="button secondary" type="button">重新开始</button><span class="muted">拖拽方块或点击方块装入；点击槽位下方可移出</span></div>
+        <div class="lab-head"><div><h1>亲手玩一次红蓝 Pebble</h1><p class="sub">只管移动和复用 A、B、C；数据到齐就自动计算，用完后自动归还。</p></div><span class="pill">word-I/O · 不重算</span></div>
+        <div class="controls"><label>快存储槽位 <span id="game-m-label">4 words</span><input id="game-m" type="range" min="3" max="7" value="4" /></label><button id="game-reset" class="button secondary" type="button">重新开始</button><span class="muted">拖拽或点击装入；提前移出仍由你决定</span></div>
         <div class="grid">
           <div class="panel"><h2>慢存储与 C 初始化</h2><p class="muted">A、B 是蓝色 Pebble；C 的按钮首次使用时只在快存储置零，写回后才有慢存储副本。</p><div id="game-source" class="matrix-sets" style="margin-top:10px"></div><div id="game-evict" class="evict">把快存储方块拖到这里移出</div></div>
-          <div class="panel"><div class="cache-title"><h2>快存储 · 红色 Pebble</h2><span class="muted">所有乘法只使用这里的数据</span></div><div id="game-slots" class="slots"></div><div id="game-status" class="status" role="status" aria-live="polite">先装入 A₀₀、B₀₀ 和 C₀₀，再执行第一项乘法。</div></div>
+          <div class="panel"><div class="cache-title"><h2>快存储 · 红色 Pebble</h2><span class="muted">所有乘法只使用这里的数据</span></div><div id="game-slots" class="slots"></div><div id="game-status" class="status" role="status" aria-live="polite">试着装入 A₀₀、B₀₀ 和 C₀₀：三个方块就位后会自动计算。</div></div>
         </div>
-        <div class="panel" style="margin-top:12px"><div class="section-head"><h2>选择要执行的标量乘积</h2><span id="game-progress" class="muted"></span></div><div id="game-products" class="products"></div><div id="game-metrics" class="metrics"></div><div class="game-footer"><button id="game-flush" class="button" type="button">将已完成的 C 写回慢存储</button><span class="muted">输入输出端点基线 Q ≥ 12 words；完成后再比较你的计数。</span></div></div>
+        <div class="panel" style="margin-top:12px"><div class="section-head"><h2>自动执行的标量乘积</h2><span id="game-progress" class="muted"></span></div><div id="game-products" class="products"></div><div id="game-metrics" class="metrics"></div><div class="game-footer"><span class="muted">C 的最后一项算完就自动写回；提前逐出未完成的 C 也会写回，之后重新装入要再读一次。</span><span class="muted">输入输出端点基线 Q ≥ 12 words。</span></div></div>
         <p class="note">这是一次具体执行的搬运计数；不同顺序可能不同。这里没有给出该容量下的最小 I/O，也没有把它当作大矩阵下界。</p>
       </section>
       <section id="hierarchy" hidden>

@@ -48,13 +48,38 @@ function initGame() {
     dirty = new Set(); slowC = new Set(); used = new Set();
     cValues = Object.fromEntries(cKeys.map((key) => [key, 0]));
     reads = 0; writes = 0;
-    message = '先装入 A₀₀、B₀₀ 和 C₀₀，再执行第一项乘法。';
+    message = '试着装入 A₀₀、B₀₀ 和 C₀₀：三个方块就位后会自动计算。';
     render();
+  }
+
+  const hasRemainingUse = (key: string) => products.some((p, index) =>
+    !used.has(index) && (p.a === key || p.b === key || p.c === key));
+
+  function settle() {
+    const calculated: string[] = [];
+    for (const [index, p] of products.entries()) {
+      if (used.has(index) || ![p.a, p.b, p.c].every((key) => slots.includes(key))) continue;
+      cValues[p.c] += a[p.a] * b[p.b];
+      used.add(index); dirty.add(p.c);
+      calculated.push(`${p.a}×${p.b}→${p.c}`);
+    }
+    const returned: string[] = [];
+    for (const [index, key] of slots.entries()) {
+      if (!key || hasRemainingUse(key)) continue;
+      if (kind(key) === 'C' && dirty.has(key)) {
+        writes++; slowC.add(key); dirty.delete(key);
+        returned.push(`${key}（写回 +1）`);
+      } else returned.push(key);
+      slots[index] = null;
+    }
+    if (calculated.length) message += ` 自动计算 ${calculated.join('、')}（乘法 I/O +0）。`;
+    if (returned.length) message += ` 已无后续用途，自动归还 ${returned.join('、')}。`;
   }
 
   function load(key: string, slotIndex: number) {
     if (slots.includes(key)) { message = `${key} 已经在快存储中。`; render(); return; }
     if (slots[slotIndex] !== null) { message = '请先移出这个槽位的方块。'; render(); return; }
+    if (!hasRemainingUse(key)) { message = `${key} 已经不再需要。`; render(); return; }
     if (kind(key) === 'C') {
       if (slowC.has(key)) { reads++; message = `从慢存储重新读取 ${key}，I/O +1。`; }
       else { message = `在快存储创建 ${key}=0，尚无慢存储读取。`; }
@@ -62,6 +87,7 @@ function initGame() {
       reads++; message = `从慢存储读取 ${key}，I/O +1。`;
     }
     slots[slotIndex] = key;
+    settle();
     render();
   }
 
@@ -76,30 +102,6 @@ function initGame() {
     render();
   }
 
-  function runProduct(index: number) {
-    if (used.has(index)) return;
-    const p = products[index];
-    if (![p.a, p.b, p.c].every((key) => slots.includes(key))) {
-      message = `还需要让 ${p.a}、${p.b}、${p.c} 同时驻留快存储。`;
-      render(); return;
-    }
-    cValues[p.c] += a[p.a] * b[p.b];
-    used.add(index); dirty.add(p.c);
-    message = `${p.a} × ${p.b} = ${a[p.a] * b[p.b]}，累加到 ${p.c}=${cValues[p.c]}；乘法本身不产生 I/O。`;
-    render();
-  }
-
-  function flush() {
-    const written: string[] = [];
-    for (const key of slots) {
-      if (key && kind(key) === 'C' && dirty.has(key)) {
-        writes++; slowC.add(key); dirty.delete(key); written.push(key);
-      }
-    }
-    message = written.length ? `写回 ${written.join('、')}，I/O +${written.length}。` : '没有待写回的 C。';
-    render();
-  }
-
   function tile(key: string, fromCache = false) {
     const value = kind(key) === 'A' ? a[key] : kind(key) === 'B' ? b[key] : cValues[key];
     const extra = kind(key) === 'C'
@@ -109,7 +111,10 @@ function initGame() {
     node.type = 'button'; node.className = 'tile';
     node.dataset.kind = kind(key); node.dataset.key = key;
     node.innerHTML = `<strong>${sub(key)}</strong><small>${html(extra)}</small>`;
-    node.setAttribute('aria-label', fromCache ? `移出快存储中的 ${key}` : `装入 ${key}，值 ${value}`);
+    const unavailable = !fromCache && (slots.includes(key) || !hasRemainingUse(key));
+    node.disabled = unavailable;
+    node.setAttribute('aria-label', fromCache ? `移出快存储中的 ${key}` : unavailable
+      ? `${key}${slots.includes(key) ? ' 已在快存储中' : ' 已完成全部计算'}` : `装入 ${key}，值 ${value}`);
     let pointerStart: { x: number; y: number; id: number } | null = null;
     let ghost: HTMLElement | null = null;
     let suppressClick = false;
@@ -203,11 +208,10 @@ function initGame() {
     });
     const productRoot = el('game-products'); productRoot.replaceChildren();
     products.forEach((p, index) => {
-      const ready = [p.a, p.b, p.c].every((key) => slots.includes(key));
-      const button = document.createElement('button'); button.type = 'button';
-      button.className = `product${used.has(index) ? ' done' : ready ? ' ready' : ''}`;
-      button.innerHTML = `${sub(p.a)} × ${sub(p.b)} → ${sub(p.c)}${used.has(index) ? ' ✓' : ready ? ' · 可执行' : ''}`;
-      button.disabled = used.has(index); button.addEventListener('click', () => runProduct(index)); productRoot.append(button);
+      const item = document.createElement('div');
+      item.className = `product${used.has(index) ? ' done' : ''}`;
+      item.innerHTML = `${sub(p.a)} × ${sub(p.b)} → ${sub(p.c)}${used.has(index) ? ' ✓' : ' · 等待数据'}`;
+      productRoot.append(item);
     });
     el('game-status').textContent = message;
     el('game-progress').textContent = `${used.size} / 8 项已算`;
@@ -228,7 +232,6 @@ function initGame() {
   });
   mInput.addEventListener('input', reset);
   el('game-reset').addEventListener('click', reset);
-  el('game-flush').addEventListener('click', flush);
   reset();
 }
 
