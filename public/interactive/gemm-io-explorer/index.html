@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore classical GEMM data movement: trace certificates, nested ownership, capacity models, and tile traffic. Research prototype on Haibin Lai Blog.">
+<title>Multilevel GEMM I/O Explorer</title>
+<style>
+  :root { color-scheme: light; --ink:#172033; --muted:#5d6b82; --blue:#2f6fed; --teal:#149b8b; --orange:#e98a2b; --red:#c84d5b; --bg:#f5f7fb; --line:#dce2ed; --surface:#fff; --soft:#f2f5fb; }
+  * { box-sizing: border-box; }
+  .blog-links { display:flex; flex-wrap:wrap; gap:18px; margin-bottom:18px; font-size:14px; }
+  .blog-links a { color:var(--blue); text-underline-offset:3px; }
+  .table-scroll { overflow-x:auto; }
+  button, select { font:inherit; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,sans-serif; color:var(--ink); background:radial-gradient(circle at 12% -10%,#e7efff 0,transparent 34%),linear-gradient(180deg,#f8faff 0,var(--bg) 430px); }
+  main { max-width:1160px; margin:0 auto; padding:34px 22px 56px; }
+  .hero { padding:8px 4px 26px; }
+  .eyebrow { color:var(--blue); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+  h1 { margin:6px 0 8px; font-size:clamp(30px,4vw,44px); letter-spacing:-.035em; line-height:1.05; }
+  h2 { margin:4px 0 5px; font-size:22px; letter-spacing:-.02em; }
+  h4 { font-size:13px; letter-spacing:.01em; }
+  .subtitle { color:var(--muted); margin:0 0 22px; max-width:760px; }
+  .hero .subtitle { font-size:16px; max-width:700px; }
+  .hero-meta { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid #d7e1f3; border-radius:999px; background:#eef4ff; color:#31538f; font-size:12px; font-weight:650; }
+  .chip::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--teal); }
+  .explainer { margin-bottom:20px; background:linear-gradient(120deg,#ffffff 0,#f3f8ff 100%); }
+  .explainer-layout { display:grid; grid-template-columns:minmax(250px,.78fr) minmax(360px,1.22fr); gap:22px; align-items:center; }
+  .explainer-copy h3 { margin:8px 0 7px; font-size:20px; letter-spacing:-.02em; }
+  .explainer-copy p { color:var(--muted); margin:0; max-width:430px; }
+  .step-count { color:var(--blue); font-size:12px; font-weight:750; font-variant-numeric:tabular-nums; }
+  .explainer-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px; }
+  .explainer-actions button { margin-top:0; }
+  .explainer-actions .secondary { margin-left:0; }
+  .step-dots { display:flex; gap:7px; margin-top:14px; }
+  .step-dot { width:9px; height:9px; padding:0; margin:0; border-radius:50%; background:#cbd5e6; box-shadow:none; }
+  .step-dot.active { background:var(--blue); transform:scale(1.3); }
+  .explainer-stage { min-height:270px; border:1px solid #dce6f4; border-radius:14px; background:#fbfdff; overflow:hidden; }
+  .explainer-stage svg { height:270px; background:transparent; border-radius:0; }
+  .explainer-stage .label { fill:var(--ink); font-size:14px; font-weight:650; }
+  .explainer-stage .muted-label { fill:var(--muted); font-size:11px; }
+  .explainer-stage .panel { fill:#f0f5fd; stroke:#d5e0ef; stroke-width:1; }
+  .explainer-stage .arrow { stroke:var(--muted); stroke-width:2; marker-end:url(#arrowhead); }
+  .explainer-stage .packet { animation:packetFlow 2.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  .explainer-stage .pulse { animation:dataPulse 1.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes packetFlow { 0%,100% { opacity:.35; transform:translateX(0); } 50% { opacity:1; transform:translateX(22px); } }
+  @keyframes dataPulse { 0%,100% { opacity:.45; transform:scale(.92); } 50% { opacity:1; transform:scale(1.06); } }
+  @media (prefers-reduced-motion:reduce) { .explainer-stage .packet,.explainer-stage .pulse { animation:none; } }
+  #hierarchyChart { height:300px; margin-top:16px; }
+  .grid { display:grid; grid-template-columns:270px 1fr; gap:18px; align-items:start; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:0 12px 32px #26385810; }
+  .controls { position:sticky; top:18px; background:linear-gradient(180deg,#ffffff 0,#f8fbff 100%); }
+  .controls h2 { font-size:18px; }
+  label { display:block; font-weight:650; margin:12px 0 5px; }
+  select { width:100%; border:1px solid #cbd4e2; border-radius:9px; padding:9px 10px; background:white; color:var(--ink); }
+  select:focus,input:focus,button:focus { outline:3px solid #cfe0ff; outline-offset:1px; }
+  .section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
+  .section-head .subtitle { margin-bottom:0; }
+  .section-tag { flex:0 0 auto; padding:6px 9px; border-radius:8px; background:#eaf8f5; color:#14796d; font-size:11px; font-weight:750; }
+  .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(120px,1fr)); gap:10px; margin-bottom:18px; }
+  .metric { padding:13px 14px; border:1px solid #e3e9f3; border-radius:12px; background:linear-gradient(180deg,#fbfcff,#f1f5fb); }
+  .metric:nth-child(1) { border-top:3px solid var(--blue); }
+  .metric:nth-child(2) { border-top:3px solid var(--orange); }
+  .metric:nth-child(3) { border-top:3px solid var(--teal); }
+  .metric:nth-child(4) { border-top:3px solid var(--red); }
+  .metric b { display:block; font-size:22px; letter-spacing:-.02em; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .metric span { color:var(--muted); font-size:12px; }
+  svg { width:100%; height:300px; display:block; background:linear-gradient(#fff,#fbfcff); border-radius:10px; }
+  #researchChart { height:380px; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; color:var(--muted); font-size:12px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .note { color:var(--muted); font-size:13px; margin-top:14px; }
+  .formula { background:#101827; color:#e6edf8; border-radius:12px; padding:14px 16px; font-family:ui-monospace,monospace; overflow:auto; box-shadow:inset 0 1px #ffffff12; }
+  .insight { margin:14px 0 2px; padding:11px 13px; border-left:3px solid var(--teal); border-radius:0 10px 10px 0; background:#effaf8; color:#245f59; font-size:13px; }
+  .research { margin-top:20px; }
+  .inputs { display:grid; grid-template-columns:repeat(4,minmax(120px,1fr)); gap:10px; }
+  .inputs label { margin:0; }
+  input { width:100%; border:1px solid #cbd4e2; border-radius:8px; padding:8px; font:inherit; }
+  .level-grid { display:grid; grid-template-columns:repeat(3,minmax(120px,1fr)); gap:10px; margin-top:10px; }
+  .level-grid h4 { grid-column:1/-1; margin:8px 0 0; color:var(--muted); }
+  button { border:0; border-radius:9px; padding:10px 14px; background:var(--blue); color:white; font-weight:750; cursor:pointer; margin-top:14px; box-shadow:0 4px 12px #2f6fed2e; }
+  button:hover { filter:brightness(1.04); transform:translateY(-1px); }
+  button.secondary { background:#e9eef8; color:var(--ink); margin-left:8px; box-shadow:none; }
+  .status { color:var(--muted); font-size:13px; margin:10px 0; }
+  .error { color:#b42332; font-weight:650; }
+  .provenance { margin-top:18px; padding:12px; border:1px solid #dfe7f2; border-radius:12px; background:#f5f8fd; }
+  .provenance-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .provenance-item b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
+  .provenance-item span { color:var(--muted); font-size:11px; }
+  .provenance p { margin:9px 0 0; color:var(--muted); font-size:11px; }
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-size:13px; }
+  th,td { text-align:right; padding:8px 8px; border-bottom:1px solid #e7ebf2; font-variant-numeric:tabular-nums; }
+  th:first-child,td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:650; }
+  @media (max-width:900px) { main{padding:24px 14px 40px;} .grid{grid-template-columns:1fr;} .controls{position:static;} .metric-grid{grid-template-columns:repeat(2,minmax(120px,1fr));} .section-head{display:block;} .section-tag{display:inline-block;margin-top:8px;} .explainer-layout{grid-template-columns:1fr;} }
+  @media (max-width:430px) { .inputs,.level-grid{grid-template-columns:1fr;} .metric b{font-size:19px;} #researchChart{height:320px;} table{font-size:12px;} th,td{padding:7px 4px;} }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <nav class="blog-links" aria-label="Related research"><a href="../../">Haibin Lai Blog</a><a href="../../posts/matrix-multiplication-io-overlap/">Research note</a><a href="../../interactive/matrix-io/?mode=hierarchy">Cache simulation</a></nav>
+    <div class="eyebrow">Trace-aware research instrument</div>
+    <h1>Multilevel GEMM I/O Explorer</h1>
+    <p class="subtitle">Compare checked traces and explore how ownership, capacity, and overlap shape communication lower-bound candidates.</p>
+    <div class="hero-meta"><span class="chip">deterministic traces</span><span class="chip">nested-memory models</span><span class="chip">large-size analytic presets</span></div>
+  </header>
+  <section class="card explainer" aria-labelledby="modelIntroTitle">
+    <div class="section-head"><div><div class="eyebrow">Start here</div><h2 id="modelIntroTitle">What is this model measuring?</h2></div><span class="section-tag">3-step guide</span></div>
+    <div class="explainer-layout">
+      <div class="explainer-copy">
+        <div class="step-count" id="explainerStep" aria-live="polite">Step 1 of 3</div>
+        <h3 id="explainerTitle">A GEMM is a stream of data-use events</h3>
+        <p id="explainerText" aria-live="polite">Each product (a_{ik}b_{kj}	o c_{ij}) uses one element from A, one from B, and one output location in C. The explorer counts how those events force data to move.</p>
+        <div class="explainer-actions"><button id="explainerPlay" type="button">Play explanation</button><button id="explainerPrev" class="secondary" type="button">Previous</button><button id="explainerNext" class="secondary" type="button">Next</button></div>
+        <div class="step-dots" role="tablist" aria-label="Model explanation steps"><button class="step-dot active" type="button" data-step="0" aria-label="Step 1" aria-selected="true"></button><button class="step-dot" type="button" data-step="1" aria-label="Step 2" aria-selected="false"></button><button class="step-dot" type="button" data-step="2" aria-label="Step 3" aria-selected="false"></button></div>
+      </div>
+      <div class="explainer-stage"><svg id="modelAnimation" viewBox="0 0 700 270" role="img" aria-labelledby="modelAnimationTitle modelAnimationDesc"><title id="modelAnimationTitle">Animated explanation of the communication model</title><desc id="modelAnimationDesc">A three-step visual showing matrix products, data movement between memory levels, and the corrected communication bound.</desc></svg></div>
+    </div>
+  </section>
+  <div class="grid">
+    <aside class="card controls">
+      <div class="eyebrow">Verified data</div>
+      <h2>Compare a trace</h2>
+      <label for="mode">Trace family</label>
+      <select id="mode"><option value="parallel">Parallel row-owner traces</option><option value="local">Three-level multilevel traces</option></select>
+      <label for="n">Matrix size (n)</label>
+      <select id="n"></select>
+      <label for="owners">Owners</label>
+      <select id="owners"></select>
+      <label for="block">Block size</label>
+      <select id="block"></select>
+      <p class="note">All values come from checked deterministic CSV artifacts. The simulator validates accounting and embedding for its trace; it is not a hardware performance model.</p>
+      <div class="provenance" aria-label="Verified data coverage">
+        <div class="eyebrow">Verified coverage</div>
+        <div class="provenance-grid">
+          <div class="provenance-item"><b id="parallelRows">–</b><span>parallel rows</span></div>
+          <div class="provenance-item"><b id="localRows">–</b><span>multilevel rows</span></div>
+          <div class="provenance-item"><b id="regimeRows">–</b><span>regime cases</span></div>
+        </div>
+        <p>Sources: parallel schedule, multilevel trace sweep, and checked regime discovery artifacts.</p>
+      </div>
+    </aside>
+    <section class="card">
+      <div class="section-head"><div><div class="eyebrow">Selected trace</div><h2>Communication balance</h2></div><span class="section-tag">CSV-backed</span></div>
+      <div class="metric-grid">
+        <div class="metric"><span>Lineage (J)</span><b id="j">–</b></div>
+        <div class="metric"><span>Phase (L)</span><b id="l">–</b></div>
+        <div class="metric"><span>Overlap (\nu(G))</span><b id="nu">–</b></div>
+        <div class="metric"><span>Corrected bound</span><b id="bound">–</b></div>
+      </div>
+      <svg id="chart" viewBox="0 0 760 300" role="img" aria-label="Communication comparison chart"></svg>
+      <div class="legend"><span><i class="dot" style="background:#2f6fed"></i>max envelope</span><span><i class="dot" style="background:#149b8b"></i>labeled bound</span><span><i class="dot" style="background:#e98a2b"></i>actual trace</span><span><i class="dot" style="background:#c84d5b"></i>replication</span></div>
+      <div class="formula" id="formula"></div>
+      <div class="table-scroll"><table><thead><tr><th>Quantity</th><th>Value</th><th>Interpretation</th></tr></thead><tbody id="details"></tbody></table></div>
+    </section>
+  </div>
+  <section class="card research">
+    <div class="section-head"><div><div class="eyebrow">Explore a hypothesis</div><h2>Custom research model</h2><p class="subtitle">Enter a rectangular GEMM and a static nested hierarchy. Explore analytic expressions and a blocked-loop traffic estimate. Every number is in words. Capacity is a per-owner budget at each level; ownership counts are excess incidences above an inherited-copy baseline.</p></div><span class="section-tag">Analytic model</span></div>
+    <label style="max-width:280px">Large-size preset
+      <select id="preset">
+        <option value="custom">Custom</option>
+        <option value="1024">Realistic 1024³, 1024 owners</option>
+        <option value="4096">Large 4096³, 4096 owners</option>
+        <option value="rect">Rectangular 8192×4096×2048</option>
+      </select>
+    </label>
+    <div class="inputs">
+      <label>m<input id="rm" type="number" min="1" value="128"></label>
+      <label>k<input id="rk" type="number" min="1" value="128"></label>
+      <label>n<input id="rn" type="number" min="1" value="128"></label>
+      <label>levels<input id="rl" type="number" min="1" max="3" value="3"></label>
+    </div>
+    <div class="level-grid">
+      <h4>Level parameters (fine to coarse): capacity M, owner count P, grid a,b,c</h4>
+      <label>Level 1 M<input id="m1" type="number" min="1" value="64"></label>
+      <label>Level 1 P<input id="p1" type="number" min="1" value="4"></label>
+      <label>Level 1 grid<input id="g1" value="2,1,2"></label>
+      <label>Level 2 M<input id="m2" type="number" min="1" value="128"></label>
+      <label>Level 2 P<input id="p2" type="number" min="1" value="2"></label>
+      <label>Level 2 grid<input id="g2" value="1,1,2"></label>
+      <label>Level 3 M<input id="m3" type="number" min="1" value="256"></label>
+      <label>Level 3 P<input id="p3" type="number" min="1" value="1"></label>
+      <label>Level 3 grid<input id="g3" value="1,1,1"></label>
+    </div>
+    <label style="max-width:180px">Tile scan maximum (≤2048)<input id="rb" type="number" min="1" max="2048" value="64"></label>
+    <button id="analyze">Analyze model</button><button class="secondary" id="export">Export JSON</button>
+    <div id="researchStatus" class="status" aria-live="polite"></div>
+    <div class="metric-grid">
+      <div class="metric"><span>Total products W</span><b id="rw">–</b></div>
+      <div class="metric"><span>Conditional envelope</span><b id="renv">–</b></div>
+      <div class="metric"><span>Unproved sum</span><b id="radd">–</b></div>
+      <div class="metric"><span>Difference of formulas</span><b id="rover">–</b></div>
+    </div>
+    <div id="researchInsight" class="insight" aria-live="polite"></div>
+    <svg id="hierarchyChart" viewBox="0 0 920 300" role="img" aria-label="Nested memory hierarchy and per-level obligation trend"></svg>
+    <svg id="researchChart" viewBox="0 0 920 380" role="img" aria-label="Per-level ownership and phase obligations plus blocked-loop traffic chart"></svg>
+    <div class="legend"><span><i class="dot" style="background:#2f6fed"></i>ownership I</span><span><i class="dot" style="background:#e98a2b"></i>phase L</span><span><i class="dot" style="background:#149b8b"></i>traffic curve</span><span><i class="dot" style="background:#c84d5b"></i>minimum in scan</span></div>
+    <div class="table-scroll"><table><thead><tr><th>Level</th><th>Excess I</th><th>Phase L</th><th>max(I,L)</th><th>I+L*</th></tr></thead><tbody id="researchRows"></tbody></table></div>
+    <p class="note">*These custom formulas assume balanced static grids, edge-local phases, and a fixed memory budget per owner including subordinate storage. The phase expression uses the research draft’s (2M/3)^(3/2) footprint assumption; this page does not establish that assumption for arbitrary accumulator creation. The envelope and sum are conditional model expressions, not certified universal GEMM bounds. The tile curve counts A/B loads and C read/write per tile without checking that the tile fits memory. For transfer-by-transfer counts, open Cache simulation above.</p>
+  </section>
+  <section class="card research">
+    <div class="section-head"><div><div class="eyebrow">Search space</div><h2>Candidate regime discovery</h2><p class="subtitle">Browse an archived parameter sweep of static nested grids and capacity scales. These entries are hypotheses for trace-level validation.</p></div><span class="section-tag">36 archived cases</span></div>
+    <button id="loadSweep">Load checked sweep</button>
+    <div id="sweepStatus" class="status">Sweep data is bundled with this page; no local server is required.</div>
+    <div class="metric-grid">
+      <div class="metric"><span>Cases</span><b id="sweepTotal">–</b></div>
+      <div class="metric"><span>Cases with formula gap</span><b id="sweepStrict">–</b></div>
+      <div class="metric"><span>Max potential overlap</span><b id="sweepMax">–</b></div>
+      <div class="metric"><span>Needs trace</span><b id="sweepNeeds">–</b></div>
+    </div>
+    <div class="table-scroll"><table><thead><tr><th>m,k,n</th><th>capacities</th><th>conditional</th><th>additive*</th><th>formula gap</th><th>status</th></tr></thead><tbody id="sweepRows"></tbody></table></div>
+    <p class="note">This archived sweep compares analytic expressions. A difference between sum and max does not establish a strict communication lower bound. A trace and a valid phase certificate are required. Some archived capacity configurations are not hardware cache hierarchies.</p>
+  </section>
+</main>
+<script>
+const parallel = [{"n":8,"owners":1,"block":2,"J":576,"L":3689,"nu":568,"Q":3697,"Qtotal":3697,"max":3689,"bound":3697,"rep":0,"gap":0},{"n":8,"owners":1,"block":4,"J":576,"L":4156,"nu":568,"Q":4164,"Qtotal":4164,"max":4156,"bound":4164,"rep":0,"gap":0},{"n":8,"owners":2,"block":2,"J":576,"L":3493,"nu":563,"Q":3506,"Qtotal":3570,"max":3493,"bound":3570,"rep":64,"gap":0},{"n":8,"owners":2,"block":4,"J":576,"L":3963,"nu":563,"Q":3976,"Qtotal":4040,"max":3963,"bound":4040,"rep":64,"gap":0},{"n":8,"owners":4,"block":2,"J":576,"L":3101,"nu":553,"Q":3124,"Qtotal":3316,"max":3101,"bound":3316,"rep":192,"gap":0},{"n":8,"owners":4,"block":4,"J":576,"L":3593,"nu":553,"Q":3616,"Qtotal":3808,"max":3593,"bound":3808,"rep":192,"gap":0},{"n":16,"owners":1,"block":2,"J":2304,"L":22408,"nu":2288,"Q":22424,"Qtotal":22424,"max":22408,"bound":22424,"rep":0,"gap":0},{"n":16,"owners":1,"block":4,"J":2304,"L":21807,"nu":2288,"Q":21823,"Qtotal":21823,"max":21807,"bound":21823,"rep":0,"gap":0},{"n":16,"owners":2,"block":2,"J":2304,"L":21630,"nu":2278,"Q":21656,"Qtotal":21912,"max":21630,"bound":21912,"rep":256,"gap":0},{"n":16,"owners":2,"block":4,"J":2304,"L":21029,"nu":2279,"Q":21054,"Qtotal":21310,"max":21029,"bound":21310,"rep":256,"gap":0},{"n":16,"owners":4,"block":2,"J":2304,"L":20074,"nu":2258,"Q":20120,"Qtotal":20888,"max":20074,"bound":20888,"rep":768,"gap":0},{"n":16,"owners":4,"block":4,"J":2304,"L":19473,"nu":2261,"Q":19516,"Qtotal":20284,"max":19473,"bound":20284,"rep":768,"gap":0}];
+const local = [{"n":8,"block":2,"J":768,"L":3684,"nu":752,"Q":3700,"Qtotal":3700,"max":3684,"bound":3700,"gap":0,"owners":2,"rep":0},{"n":8,"block":4,"J":768,"L":4152,"nu":752,"Q":4168,"Qtotal":4168,"max":4152,"bound":4168,"gap":0,"owners":2,"rep":0},{"n":8,"block":8,"J":576,"L":5404,"nu":568,"Q":5412,"Qtotal":5412,"max":5404,"bound":5412,"gap":0,"owners":2,"rep":0},{"n":16,"block":2,"J":3072,"L":22392,"nu":3040,"Q":22424,"Qtotal":22424,"max":22392,"bound":22424,"gap":0,"owners":2,"rep":0},{"n":16,"block":4,"J":3072,"L":21788,"nu":3040,"Q":21820,"Qtotal":21820,"max":21788,"bound":21820,"gap":0,"owners":2,"rep":0},{"n":16,"block":8,"J":3072,"L":31054,"nu":3040,"Q":31086,"Qtotal":31086,"max":31054,"bound":31086,"gap":0,"owners":2,"rep":0},{"n":24,"block":2,"J":6912,"L":71228,"nu":6848,"Q":71292,"Qtotal":71292,"max":71228,"bound":71292,"gap":0,"owners":2,"rep":0},{"n":24,"block":4,"J":6912,"L":49658,"nu":6848,"Q":49722,"Qtotal":49722,"max":49658,"bound":49722,"gap":0,"owners":2,"rep":0},{"n":24,"block":8,"J":6912,"L":78143,"nu":6848,"Q":78207,"Qtotal":78207,"max":78143,"bound":78207,"gap":0,"owners":2,"rep":0}];
+const $ = id => document.getElementById(id), fmt = x => x.toLocaleString();
+function rows(){ return $('mode').value === 'parallel' ? parallel : local; }
+function fill(id, values){ const el=$(id), old=el.value; el.innerHTML=''; [...new Set(values)].sort((a,b)=>a-b).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o);}); if([...el.options].some(o=>o.value===old)) el.value=old; else if(el.options.length) el.value=el.options[0].value; }
+function sync(){ const rs=rows(); fill('n',rs.map(x=>x.n)); const ns=rs.filter(x=>String(x.n)===$('n').value); fill('owners',ns.map(x=>x.owners)); const os=ns.filter(x=>String(x.owners)===$('owners').value); fill('block',os.map(x=>x.block)); render(); }
+function updateCoverage(){ $('parallelRows').textContent=parallel.length; $('localRows').textContent=local.length; $('regimeRows').textContent='36'; }
+function selected(){ const rs=rows(); return rs.find(x=>String(x.n)===$('n').value && String(x.owners)===$('owners').value && String(x.block)===$('block').value); }
+function render(){ const d=selected(); if(!d)return; [['j','J'],['l','L'],['nu','nu'],['bound','bound']].forEach(([id,key])=>$(id).textContent=fmt(d[key])); $('formula').textContent=`Q ≥ R + J + L − ν(G) = ${fmt(d.rep)} + ${fmt(d.J)} + ${fmt(d.L)} − ${fmt(d.nu)} = ${fmt(d.bound)}   |   actual trace = ${fmt(d.Qtotal)}   |   gap = ${d.gap}`;
+  const vals=[d.rep+d.max,d.bound,d.Qtotal,d.rep], labels=['max envelope','labeled bound','actual trace','replication'], colors=['#2f6fed','#149b8b','#e98a2b','#c84d5b']; const max=Math.max(...vals,1), svg=$('chart'); svg.innerHTML=''; const base=255, bw=115, gap=35;
+  vals.forEach((v,i)=>{const h=200*v/max, x=42+i*(bw+gap), y=base-h; const ns='http://www.w3.org/2000/svg'; const r=document.createElementNS(ns,'rect'); r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',bw);r.setAttribute('height',h);r.setAttribute('rx',7);r.setAttribute('fill',colors[i]);svg.appendChild(r); const t=document.createElementNS(ns,'text');t.setAttribute('x',x+bw/2);t.setAttribute('y',Math.max(16,y-8));t.setAttribute('text-anchor','middle');t.setAttribute('font-size','14');t.setAttribute('fill','#172033');t.textContent=fmt(v);svg.appendChild(t); const l=document.createElementNS(ns,'text');l.setAttribute('x',x+bw/2);l.setAttribute('y',280);l.setAttribute('text-anchor','middle');l.setAttribute('font-size','13');l.setAttribute('fill','#5d6b82');l.textContent=labels[i];svg.appendChild(l);});
+  const detail=[['n / owners / block',`${d.n} / ${d.owners} / ${d.block}`,'selected trace'],['J + L',fmt(d.J+d.L),'uncorrected sum'],['R + max(J,L)',fmt(d.rep+d.max),'includes the separate replication cost'],['R + J + L − ν',fmt(d.bound),'trace-indexed accounting bound'],['Q actual',fmt(d.Qtotal),'trace word volume'],['replication',fmt(d.rep),'explicit owner replication'],['schedule gap',fmt(d.gap),'actual minus labeled bound']]; $('details').innerHTML=detail.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join(''); }
+['mode','n','owners','block'].forEach(id=>$(id).addEventListener('change',sync)); sync(); updateCoverage();
+</script>
+<script>
+let lastResearch = null;
+const num = id => Number($(id).value);
+function grid(id){ const a=$(id).value.split(',').map(x=>Number(x.trim())); return a.length===3&&a.every(x=>Number.isSafeInteger(x)&&x>0)?a:null; }
+function tileTraffic(m,k,n,b){
+  // Closed form for the explicit i-k-j blocked loop.  This avoids expanding
+  // products or tiles, so 4096^3 and larger analytic cases stay interactive.
+  const it=Math.ceil(m/b), kt=Math.ceil(k/b), jt=Math.ceil(n/b);
+  return m*k*jt + k*n*it + 2*m*n*kt;
+}
+function lineChart(svg, rows, m,k,n,maxB){ const ns='http://www.w3.org/2000/svg'; svg.innerHTML=''; const W=760,H=320,pad=45; const pts=[]; for(let b=1;b<=maxB;b++) pts.push([b,tileTraffic(m,k,n,b)]); const vmax=Math.max(...pts.map(x=>x[1]),1), x=b=>pad+(b-1)/(Math.max(maxB-1,1))*(W-2*pad), y=v=>H-pad-v/vmax*(H-2*pad); const axis=(x1,y1,x2,y2)=>{const l=document.createElementNS(ns,'line');[['x1',x1],['y1',y1],['x2',x2],['y2',y2]].forEach(([a,v])=>l.setAttribute(a,v));l.setAttribute('stroke','#b8c2d4');svg.appendChild(l);}; axis(pad,H-pad,W-pad,H-pad);axis(pad,pad,pad,H-pad); const path=document.createElementNS(ns,'path'); path.setAttribute('d',pts.map((p,i)=>(i?'L':'M')+x(p[0])+','+y(p[1])).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#2f6fed');path.setAttribute('stroke-width','3');svg.appendChild(path); pts.forEach(p=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x(p[0]));c.setAttribute('cy',y(p[1]));c.setAttribute('r','3');c.setAttribute('fill','#2f6fed');svg.appendChild(c);}); const title=document.createElementNS(ns,'text');title.setAttribute('x',W/2);title.setAttribute('y',22);title.setAttribute('text-anchor','middle');title.setAttribute('fill','#172033');title.textContent='Analytic blocked-loop traffic versus tile size';svg.appendChild(title); const xl=document.createElementNS(ns,'text');xl.setAttribute('x',W/2);xl.setAttribute('y',H-6);xl.setAttribute('text-anchor','middle');xl.setAttribute('fill','#5d6b82');xl.textContent='tile size b';svg.appendChild(xl); const yl=document.createElementNS(ns,'text');yl.setAttribute('x',12);yl.setAttribute('y',H/2);yl.setAttribute('fill','#5d6b82');yl.textContent='words';svg.appendChild(yl); }
+function betterLineChart(svg, rows, m,k,n,maxB){
+  const ns='http://www.w3.org/2000/svg'; svg.innerHTML=''; const W=920,H=380;
+  const pts=[]; for(let b=1;b<=maxB;b++) pts.push([b,tileTraffic(m,k,n,b)]);
+  const blue='var(--blue)', orange='var(--orange)', teal='var(--teal)', red='var(--red)', ink='var(--ink)', muted='var(--muted)';
+  const el=(tag,attrs={},content='')=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([a,v])=>e.setAttribute(a,v));if(content)e.textContent=content;svg.appendChild(e);return e;};
+  const text=(x,y,content,attrs={})=>el('text',{x,y,fill:ink,'font-size':12,...attrs},content);
+  const fmtShort=v=>v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v));
+  const maxOb=Math.max(...rows.flatMap(r=>[r.I,r.L,r.add]),1), lx=112, lw=330, leftMax=lx+lw;
+  text(38,25,'Per-level obligations',{'font-size':15,'font-weight':650});
+  text(520,25,'Blocked-loop traffic',{'font-size':15,'font-weight':650});
+  text(38,43,'bars share one scale; thin marker = max(I,L)',{fill:muted,'font-size':11});
+  rows.forEach((r,i)=>{
+    const y=82+i*76, iw=r.I/maxOb*lw, lwv=r.L/maxOb*lw, mx=Math.max(r.I,r.L)/maxOb*lw;
+    text(42,y+4,'L'+r.r,{'font-weight':650});
+    text(72,y-10,'I',{'font-size':11,fill:muted}); text(72,y+17,'L',{'font-size':11,fill:muted});
+    el('rect',{x:lx,y:y-20,width:lw,height:14,rx:4,fill:'#edf1f7'}); el('rect',{x:lx,y:y+7,width:lw,height:14,rx:4,fill:'#edf1f7'});
+    el('rect',{x:lx,y:y-20,width:Math.max(1,iw),height:14,rx:4,fill:blue}); el('rect',{x:lx,y:y+7,width:Math.max(1,lwv),height:14,rx:4,fill:orange});
+    el('line',{x1:lx+mx,y1:y-25,x2:lx+mx,y2:y+26,stroke:teal,'stroke-width':2});
+    const ix=lx+iw>leftMax-58?lx+iw-6:lx+iw+6, lxv=lx+lwv>leftMax-58?lx+lwv-6:lx+lwv+6;
+    text(ix,y-9,fmtShort(r.I),{'text-anchor':lx+iw>leftMax-58?'end':'start',fill:lx+iw>leftMax-58?'white':ink,'font-size':11});
+    text(lxv,y+18,fmtShort(r.L),{'text-anchor':lx+lwv>leftMax-58?'end':'start',fill:lx+lwv>leftMax-58?'white':ink,'font-size':11});
+  });
+  el('line',{x1:lx,y1:306,x2:leftMax,y2:306,stroke:muted}); text(lx,325,'0',{fill:muted,'text-anchor':'middle','font-size':11}); text(leftMax,325,fmtShort(maxOb),{fill:muted,'text-anchor':'middle','font-size':11}); text(280,344,'words',{fill:muted,'text-anchor':'middle','font-size':11});
+  const rx=555, ry=54, rw=315, rh=252, maxT=Math.max(...pts.map(p=>p[1]),1);
+  const sx=b=>rx+(b-1)/Math.max(maxB-1,1)*rw, sy=v=>ry+rh-(v/maxT)*rh;
+  [0,.5,1].forEach(t=>{const y=ry+rh-t*rh; el('line',{x1:rx,y1:y,x2:rx+rw,y2:y,stroke:'#e1e6ef'}); text(rx-8,y+4,fmtShort(t*maxT),{fill:muted,'text-anchor':'end','font-size':11});});
+  el('line',{x1:rx,y1:ry+rh,x2:rx+rw,y2:ry+rh,stroke:muted}); el('line',{x1:rx,y1:ry,x2:rx,y2:ry+rh,stroke:muted});
+  const path=el('path',{d:pts.map((p,i)=>(i?'L':'M')+sx(p[0])+','+sy(p[1])).join(' '),fill:'none',stroke:teal,'stroke-width':3}); path.setAttribute('aria-label','blocked-loop traffic curve');
+  const sample=[1,Math.max(1,Math.round(maxB/4)),Math.max(1,Math.round(maxB/2)),maxB]; [...new Set(sample)].forEach(b=>{const p=pts[b-1];el('circle',{cx:sx(p[0]),cy:sy(p[1]),r:4,fill:teal});text(sx(p[0]),ry+rh+18,String(p[0]),{fill:muted,'text-anchor':'middle','font-size':11});});
+  const best=pts.reduce((a,b)=>b[1]<a[1]?b:a,pts[0]); el('circle',{cx:sx(best[0]),cy:sy(best[1]),r:6,fill:red}); text(sx(best[0]),sy(best[1])-10,'min '+fmtShort(best[1]),{fill:red,'text-anchor':'middle','font-size':11});
+  text(rx+rw/2,ry+rh+42,'tile size b',{fill:muted,'text-anchor':'middle','font-size':11}); text(rx-45,ry+rh/2,'words',{fill:muted,'text-anchor':'middle','font-size':11,transform:`rotate(-90 ${rx-45} ${ry+rh/2})`});
+}
+
+function renderHierarchyChart(svg,rows){
+  const ns='http://www.w3.org/2000/svg'; svg.innerHTML=''; const W=920,H=300;
+  const ink='var(--ink)', muted='var(--muted)', blue='var(--blue)', orange='var(--orange)', teal='var(--teal)';
+  const el=(tag,attrs={},content='')=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([a,v])=>e.setAttribute(a,v));if(content)e.textContent=content;svg.appendChild(e);return e;};
+  const text=(x,y,content,attrs={})=>el('text',{x,y,fill:ink,'font-size':12,...attrs},content);
+  const short=v=>v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v));
+  if(!rows.length){ text(32,80,'Enter a valid hierarchy to draw the structure',{fill:muted,'font-size':14}); return; }
+  text(32,24,'Nested hierarchy',{'font-size':15,'font-weight':650}); text(510,24,'Obligation trend by level',{'font-size':15,'font-weight':650});
+  text(32,43,'fine memory → coarse memory',{fill:muted,'font-size':11});
+  const fills=['#eef4ff','#effaf8','#fff6e9']; const levels=rows.slice().reverse();
+  levels.forEach((r,i)=>{const depth=i, x=42+depth*48, y=50+depth*28, w=370-depth*96, h=205-depth*45; el('rect',{x,y,width:w,height:h,rx:14,fill:fills[Math.min(i,2)],stroke:'#cbd8e9','stroke-width':1.5}); text(x+14,y+24,`L${r.r}  M=${short(r.M)}  P=${r.P}`,{'font-weight':700}); text(x+14,y+45,`grid ${r.g.join(' × ')}`,{fill:muted,'font-size':11}); text(x+14,y+h-14,`max(I,L) = ${short(r.max)}`,{fill:teal,'font-size':11,'font-weight':650});});
+  text(350,274,'nested ownership / capacity boundaries',{fill:muted,'text-anchor':'middle','font-size':11});
+  const rx=555, ry=55, rw=310, rh=185, maxV=Math.max(...rows.flatMap(r=>[r.I,r.L,r.max]),1);
+  const sx=i=>rx+(rows.length===1?rw/2:i/(rows.length-1)*rw), sy=v=>ry+rh-(v/maxV)*rh;
+  [0,.5,1].forEach(t=>{const y=ry+rh-t*rh; el('line',{x1:rx,y1:y,x2:rx+rw,y2:y,stroke:'#e1e6ef'}); text(rx-8,y+4,short(t*maxV),{fill:muted,'text-anchor':'end','font-size':11});});
+  el('line',{x1:rx,y1:ry+rh,x2:rx+rw,y2:ry+rh,stroke:muted}); el('line',{x1:rx,y1:ry,x2:rx,y2:ry+rh,stroke:muted});
+  const line=(key,color)=>{const d=rows.map((r,i)=>(i?'L':'M')+sx(i)+','+sy(r[key])).join(' ');el('path',{d,fill:'none',stroke:color,'stroke-width':3});rows.forEach((r,i)=>{el('circle',{cx:sx(i),cy:sy(r[key]),r:4,fill:color});text(sx(i),ry+rh+18,`L${r.r}`,{fill:muted,'text-anchor':'middle','font-size':11});});};
+  line('I',blue); line('L',orange); line('max',teal); text(rx,43,'I excess',{fill:blue,'font-size':11,'font-weight':650}); text(rx+105,43,'L phase',{fill:orange,'font-size':11,'font-weight':650}); text(rx+180,43,'conditional max',{fill:teal,'font-size':11,'font-weight':650}); text(rx+rw/2,ry+rh+40,'words',{fill:muted,'text-anchor':'middle','font-size':11});
+}
+
+function updateInsight(rows,env,add){
+  if(!rows.length){ $('researchInsight').textContent='Enter at least one valid hierarchy level to interpret the model.'; return; }
+  const dominant=rows.reduce((a,b)=>b.max>a.max?b:a,rows[0]);
+  const kind=dominant.L>=dominant.I?'phase capacity':'ownership';
+  const gap=Math.max(0,add-env);
+  $('researchInsight').textContent=gap?`Level ${dominant.r} has the largest expression, driven mainly by ${kind}. The additive candidate is ${fmt(gap)} words above the conditional envelope; treat that gap as a trace-level question, not a proved lower bound.`:`The two model expressions coincide for this hierarchy, so there is no analytic overlap correction to investigate in this configuration.`;
+}
+
+function analyzeResearch(){
+  const ids=['rm','rk','rn','rl','rb'];
+  let errors=ids.filter(id=>!Number.isSafeInteger(num(id))||num(id)<1).map(id=>id+' must be a positive integer');
+  const m=num('rm'),k=num('rk'),n=num('rn'),R=num('rl'),W=m*k*n;
+  if(R>3) errors.push('Choose 1–3 levels');
+  if(!Number.isSafeInteger(W)||W*8>Number.MAX_SAFE_INTEGER) errors.push('Dimensions exceed exact numeric range');
+  if(num('rb')>2048) errors.push('Tile scan maximum is 2048');
+  const levels=[];
+  if(!errors.length) for(let r=1;r<=R;r++){
+    const g=grid('g'+r),M=num('m'+r),P=num('p'+r);
+    if(!g||![M,P].every(x=>Number.isSafeInteger(x)&&x>0)){ errors.push('Level '+r+' needs positive integer capacity, owners, and grid');continue; }
+    if(g[0]*g[1]*g[2]!==P) errors.push('Level '+r+' grid product must equal owner count');
+    if(m%g[0]||k%g[1]||n%g[2]) errors.push('Grid '+r+' must divide m,k,n respectively for this balanced model');
+    levels.push({r,g,M,P});
+  }
+  for(let r=0;r<levels.length-1;r++){
+    if(levels[r].g.some((v,i)=>v%levels[r+1].g[i])) errors.push('Grids must be nested from fine to coarse');
+    if(levels[r].M>levels[r+1].M) errors.push('Use nondecreasing memory budgets from fine to coarse');
+  }
+  $('export').disabled=!!errors.length;
+  if(errors.length){lastResearch=null;$('researchStatus').textContent=errors.join('; ');$('researchStatus').className='status error'; ['rw','renv','radd','rover'].forEach(id=>$(id).textContent='—');$('researchRows').textContent='';$('researchInsight').textContent='Correct the configuration to calculate results.';$('hierarchyChart').innerHTML='';$('researchChart').innerHTML='';return;}
+  const result=levels.map((z,i)=>{const next=levels[i+1]?.g||[1,1,1]; const I=(z.g[2]-next[2])*m*k+(z.g[0]-next[0])*k*n+(z.g[1]-next[1])*m*n;const F=(2*z.M/3)**1.5;const L=z.P*z.M*Math.max(0,Math.ceil(W/z.P/F)-1);return {...z,I,L,max:Math.max(I,L),add:I+L};});
+  const env=result.reduce((a,r)=>a+r.max,0),add=result.reduce((a,r)=>a+r.add,0);
+  if(![env,add].every(Number.isSafeInteger)){$('researchStatus').textContent='Results exceed exact numeric range. Use smaller dimensions.';$('researchStatus').className='status error';lastResearch=null;$('export').disabled=true;return;}
+  lastResearch={schemaVersion:1,scope:'conditional-analytic-model',assumptions:['balanced static nested grids','grid axes i,k,j','per-owner memory budgets including subordinate storage','edge-local phases','draft phase-footprint assumption','ownership is excess incidence, not compulsory total'],m,k,n,R,W,rows:result,env,add,overlap:add-env};
+  $('rw').textContent=fmt(W);$('renv').textContent=fmt(env);$('radd').textContent=fmt(add);$('rover').textContent=fmt(add-env);$('researchStatus').textContent='Configuration accepted. Results are conditional on the stated model assumptions.';$('researchStatus').className='status';
+  $('researchRows').innerHTML=result.map(r=>`<tr><td>${r.r}</td><td>${fmt(r.I)}</td><td>${fmt(r.L)}</td><td>${fmt(r.max)}</td><td>${fmt(r.add)}</td></tr>`).join('');
+  updateInsight(result,env,add);renderHierarchyChart($('hierarchyChart'),result);betterLineChart($('researchChart'),result,m,k,n,Math.min(num('rb'),Math.max(m,k,n)));
+}
+
+const presets={
+  '1024':{m:1024,k:1024,n:1024,levels:3,ms:[4096,16384,65536],ps:[1024,64,1],gs:['16,8,8','8,4,2','1,1,1'],rb:256},
+  '4096':{m:4096,k:4096,n:4096,levels:3,ms:[16384,65536,262144],ps:[4096,256,1],gs:['32,16,8','16,4,4','1,1,1'],rb:512},
+  'rect':{m:8192,k:4096,n:2048,levels:3,ms:[32768,131072,524288],ps:[4096,256,1],gs:['32,16,8','16,4,4','1,1,1'],rb:512}
+};
+function applyPreset(){const p=presets[$('preset').value];if(!p)return;['rm','rk','rn','rl','rb'].forEach((id,i)=>$(id).value=[p.m,p.k,p.n,p.levels,p.rb][i]);for(let i=1;i<=3;i++){ $('m'+i).value=p.ms[i-1];$('p'+i).value=p.ps[i-1];$('g'+i).value=p.gs[i-1];}analyzeResearch();}
+function exportResearch(){ if(!lastResearch) analyzeResearch(); if(!lastResearch)return; const blob=new Blob([JSON.stringify(lastResearch,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gemm-io-analysis.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+$('analyze').addEventListener('click',analyzeResearch);$('export').addEventListener('click',exportResearch); analyzeResearch();
+$('preset').addEventListener('change',applyPreset);
+</script>
+<script>
+function parseCSV(text){ const lines=text.trim().split(/\r?\n/); const split=s=>s.match(/(?:[^",]|"[^"]*")+/g).map(x=>x.replace(/^"|"$/g,'').trim()); const head=split(lines[0]); return lines.slice(1).map(line=>{const vals=split(line),o={}; head.forEach((h,i)=>o[h]=vals[i]); return o;}); }
+const archivedSweep=[{"m":"8","k":"8","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"32/16/8","safe_envelope":"712","additive_candidate":"840","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"64/32/16","safe_envelope":"544","additive_candidate":"672","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"128/64/32","safe_envelope":"480","additive_candidate":"480","potential_overlap":"0","levels_both_positive":"0","status":"max-envelope"},{"m":"8","k":"8","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"32/16/8","safe_envelope":"712","additive_candidate":"840","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"64/32/16","safe_envelope":"544","additive_candidate":"672","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"128/64/32","safe_envelope":"480","additive_candidate":"480","potential_overlap":"0","levels_both_positive":"0","status":"max-envelope"},{"m":"8","k":"8","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"32/16/8","safe_envelope":"776","additive_candidate":"904","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"64/32/16","safe_envelope":"608","additive_candidate":"736","potential_overlap":"128","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"8","k":"8","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"128/64/32","safe_envelope":"544","additive_candidate":"544","potential_overlap":"0","levels_both_positive":"0","status":"max-envelope"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6816","potential_overlap":"1280","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"64/32/16","safe_envelope":"3920","additive_candidate":"4432","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"128/64/32","safe_envelope":"2848","additive_candidate":"3360","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6816","potential_overlap":"1280","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"64/32/16","safe_envelope":"3920","additive_candidate":"4432","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"128/64/32","safe_envelope":"2848","additive_candidate":"3360","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"7072","potential_overlap":"1536","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"64/32/16","safe_envelope":"4176","additive_candidate":"4688","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"16","n":"16","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"128/64/32","safe_envelope":"3104","additive_candidate":"3616","potential_overlap":"512","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6688","potential_overlap":"1152","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"64/32/16","safe_envelope":"3664","additive_candidate":"4304","potential_overlap":"640","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"128/64/32","safe_envelope":"2592","additive_candidate":"3232","potential_overlap":"640","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6944","potential_overlap":"1408","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"64/32/16","safe_envelope":"3792","additive_candidate":"4560","potential_overlap":"768","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"128/64/32","safe_envelope":"2720","additive_candidate":"3488","potential_overlap":"768","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6688","potential_overlap":"1152","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"64/32/16","safe_envelope":"3920","additive_candidate":"4304","potential_overlap":"384","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"32","k":"16","n":"8","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"128/64/32","safe_envelope":"2848","additive_candidate":"3232","potential_overlap":"384","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"32/16/8","safe_envelope":"5536","additive_candidate":"6944","potential_overlap":"1408","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"64/32/16","safe_envelope":"4176","additive_candidate":"4560","potential_overlap":"384","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,2,2;2,1,2;1,1,1","capacities":"128/64/32","safe_envelope":"3104","additive_candidate":"3488","potential_overlap":"384","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"32/16/8","safe_envelope":"5792","additive_candidate":"7456","potential_overlap":"1664","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"64/32/16","safe_envelope":"4432","additive_candidate":"5072","potential_overlap":"640","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"2,4,2;1,2,2;1,1,1","capacities":"128/64/32","safe_envelope":"3360","additive_candidate":"4000","potential_overlap":"640","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"32/16/8","safe_envelope":"6048","additive_candidate":"7840","potential_overlap":"1792","levels_both_positive":"2","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"64/32/16","safe_envelope":"4688","additive_candidate":"5456","potential_overlap":"768","levels_both_positive":"1","status":"strict-candidate-needs-trace"},{"m":"16","k":"8","n":"32","levels":"3","grids":"4,4,1;2,2,1;1,1,1","capacities":"128/64/32","safe_envelope":"3616","additive_candidate":"4384","potential_overlap":"768","levels_both_positive":"1","status":"strict-candidate-needs-trace"}];
+function loadSweep(){const rows=archivedSweep;const strict=rows.filter(r=>Number(r.potential_overlap)>0);$('sweepTotal').textContent=rows.length;$('sweepStrict').textContent=strict.length;$('sweepNeeds').textContent=rows.length;$('sweepMax').textContent=fmt(Math.max(...rows.map(r=>Number(r.potential_overlap))));$('regimeRows').textContent=rows.length;$('sweepRows').innerHTML=rows.map(r=>`<tr><td>${r.m},${r.k},${r.n}</td><td>${r.capacities}</td><td>${fmt(Number(r.safe_envelope))}</td><td>${fmt(Number(r.additive_candidate))}</td><td>${fmt(Number(r.potential_overlap))}</td><td>unproved expression</td></tr>`).join('');$('sweepStatus').textContent=rows.length+' archived cases bundled locally; none is a universal strict-correction theorem.';}
+$('loadSweep').addEventListener('click',loadSweep); loadSweep();
+</script>
+<script>
+const explainerSteps=[
+  {title:'A GEMM is a stream of data-use events',text:'Each product aᵢₖbₖⱼ → cᵢⱼ uses one element from A, one from B, and one output location in C. The explorer counts how those events force data to move.'},
+  {title:'Owners and memory levels create obligations',text:'When work is split across owners and nested memories, data must cross boundaries. J counts lineage or ownership traffic; L counts phase traffic imposed by capacity.'},
+  {title:'The bound explains what can overlap',text:'The safe envelope is max(J,L). A trace can reveal compatible overlap, giving Q ≥ J + L − ν(G), where ν(G) is the amount of overlap that is actually justified.'}
+];
+let explainerIndex=0, explainerTimer=null;
+function stageMarkup(step){
+  const defs='<defs><marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="var(--muted)"></path></marker></defs>';
+  if(step===0) return defs+`<rect class="panel" x="34" y="44" width="170" height="170" rx="14"></rect><rect class="panel" x="265" y="44" width="170" height="170" rx="14"></rect><rect class="panel" x="496" y="44" width="170" height="170" rx="14"></rect><text class="label" x="119" y="73" text-anchor="middle">A tile</text><text class="label" x="350" y="73" text-anchor="middle">B tile</text><text class="label" x="581" y="73" text-anchor="middle">C tile</text><text class="muted-label" x="119" y="194" text-anchor="middle">aᵢₖ</text><text class="muted-label" x="350" y="194" text-anchor="middle">bₖⱼ</text><text class="muted-label" x="581" y="194" text-anchor="middle">cᵢⱼ</text><circle class="pulse" cx="90" cy="120" r="18" fill="var(--blue)"></circle><circle class="pulse" cx="149" cy="157" r="12" fill="var(--blue)"></circle><circle class="pulse" cx="320" cy="126" r="17" fill="var(--orange)"></circle><circle class="pulse" cx="381" cy="159" r="11" fill="var(--orange)"></circle><circle class="pulse" cx="551" cy="139" r="17" fill="var(--teal)"></circle><line class="arrow" x1="210" y1="129" x2="255" y2="129"></line><line class="arrow" x1="441" y1="129" x2="486" y2="129"></line><text class="label" x="350" y="244" text-anchor="middle">aᵢₖ × bₖⱼ → cᵢⱼ</text>`;
+  if(step===1) return defs+`<rect class="panel" x="32" y="42" width="190" height="180" rx="14"></rect><rect class="panel" x="255" y="42" width="190" height="180" rx="14"></rect><rect class="panel" x="478" y="42" width="190" height="180" rx="14"></rect><text class="label" x="127" y="73" text-anchor="middle">Fast memory M₁</text><text class="label" x="350" y="73" text-anchor="middle">Shared memory M₂</text><text class="label" x="573" y="73" text-anchor="middle">Owners</text><text class="muted-label" x="127" y="202" text-anchor="middle">capacity-limited cache</text><text class="muted-label" x="350" y="202" text-anchor="middle">reuse boundary</text><text class="muted-label" x="573" y="202" text-anchor="middle">P workers</text><line class="arrow" x1="228" y1="131" x2="248" y2="131"></line><line class="arrow" x1="451" y1="131" x2="471" y2="131"></line><circle class="packet" cx="94" cy="116" r="12" fill="var(--blue)"></circle><circle class="packet" cx="315" cy="151" r="12" fill="var(--orange)"></circle><circle class="packet" cx="537" cy="116" r="12" fill="var(--teal)"></circle><circle class="packet" cx="605" cy="151" r="12" fill="var(--red)"></circle><text class="label" x="350" y="244" text-anchor="middle">lineage J + phase L</text>`;
+  return defs+`<text class="label" x="350" y="38" text-anchor="middle">what the trace can certify</text><rect x="72" y="72" width="168" height="42" rx="10" fill="var(--blue)"></rect><rect x="72" y="122" width="168" height="42" rx="10" fill="var(--orange)"></rect><rect x="72" y="172" width="168" height="42" rx="10" fill="var(--teal)"></rect><text x="156" y="99" text-anchor="middle" fill="white" font-size="15" font-weight="650">J lineage</text><text x="156" y="149" text-anchor="middle" fill="white" font-size="15" font-weight="650">L phase</text><text x="156" y="199" text-anchor="middle" fill="white" font-size="15" font-weight="650">ν overlap</text><line class="arrow" x1="270" y1="143" x2="325" y2="143"></line><rect class="panel" x="350" y="73" width="286" height="139" rx="14"></rect><text class="label" x="493" y="109" text-anchor="middle">Q ≥ J + L − ν(G)</text><text class="muted-label" x="493" y="140" text-anchor="middle">safe envelope: max(J,L)</text><text class="muted-label" x="493" y="169" text-anchor="middle">actual trace checks the correction</text><circle class="pulse" cx="493" cy="190" r="6" fill="var(--red)"></circle>`;
+}
+function setExplainerStep(index){
+  explainerIndex=(index+explainerSteps.length)%explainerSteps.length; const step=explainerSteps[explainerIndex];
+  $('explainerStep').textContent=`Step ${explainerIndex+1} of ${explainerSteps.length}`; $('explainerTitle').textContent=step.title; $('explainerText').textContent=step.text; $('modelAnimation').innerHTML=stageMarkup(explainerIndex);
+  document.querySelectorAll('.step-dot').forEach((dot,i)=>{const active=i===explainerIndex;dot.classList.toggle('active',active);dot.setAttribute('aria-selected',String(active));});
+}
+function advanceExplainer(){ setExplainerStep(explainerIndex+1); }
+function toggleExplainer(){ const button=$('explainerPlay'); if(explainerTimer){clearInterval(explainerTimer);explainerTimer=null;button.textContent='Play explanation';}else{explainerTimer=setInterval(advanceExplainer,3000);button.textContent='Pause explanation';} }
+$('explainerPlay').addEventListener('click',toggleExplainer); $('explainerPrev').addEventListener('click',()=>setExplainerStep(explainerIndex-1)); $('explainerNext').addEventListener('click',advanceExplainer); document.querySelectorAll('.step-dot').forEach(dot=>dot.addEventListener('click',()=>setExplainerStep(Number(dot.dataset.step)))); setExplainerStep(0);
+</script>
+</body>
+</html>

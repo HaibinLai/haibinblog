@@ -17,6 +17,12 @@ cardImageFit: contain
 >
 > 实验勘误与口径说明：本博客版更正了 PAPI 表中 GFLOP/s 的重复次数归一化错误，按 `2 × m × n × k × repeats / elapsed / 10⁹` 重新计算。现有 PAPI 插桩只在调用线程上创建 EventSet，未逐 worker 采集或汇总所有 OpenBLAS 线程，因此多线程计数不能用于比较全进程流量。所有测试规模均由 compulsory 项主导，不能据此声称已验证容量相变。VTune 带宽积分与理论字节数接近的个别观测也不能证明通信最优性。
 
+## 交互式参数探索器
+
+[打开 GEMM I/O Explorer](../../interactive/gemm-io-explorer/)。可以选择归档 trace，检查复制项、lineage、phase 与 overlap 的计数；也可以输入矩形尺寸、1–3 层容量和嵌套 grid，比较条件模型表达式和分块访问流量，并导出 JSON。
+
+自定义参数部分是研究原型：ownership 统计 excess incidence，phase 表达式依赖文中的 footprint 与 edge-local 假设；公式差值不等于已证明的严格下界。若想观察真实逐次访存的模拟，使用页面顶部的 Cache simulation 入口。
+
 ## Abstract
 
 Communication lower bounds for matrix multiplication are often stated as separate requirements for replication, reduction, and finite-capacity reuse. Combining these requirements is subtle: one transfer can satisfy more than one requirement, while data, direction, receiver, and time-order constraints can prevent other transfers from being shared. We study this issue for classical GEMM on a fixed multilevel hierarchy under word-volume accounting, one computation per product, and no free replication or recomputation. We define labeled lineage and phase events, construct a compatibility graph (equivalently, a unit-capacity flow network), and prove the overlap-corrected bound $Q\ge J+L-\nu(G)$. The bound reduces to the usual max envelope under complete compatibility and is strictly stronger when labels force a sparse graph. We give canonical extraction from arbitrary transfer traces, a matching-schedule theorem for a restricted nested interface, and counterexamples showing why unconditional addition is false. We state the safe multilevel I/O envelope and recover the classical one-level $n^3/\sqrt{M}$ scale as a special case. Exact small-GEMM certificates and a CPU blocked-GEMM study illustrate the model's predictions and limitations.
