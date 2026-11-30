@@ -52,7 +52,6 @@ body { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 4%, 
 .article-page-shell .article-sidebar-title:hover, .article-page-shell .article-sidebar-title.is-active { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .article-page-shell .article-sidebar-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .article-page-shell .article-sidebar-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.article-page-shell .article-sidebar-label { color: var(--muted); font-size: .67rem; font-weight: 700; text-transform: uppercase; }
 .article-page-shell .article-sidebar-percent { color: var(--accent); font-size: .67rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .article-page-shell .article-sidebar-title strong { font-size: .83rem; font-weight: 650; }
 .article-page-shell .article-sidebar-title strong span { margin-right: 4px; color: var(--accent); }
