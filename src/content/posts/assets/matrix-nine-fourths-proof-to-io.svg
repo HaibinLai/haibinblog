@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" role="img" aria-labelledby="title desc">
+  <title id="title">从 OpenAI 的指数证明到递归矩阵乘法的 I/O 分析</title>
+  <desc id="desc">上方是论文的证明链：显式退化和熵不等式约束所有张量 character，推出指数上界，再保证存在有限精确秩分解。下方是该分解对应的运行时计算链：分块、编码、递归乘法、解码，并在快慢存储之间计数数据搬运。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L9 4.5L0 9Z" fill="#625f6b"/></marker>
+    <style>
+      text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#292631}
+      .title{font-size:25px;font-weight:700}
+      .lane{font-size:19px;font-weight:700}
+      .head{font-size:17px;font-weight:700}
+      .body{font-size:14px;fill:#5d5867}
+      .foot{font-size:14px;fill:#514b59}
+      .arrow{stroke:#625f6b;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1118" height="518" rx="20" fill="#fffdfa" stroke="#ded9d4" stroke-width="2"/>
+  <text x="36" y="44" class="title">证明构造如何变成实际递归程序</text>
+  <text x="36" y="83" class="lane" fill="#865536">论文的证明链</text>
+  <rect x="35" y="105" width="230" height="104" rx="13" fill="#f6ece4" stroke="#d6b79f"/>
+  <text x="52" y="137" class="head">显式张量退化</text>
+  <text x="52" y="164" class="body">Fourier 分离；行列式过滤</text>
+  <text x="52" y="187" class="body">三扇区与熵不等式</text>
+  <path d="M266 157H292" class="arrow"/>
+  <rect x="303" y="105" width="218" height="104" rx="13" fill="#f6ece4" stroke="#d6b79f"/>
+  <text x="320" y="137" class="head">所有 character</text>
+  <text x="320" y="164" class="body">P(a,a) ≥ a^(4/3)</text>
+  <text x="320" y="187" class="body">λ(Td) ≤ d^(9/4)</text>
+  <path d="M522 157H549" class="arrow"/>
+  <rect x="560" y="105" width="224" height="104" rx="13" fill="#f6ece4" stroke="#d6b79f"/>
+  <text x="577" y="137" class="head">算术指数 ν ≤ 9/4</text>
+  <text x="577" y="164" class="body">检测引理：存在性步骤</text>
+  <text x="577" y="187" class="body">未输出有限系数表</text>
+  <path d="M785 157H811" class="arrow"/>
+  <rect x="822" y="105" width="263" height="104" rx="13" fill="#f6ece4" stroke="#d6b79f"/>
+  <text x="839" y="137" class="head">存在某个精确秩分解</text>
+  <text x="839" y="164" class="body">固定 u，r &lt; u^(9/4+δ)</text>
+  <text x="839" y="187" class="body">系数 U、V、W 固定但未列出</text>
+  <path d="M952 210V250H134V283" class="arrow"/>
+  <text x="36" y="273" class="lane" fill="#27695e">该分解的运行时计算链</text>
+  <rect x="35" y="292" width="202" height="86" rx="13" fill="#e8f4ef" stroke="#a6d0c2"/>
+  <text x="52" y="323" class="head">输入矩阵分块</text>
+  <text x="52" y="350" class="body">A、B：各 u × u 个块</text>
+  <path d="M238 335H263" class="arrow"/>
+  <rect x="274" y="292" width="209" height="86" rx="13" fill="#e8f4ef" stroke="#a6d0c2"/>
+  <text x="291" y="323" class="head">线性编码</text>
+  <text x="291" y="350" class="body">Lℓ、Rℓ，ℓ=1,…,r</text>
+  <path d="M484 335H508" class="arrow"/>
+  <rect x="519" y="292" width="254" height="86" rx="13" fill="#e8f4ef" stroke="#a6d0c2"/>
+  <text x="536" y="323" class="head">r 个递归方块乘法</text>
+  <text x="536" y="350" class="body">叶子边长约为 √M 时驻留</text>
+  <path d="M774 335H799" class="arrow"/>
+  <rect x="810" y="292" width="275" height="86" rx="13" fill="#e8f4ef" stroke="#a6d0c2"/>
+  <text x="827" y="323" class="head">线性解码并写回 C</text>
+  <text x="827" y="350" class="body">按 W 累加各个乘积</text>
+  <line x1="36" y1="414" x2="1084" y2="414" stroke="#ded9d4" stroke-dasharray="7 5"/>
+  <text x="37" y="445" class="foot">I/O 账本：在快存储 M words 与慢存储之间，计数编码、叶子和解码的读写。</text>
+  <text x="37" y="474" class="foot">上方的 Fourier、退化和 character 是证明工具；不作为每次矩阵乘法的运行时步骤。</text>
+</svg>
