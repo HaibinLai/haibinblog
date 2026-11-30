@@ -5,6 +5,7 @@ publishedAt: 2026-11-28T11:00:00Z
 category: Research
 tags: [Muon, Optimization, Deep Learning]
 language: zh-CN
+translationKey: muon-optimizer-overview
 draft: false
 cardImage: https://www.haibinlaiblog.top/images/muon-shi-shen-me/fig_update_spectra.png
 cardImageFit: contain
