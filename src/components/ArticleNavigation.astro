@@ -6,19 +6,24 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<aside class="left-navigation article-navigation sidebar-panel">
-  <div class="panel-heading"><span>🗂️</span><strong>Table of Contents</strong><span class="panel-menu">☰</span></div>
-  <nav class="nav-tree article-outline" aria-label="Table of contents">
-    <a class="depth-1 is-active" href="#article-title" data-heading-id="article-title"><span>{title}</span></a>
-  </nav>
+<aside class="left-navigation article-sidebar" aria-label="Article navigation">
+  <a class="article-sidebar-title sidebar-panel is-active" href="#article-title" data-heading-id="article-title" aria-current="location">
+    <span class="article-sidebar-label">Current article</span>
+    <strong>{title}</strong>
+  </a>
+  <div class="article-navigation sidebar-panel">
+    <div class="panel-heading"><span>🗂️</span><strong>Table of Contents</strong><span class="panel-menu">☰</span></div>
+    <nav class="nav-tree article-outline" aria-label="Table of contents"></nav>
+  </div>
 </aside>
 
 <script>
-  const navigation = document.querySelector<HTMLElement>('.article-navigation');
+  const navigation = document.querySelector<HTMLElement>('.article-sidebar');
 
   if (navigation) {
     const tree = navigation.querySelector<HTMLElement>('.article-outline');
     const articleHeadings = [...document.querySelectorAll<HTMLElement>('.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6')];
+    const firstHeadingLevel = Math.min(6, ...articleHeadings.map((heading) => Number(heading.tagName.slice(1))));
     const usedIds = new Set<string>(['article-title']);
 
     articleHeadings.forEach((heading, index) => {
@@ -39,7 +44,7 @@ const { title } = Astro.props;
 
       const link = document.createElement('a');
       const headingLevel = Number(heading.tagName.slice(1));
-      link.className = `depth-${Math.max(2, headingLevel)}`;
+      link.className = `depth-${Math.min(6, headingLevel - firstHeadingLevel + 2)}`;
       link.href = `#${id}`;
       link.dataset.headingId = id;
       const label = document.createElement('span');
@@ -58,7 +63,7 @@ const { title } = Astro.props;
     let scheduled = false;
 
     const revealActiveLink = (link: HTMLAnchorElement) => {
-      if (!tree) return;
+      if (!tree || !tree.contains(link)) return;
       const treeRect = tree.getBoundingClientRect();
       const linkRect = link.getBoundingClientRect();
       const edge = 12;
