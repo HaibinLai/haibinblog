@@ -7,7 +7,7 @@ tags: [Muon, Optimization, Deep Learning]
 language: en
 translationKey: muon-optimizer-overview
 draft: false
-cardImage: https://www.haibinlaiblog.top/images/muon-shi-shen-me/fig_update_spectra.png
+cardImage: https://www.haibinlaiblog.top/images/muon-shi-shen-me/fig_update_spectra_en.png
 cardImageFit: contain
 ---
 
@@ -25,7 +25,7 @@ Yet many of the largest parameter groups in a Transformer -- the attention Q/K/V
 
 Here is the intuition. If the singular values of a gradient matrix decay rapidly, only a few directions are "speaking." An SGD update is dominated by those directions; the others barely move. Muon flattens the singular values so that the directions are treated more equally:
 
-![Singular values of the update produced by different optimizers for the same 128 by 128 gradient matrix, whose singular values decay as i^{-1.2}; the updates have equal Frobenius norms. Original schematic based on synthetic data.](/images/muon-shi-shen-me/fig_update_spectra.png)
+![Singular values of the update produced by different optimizers for the same 128 by 128 gradient matrix, whose singular values decay as i^{-1.2}; the updates have equal Frobenius norms. Original schematic based on synthetic data.](/images/muon-shi-shen-me/fig_update_spectra_en.png)
 
 - **Blue:** SGD's update is the gradient itself, so the steep decay remains.
 - **Orange:** SignSGD (Adam without momentum memory; see Section 4.3) takes signs coordinate by coordinate. The decay becomes shallower, but the trailing directions are still small.
@@ -102,7 +102,7 @@ The design idea, as described in that blog:
 
 The following figure compares three coefficient choices after the same five steps (my own numerical calculation):
 
-![Singular values after five iterations: the classical cubic, a baseline quintic with coefficients (2, -1.5, 0.5), and Muon's tuned coefficients. The gray-green band spans 0.7 to 1.15. Original figure.](/images/muon-shi-shen-me/fig_ns_compare.png)
+![Singular values after five iterations: the classical cubic, a baseline quintic with coefficients (2, -1.5, 0.5), and Muon's tuned coefficients. The gray-green band spans 0.7 to 1.15. Original figure.](/images/muon-shi-shen-me/fig_ns_compare_en.png)
 
 Some numbers for input $s=\sigma/\|G\|_F$ after five steps:
 
@@ -227,7 +227,7 @@ The short version: **Muon's advantage is larger for small models, shrinks for la
 
 ## 6. The optimizer family tree: how each paper relates to Muon
 
-![Optimizer family tree (original figure). Solid lines show historical development; dashed lines show mathematical connections.](/images/muon-shi-shen-me/fig_family.png)
+![Optimizer family tree (original figure). Solid lines show historical development; dashed lines show mathematical connections.](/images/muon-shi-shen-me/fig_family_en.png)
 
 † means that the description here is based only on the paper's abstract.
 
@@ -291,7 +291,7 @@ These are results from our project asking whether Muon-trained weights are flat 
 
 Muon scores **higher on both metrics for all 17 pairs**, with the gap narrowing as the amount of training data grows. Both optimizers' stable ranks remain well below 1 (0.08-0.18, versus 0.34 for a random matrix); Muon's are simply higher.
 
-![Weight spectra for our own 49M-parameter models trained on 0.21B tokens: AdamW, Muon, and Muon with nuclear-norm decay; median across 42 matrices. Our experiment.](/images/muon-shi-shen-me/fig_spectra_ours.png)
+![Weight spectra for our own 49M-parameter models trained on 0.21B tokens: AdamW, Muon, and Muon with nuclear-norm decay; median across 42 matrices. Our experiment.](/images/muon-shi-shen-me/fig_spectra_ours_en.png)
 
 **Spectral flatness does not determine compressibility.** For a naive truncated SVD, output error is **exactly** the product of the discarded tail energy and an *alignment factor* measuring input variance along those discarded directions:
 
@@ -301,7 +301,7 @@ Entropy and stable rank see only $\tau_k$. Muon's updates are isotropic (Section
 
 **Can we train a more compressible Muon model?** We tested NuMuon-style update truncation and nuclear-norm decay (the same broad idea as Spectral Weight Decay). Both have precedents; ours is a controlled comparison, not a new method. The outcome is a tradeoff curve:
 
-![At 0.63B tokens with a 49M model, increasing nuclear-norm decay strength lambda trades uncompressed validation loss against loss after SVD-LLM compression to 70%; nu50 retains the top 50% of singular directions in the update. Our experiment, mean of three seeds, except two seeds for lambda=0.1.](/images/muon-shi-shen-me/fig_tradeoff.png)
+![At 0.63B tokens with a 49M model, increasing nuclear-norm decay strength lambda trades uncompressed validation loss against loss after SVD-LLM compression to 70%; nu50 retains the top 50% of singular directions in the update. Our experiment, mean of three seeds, except two seeds for lambda=0.1.](/images/muon-shi-shen-me/fig_tradeoff_en.png)
 
 Larger $\lambda$ improves compressed performance but worsens uncompressed validation loss. No point wins on both axes. At 0.21B tokens, $\lambda=0.3$ gives lower validation loss than Muon; at 0.63B it is higher by 0.076. So "no validation cost" holds only with less data. Also, if the compressor always keeps the top $k$ singular directions, penalizing only the discarded spectral tail has **no effect at all** on the compressed weights. A smaller tail alone cannot explain a better compressed loss.
 
