@@ -66,6 +66,7 @@ body { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 4%, 
 .article-page-shell .nav-tree a { padding: 8px 10px; border-left-width: 2px; border-radius: 0 7px 7px 0; font-size: .81rem; line-height: 1.45; }
 .article-page-shell .nav-tree a:hover, .article-page-shell .nav-tree a.is-active { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .article-page-shell .article-outline a.depth-2 { margin-top: .55rem; padding-left: 10px; font-weight: 650; }
+.article-page-shell .article-outline a.depth-2:first-child { margin-top: 0; }
 .article-page-shell .article-outline a.depth-3 { position: relative; padding-left: 32px; font-size: .78rem; }
 .article-page-shell .article-outline a.depth-3::before { position: absolute; left: 18px; top: 50%; width: 7px; border-top: 1px solid var(--line-strong); content: ''; }
 .article-page-shell .article-outline a.depth-4 { padding-left: 44px; }
