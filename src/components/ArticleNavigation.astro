@@ -7,9 +7,13 @@ const { title } = Astro.props;
 ---
 
 <aside class="left-navigation article-sidebar" aria-label="Article navigation">
-  <a class="article-sidebar-title sidebar-panel is-active" href="#article-title" data-heading-id="article-title" aria-current="location">
-    <span class="article-sidebar-label">Current article</span>
-    <strong>{title}</strong>
+  <a class="article-sidebar-title sidebar-panel is-active" href="#article-title" data-heading-id="article-title" aria-current="location" aria-label={`Back to article title: ${title}`}>
+    <span class="article-sidebar-topline">
+      <span class="article-sidebar-label">Current article</span>
+      <span class="article-sidebar-percent" aria-hidden="true">0%</span>
+    </span>
+    <strong><span aria-hidden="true">↑</span> Back to title</strong>
+    <span class="article-sidebar-progress" aria-hidden="true"><span class="article-sidebar-progress-fill"></span></span>
   </a>
   <div class="article-navigation sidebar-panel">
     <div class="panel-heading"><span>🗂️</span><strong>Table of Contents</strong><span class="panel-menu">☰</span></div>
@@ -59,6 +63,8 @@ const { title } = Astro.props;
       .filter((item): item is { link: HTMLAnchorElement; section: HTMLElement } => Boolean(item.section));
     const desktopSidebar = window.matchMedia('(min-width: 1025px)');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const progressFill = navigation.querySelector<HTMLElement>('.article-sidebar-progress-fill');
+    const progressValue = navigation.querySelector<HTMLElement>('.article-sidebar-percent');
     let activeLink: HTMLAnchorElement | null = null;
     let scheduled = false;
 
@@ -94,6 +100,10 @@ const { title } = Astro.props;
 
       const headerHeight = document.querySelector<HTMLElement>('.site-header')?.getBoundingClientRect().height ?? 62;
       const readingLine = headerHeight + 58;
+      const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = scrollableHeight > 0 ? Math.round(Math.min(1, window.scrollY / scrollableHeight) * 100) : 100;
+      if (progressFill) progressFill.style.width = `${progress}%`;
+      if (progressValue) progressValue.textContent = `${progress}%`;
       let active = sections[0];
 
       if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {

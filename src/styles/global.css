@@ -48,11 +48,16 @@ body { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 4%, 
 .article-page-shell .sidebar-panel { border-color: var(--line); border-radius: 10px; box-shadow: var(--shadow); }
 .article-page-shell .left-navigation { top: 86px; max-height: calc(100vh - 106px); max-height: calc(100dvh - 106px); }
 .article-page-shell .article-sidebar { gap: 12px; }
-.article-page-shell .article-sidebar-title { display: grid; flex: 0 0 auto; gap: 5px; padding: 14px 16px; border-left: 3px solid var(--line-strong); color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.article-page-shell .article-sidebar-title { display: grid; flex: 0 0 auto; gap: 7px; padding: 12px 16px; border-left: 3px solid var(--line-strong); color: var(--ink); line-height: 1.3; }
 .article-page-shell .article-sidebar-title:hover, .article-page-shell .article-sidebar-title.is-active { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .article-page-shell .article-sidebar-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.article-page-shell .article-sidebar-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .article-page-shell .article-sidebar-label { color: var(--muted); font-size: .67rem; font-weight: 700; text-transform: uppercase; }
-.article-page-shell .article-sidebar-title strong { font-size: .86rem; font-weight: 650; }
+.article-page-shell .article-sidebar-percent { color: var(--accent); font-size: .67rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.article-page-shell .article-sidebar-title strong { font-size: .83rem; font-weight: 650; }
+.article-page-shell .article-sidebar-title strong span { margin-right: 4px; color: var(--accent); }
+.article-page-shell .article-sidebar-progress { height: 3px; overflow: hidden; border-radius: 3px; background: var(--line); }
+.article-page-shell .article-sidebar-progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); }
 .article-page-shell .article-navigation { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .article-page-shell .article-navigation .nav-tree { flex: 1 1 auto; }
 .article-page-shell .right-sidebar { top: 86px; gap: 18px; max-height: calc(100vh - 102px); max-height: calc(100dvh - 102px); }
