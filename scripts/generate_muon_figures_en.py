@@ -223,50 +223,81 @@ def tradeoff():
 
 
 def family_tree():
-    fig, ax = plt.subplots(figsize=(9.2, 5.4))
+    fig, ax = plt.subplots(figsize=(11.4, 7.1))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 60)
+    ax.set_ylim(0, 74)
     ax.axis("off")
 
-    def box(x, y, width, height, label, color, size=9.5):
+    def lane(x, width, color, fill, heading, detail):
         ax.add_patch(FancyBboxPatch(
-            (x, y), width, height, boxstyle="round,pad=0.35,rounding_size=1.2",
-            fc=SURFACE, ec=color, lw=2,
+            (x, 14), width, 47, boxstyle="round,pad=0,rounding_size=1.2",
+            fc=fill, ec="none",
         ))
-        ax.text(x + width / 2, y + height / 2, label, ha="center", va="center", fontsize=size, color=INK)
+        ax.plot([x + 2, x + width - 2], [55, 55], color=color, lw=1.3, alpha=0.35)
+        ax.text(x + 2, 57.8, heading, color=color, fontsize=13, weight="bold", va="center")
+        ax.text(x + 2, 53, detail, color=MUTED, fontsize=9.5, va="center")
 
-    def arrow(x1, y1, x2, y2, color=MUTED, style="-"):
+    def node(x, y, width, title, detail, color, compact=False):
+        ax.add_patch(FancyBboxPatch(
+            (x, y), width, 8.5, boxstyle="round,pad=0,rounding_size=0.9",
+            fc="#ffffff", ec=color, lw=1.3,
+        ))
+        ax.plot([x + 1, x + 1], [y + 1.3, y + 7.2], color=color, lw=3, solid_capstyle="round")
+        ax.text(
+            x + 2.8, y + 5.65, title, ha="left", va="center", color=INK,
+            fontsize=9.6 if compact else 12.6, weight="bold",
+        )
+        ax.text(
+            x + 2.8, y + 2.85, detail, ha="left", va="center", color=MUTED,
+            fontsize=8.6 if compact else 9.8,
+        )
+
+    def arrow(x1, y1, x2, y2, color=MUTED, dashed=False):
         ax.add_patch(FancyArrowPatch(
-            (x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=12,
-            color=color, lw=1.5, linestyle=style, shrinkA=0, shrinkB=0,
+            (x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=13,
+            color=color, lw=1.8 if not dashed else 1.4,
+            linestyle=(0, (4, 3)) if dashed else "-", shrinkA=0, shrinkB=0,
         ))
 
-    ax.text(1, 57, "Coordinate-wise (diagonal)", color=BLUE, fontsize=10.5, weight="bold")
-    ax.text(36, 57, "Kronecker preconditioning", color=ORANGE, fontsize=10.5, weight="bold")
-    ax.text(71, 57, "Spectral-norm descent", color=GREEN, fontsize=10.5, weight="bold")
-    box(1, 44, 24, 8, "SGD + momentum", BLUE)
-    box(1, 28, 24, 8, "Adam\n(2015)", BLUE)
-    box(1, 12, 24, 8, "AdamW\n(decoupled weight decay)", BLUE, 8.9)
-    arrow(13, 44, 13, 36.5, BLUE)
-    arrow(13, 28, 13, 20.5, BLUE)
-    box(36, 44, 26, 8, "Shampoo (2018)\nleft/right preconditioners", ORANGE, 8.8)
-    box(36, 28, 26, 8, "SOAP (2024)\nAdam in Shampoo's eigenbasis", ORANGE, 8.7)
-    arrow(49, 44, 49, 36.5, ORANGE)
-    box(71, 44, 27, 8, "Muon (2024)\nmomentum → polar factor UVᵀ", GREEN, 8.6)
-    box(71, 28, 27, 8, "Moonlight (2025)\nweight decay + RMS scaling", GREEN, 8.8)
-    box(71, 12, 12.5, 11, "NuMuon\nkeep top-k\nupdate directions", GREEN, 8)
-    box(85.5, 12, 12.5, 11, "Newton-Muon\nadd input\nsecond moment", GREEN, 8)
-    arrow(84, 44, 84, 36.5, GREEN)
-    arrow(77, 28, 77, 23.5, GREEN)
-    arrow(92, 28, 92, 23.5, GREEN)
-    arrow(62.5, 48, 70.5, 48, MUTED, "--")
-    arrow(25.5, 32, 35.5, 32, MUTED, "--")
+    ax.text(2, 69.2, "The optimizer family tree", fontsize=22, color=INK, weight="bold", va="center")
     ax.text(
-        1, 3,
-        "Solid: historical development; dashed: mathematical links.\n"
-        "Adam → SOAP: matrix structure. Shampoo → Muon: no accumulation, left/right −1/4 powers.\n"
-        "Adam/SignSGD: coordinate-wise max norm. Muon: spectral norm.",
-        fontsize=8, color=MUTED, va="bottom",
+        2, 65.2, "Three ways to structure an update, from individual coordinates to matrix directions",
+        fontsize=10.8, color=MUTED, va="center",
+    )
+
+    lane(2, 29, BLUE, "#f3f7fd", "Coordinate-wise", "Diagonal adaptation")
+    lane(35, 29, ORANGE, "#fff7f2", "Matrix preconditioning", "Left and right statistics")
+    lane(68, 30, GREEN, "#f1faf6", "Spectral updates", "Singular directions")
+
+    node(4, 42, 25, "SGD + momentum", "Momentum buffer", BLUE)
+    node(4, 29, 25, "Adam", "Per-coordinate moments", BLUE)
+    node(4, 16, 25, "AdamW", "Decoupled weight decay", BLUE)
+    node(37, 42, 25, "Shampoo", "Left/right preconditioners", ORANGE)
+    node(37, 29, 25, "SOAP", "Adam in Shampoo's eigenbasis", ORANGE)
+    node(70, 42, 26, "Muon", "Polar momentum update", GREEN)
+    node(70, 29, 26, "Moonlight", "Weight decay + RMS scaling", GREEN)
+    node(70, 16, 11.5, "NuMuon", "Top-k update", GREEN, compact=True)
+    node(83, 16, 13, "Newton-Muon", "Input curvature", GREEN, compact=True)
+
+    arrow(16.5, 42, 16.5, 37.7, BLUE)
+    arrow(16.5, 29, 16.5, 24.7, BLUE)
+    arrow(49.5, 42, 49.5, 37.7, ORANGE)
+    arrow(83, 42, 83, 37.7, GREEN)
+    arrow(80, 29, 75.75, 24.7, GREEN)
+    arrow(88, 29, 89.5, 24.7, GREEN)
+    arrow(29.2, 33.25, 36.8, 33.25, MUTED, dashed=True)
+    arrow(62.2, 46.25, 69.8, 46.25, MUTED, dashed=True)
+
+    ax.plot([2, 98], [11.2, 11.2], color=GRID, lw=1)
+    ax.plot([3, 7], [8.6, 8.6], color=MUTED, lw=1.8)
+    ax.text(8, 8.6, "Development path", fontsize=9.4, color=MUTED, va="center")
+    ax.plot([28, 32], [8.6, 8.6], color=MUTED, lw=1.4, linestyle=(0, (4, 3)))
+    ax.text(33, 8.6, "Mathematical connection", fontsize=9.4, color=MUTED, va="center")
+    ax.text(
+        3, 4.1,
+        "Adam → SOAP: coordinate adaptation in a matrix basis.  "
+        "Shampoo → Muon: current-step preconditioners give a polar update.",
+        fontsize=9.2, color=MUTED, va="center",
     )
     fig.tight_layout()
     save(fig, "fig_family_en.png")
