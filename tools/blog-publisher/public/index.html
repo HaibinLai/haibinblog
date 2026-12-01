@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haibin Blog Publisher</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/push-status.css"><style>.save-indicator{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#recover-local-draft{border:0;background:transparent;color:#168f72;font:inherit;text-decoration:underline;cursor:pointer}#slug-hint{color:#829099;font-size:12px;font-weight:400}</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haibin Blog Publisher</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/push-status.css"><link rel="stylesheet" href="/obsidian.css"><style>.save-indicator{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#recover-local-draft{border:0;background:transparent;color:#168f72;font:inherit;text-decoration:underline;cursor:pointer}#slug-hint{color:#829099;font-size:12px;font-weight:400}</style></head>
 <body>
 <main class="shell">
   <header><div><p class="eyebrow">HAIBIN'S BLOG · LOCAL WRITER</p><h1 id="writer-heading">发布新文章</h1><p class="muted" id="writer-subtitle">在本地写作、预览和保存；确认无误后再推送到 GitHub。</p></div><div class="header-tools"><span class="local-pill">● 仅本机可访问</span><a href="/manager">管理文章</a><a href="https://haibinblog-private.haibinlai.workers.dev" target="_blank">打开私人空间 ↗</a></div></header>
@@ -10,7 +10,13 @@
     <div class="push-status-grid"><div class="push-status-item"><span>文章</span><strong id="article-push-state">待检测</strong><small id="article-push-detail">保存后自动检测</small><a id="article-source" target="_blank" rel="noopener noreferrer" hidden>在 GitHub 查看 ↗</a></div><div class="push-status-item"><span>封面图片</span><strong id="image-push-state">待检测</strong><small id="image-push-detail">保存后自动检测</small><a id="image-source" target="_blank" rel="noopener noreferrer" hidden>查看图片 ↗</a></div></div>
     <p id="push-status-checked" class="push-status-checked">尚未检测</p>
   </section>
-  <div class="notice"><strong>发布前提示</strong><span>不勾选推送时只保存在本地；勾选后会推送到公开 GitHub 仓库。草稿不会出现在博客页面，但源码仍可见。</span></div>
+  <div class="notice"><strong>发布前提示</strong><span>不勾选推送时只保存在本地；勾选后会推送到公开 GitHub 仓库。草稿不会出现在博客页面，但若推送，源码仍可见。</span></div>
+  <section id="obsidian-import" class="card obsidian-import" aria-labelledby="obsidian-heading">
+    <div class="section-heading"><div><p class="obsidian-kicker">LOCAL MARKDOWN</p><h2 id="obsidian-heading">从 Obsidian 导入</h2></div><span id="obsidian-vault" class="obsidian-vault">正在查找笔记库</span></div>
+    <label for="obsidian-search" class="obsidian-search-label">搜索 Markdown 笔记<input id="obsidian-search" type="search" placeholder="输入文件名或文件夹名称" autocomplete="off"></label>
+    <p id="obsidian-message" class="obsidian-message" role="status">选择笔记后载入编辑器，原文件不会改变。</p>
+    <ul id="obsidian-notes" class="obsidian-notes" aria-label="Obsidian 笔记"></ul>
+  </section>
   <form id="post-form">
     <section class="card"><h2>文章信息</h2><div class="grid two">
       <label>标题<input name="title" required placeholder="例如：Large Scale Machine Learning"></label>
@@ -32,7 +38,7 @@
     </div></section>
     <section class="card"><div class="section-heading"><h2>正文</h2><div class="editor-tabs"><button type="button" class="tab is-active" data-tab="write">写作</button><button type="button" class="tab" data-tab="preview">预览</button></div></div><div class="markdown-toolbar" aria-label="Markdown 工具栏"><button type="button" data-insert="## ">H2</button><button type="button" data-insert="**粗体**">粗体</button><button type="button" data-insert="*斜体*">斜体</button><button type="button" data-insert="- ">列表</button><button type="button" data-insert="> ">引用</button><button type="button" data-insert="```\n\n```">代码</button><button type="button" data-insert="| A | B |\n|---|---|\n| 1 | 2 |">表格</button><button type="button" data-insert="{{UPLOADED_IMAGE}}">插入图片</button></div><label class="editor-label">支持 Markdown、公式、表格和图片链接<textarea id="body" name="body" class="editor" required placeholder="# 文章标题\n\n在这里写正文……\n\n| A | B |\n|---|---|\n| 1 | 2 |"></textarea></label><div id="preview" class="markdown-preview" hidden></div><div class="editor-footer"><span id="body-count">0 字</span><span class="save-indicator"><span id="save-state">未保存到本地</span><button id="recover-local-draft" type="button" hidden>查看旧草稿</button></span></div></section>
     <section class="card"><h2>图片</h2><div class="grid two"><label>封面图片 URL<input id="card-image" name="cardImage" type="url" placeholder="https://.../image.png"></label><label>精选横幅 URL（可选）<input name="featuredImage" type="url" placeholder="不填则使用封面图"></label><label>上传封面或正文图片<input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></label><label>图片月份<input name="imageMonth" type="month"></label></div><div class="image-drop" id="image-drop">也可以把图片拖到这里；正文中点击“插入图片”会在保存后替换成实际地址。</div><div class="image-preview-wrap" hidden><img id="image-preview" alt="图片预览"><span id="image-name"></span></div><p id="image-status" class="muted">可以直接粘贴 S3、腾讯云或其他 HTTPS 图片地址；本地上传仍会保存到 image-backend。</p></section>
-    <section class="actions"><label class="check"><input name="draft" type="checkbox"> 保存为草稿（不在网站显示）</label><label class="check"><input name="push" type="checkbox"> 保存后提交并推送到 GitHub</label><button type="button" class="secondary" id="clear-draft">清除本地自动保存</button><button type="submit" id="save-button">保存文章</button></section>
+    <section class="actions"><label class="check"><input name="draft" type="checkbox" checked> 保存为草稿（不在网站显示）</label><label class="check"><input name="push" type="checkbox"> 保存后提交并推送到 GitHub</label><button type="button" class="secondary" id="clear-draft">清除本地自动保存</button><button type="submit" id="save-button">保存草稿</button></section>
   </form>
   <div id="result" class="result" hidden></div>
 </main>

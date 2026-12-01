@@ -1,0 +1,18 @@
+[hidden] { display: none !important; }
+
+.obsidian-import { padding: 20px 24px; }
+.obsidian-import .section-heading { align-items: flex-start; margin-bottom: 14px; }
+.obsidian-import h2 { margin: 2px 0 0; }
+.obsidian-kicker { margin: 0; color: #167c68; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.obsidian-vault { max-width: 46%; padding: 5px 9px; border: 1px solid #cbded8; border-radius: 6px; color: #26715f; background: #f2faf6; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obsidian-search-label { gap: 7px; }
+.obsidian-search-label input { max-width: 100%; }
+.obsidian-message { min-height: 20px; margin: 10px 0 0; color: #68777d; font-size: 13px; line-height: 1.5; }
+.obsidian-notes { max-height: 240px; overflow: auto; margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid #e3e9e9; }
+.obsidian-notes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #e9eeee; }
+.obsidian-note-title { display: block; color: #27363b; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.obsidian-note-path { display: block; margin-top: 3px; color: #89959a; font-size: 12px; overflow-wrap: anywhere; }
+.obsidian-note-open { border: 1px solid #b9d9cf; border-radius: 6px; padding: 7px 11px; background: #fff; color: #167c68; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.obsidian-note-open:hover { background: #edf8f3; }
+.obsidian-note-open:focus-visible { outline: 2px solid #18896c; outline-offset: 2px; }
+@media (max-width: 680px) { .obsidian-import .section-heading { display: block; } .obsidian-vault { display: inline-block; max-width: 100%; margin-top: 10px; } }

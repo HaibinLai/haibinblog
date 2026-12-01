@@ -19,6 +19,11 @@ const statusSummary = document.querySelector('#push-status-summary');
 const statusChecked = document.querySelector('#push-status-checked');
 const publishDraftButton = document.querySelector('#publish-draft');
 const publishDialog = document.querySelector('#publish-dialog');
+const obsidianImport = document.querySelector('#obsidian-import');
+const obsidianSearch = document.querySelector('#obsidian-search');
+const obsidianNotes = document.querySelector('#obsidian-notes');
+const obsidianMessage = document.querySelector('#obsidian-message');
+const obsidianVault = document.querySelector('#obsidian-vault');
 const requestedEditId = new URLSearchParams(location.search).get('edit');
 const readingListImport = location.hash === '#import=reading-list';
 let storageKey = requestedEditId ? `haibin-blog-publisher-edit-${requestedEditId}-v1` : readingListImport ? 'haibin-blog-publisher-reading-list-draft-v1' : 'haibin-blog-publisher-draft-v2';
@@ -85,6 +90,10 @@ function updatePreview() {
   preview.innerHTML = renderMarkdown(bodyInput.value || '*预览会显示在这里*');
 }
 
+function updateSaveButtonLabel() {
+  if (!saveButton.disabled) saveButton.textContent = form.elements.draft.checked ? '保存草稿' : '保存文章';
+}
+
 function collectDraft() {
   const fields = Object.fromEntries(new FormData(form).entries());
   return { ...fields, showCitation: form.elements.showCitation.checked, draft: form.elements.draft.checked, push: false };
@@ -108,6 +117,7 @@ function applySavedDraft(saved) {
   }
   editorDirty = true;
   updatePreview();
+  updateSaveButtonLabel();
 }
 function restoreLocalDraft() {
   try {
@@ -142,11 +152,102 @@ document.querySelector('#recover-local-draft').addEventListener('click', () => {
 function setEditMode(id, hash) {
   sourceId = id;
   sourceHashValue = hash;
+  obsidianImport.hidden = true;
   form.elements.slug.readOnly = true;
   document.querySelector('#slug-hint').hidden = false;
   document.querySelector('#writer-heading').textContent = '编辑文章';
   document.querySelector('#writer-subtitle').textContent = `正在编辑 ${id}。保存后可选择是否提交并推送。`;
 }
+
+async function fetchObsidian(url) {
+  const response = await fetch(url, { cache: 'no-store', headers: { 'X-Publisher-Client': '1' } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || '无法读取 Obsidian 笔记');
+  return data;
+}
+
+let obsidianSearchTimer;
+let obsidianRequestId = 0;
+async function loadVaultNotes() {
+  if (sourceId) return;
+  const requestId = ++obsidianRequestId;
+  obsidianMessage.textContent = '正在读取笔记列表…';
+  try {
+    const data = await fetchObsidian(`/api/obsidian/notes?q=${encodeURIComponent(obsidianSearch.value.trim())}`);
+    if (requestId !== obsidianRequestId) return;
+    obsidianVault.textContent = data.vault;
+    obsidianNotes.replaceChildren();
+    for (const note of data.notes) {
+      const item = document.createElement('li');
+      const details = document.createElement('div');
+      const title = document.createElement('strong');
+      const location = document.createElement('small');
+      const button = document.createElement('button');
+      title.className = 'obsidian-note-title';
+      title.textContent = note.title;
+      location.className = 'obsidian-note-path';
+      location.textContent = note.id;
+      button.className = 'obsidian-note-open';
+      button.type = 'button';
+      button.textContent = '载入';
+      button.addEventListener('click', () => importVaultNote(note.id));
+      details.append(title, location);
+      item.append(details, button);
+      obsidianNotes.append(item);
+    }
+    obsidianMessage.textContent = data.total
+      ? `找到 ${data.total} 篇笔记${data.total > data.notes.length ? '；请继续搜索以缩小范围' : ''}。载入后默认作为本地草稿。`
+      : '没有找到匹配的 Markdown 笔记。';
+  } catch (error) {
+    if (requestId !== obsidianRequestId) return;
+    obsidianVault.textContent = '未连接';
+    obsidianNotes.replaceChildren();
+    obsidianMessage.textContent = error.message;
+  }
+}
+
+async function importVaultNote(id) {
+  if (sourceId) return;
+  if ((form.elements.title.value.trim() || bodyInput.value.trim()) && !confirm('载入笔记会替换当前编辑器里的内容和文章设置。继续吗？')) return;
+  try {
+    const note = await fetchObsidian(`/api/obsidian/note?id=${encodeURIComponent(id)}`);
+    form.reset();
+    form.elements.publishedAt.value = today;
+    form.elements.updatedAt.value = today;
+    form.elements.imageMonth.value = today.slice(0, 7);
+    showImage(null);
+    form.elements.title.value = note.title;
+    form.elements.slug.value = '';
+    form.elements.description.value = note.description;
+    form.elements.category.value = note.category || 'Research';
+    form.elements.tags.value = note.tags.join(', ');
+    form.elements.draft.checked = true;
+    form.elements.push.checked = false;
+    bodyInput.value = note.body;
+    bodyInput.hidden = false;
+    preview.hidden = true;
+    document.querySelectorAll('[data-tab]').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.tab === 'write'));
+    updatePreview();
+    updateSaveButtonLabel();
+    markEdited();
+    const warnings = [
+      note.hasLocalImages && '本地图片需要上传并替换链接',
+      note.hasInternalLinks && 'Obsidian 内部链接需要改为网页链接',
+    ].filter(Boolean);
+    obsidianMessage.textContent = warnings.length
+      ? `已载入 ${id}。发布前请检查：${warnings.join('；')}。`
+      : `已载入 ${id}。Obsidian 原文件未修改；请检查预览后保存草稿。`;
+    saveState.textContent = '已从 Obsidian 载入，等待保存到本地文章库';
+    bodyInput.focus();
+  } catch (error) {
+    obsidianMessage.textContent = error.message;
+  }
+}
+
+obsidianSearch.addEventListener('input', () => {
+  clearTimeout(obsidianSearchTimer);
+  obsidianSearchTimer = setTimeout(loadVaultNotes, 250);
+});
 
 function adoptEditUrl(id) {
   storageKey = `haibin-blog-publisher-edit-${id}-v1`;
@@ -169,6 +270,7 @@ function fillExistingPost(data) {
   setEditMode(data.id, data.sourceHash);
   showImage(null);
   updatePreview();
+  updateSaveButtonLabel();
   saveState.textContent = /<p[\s>]|<h\d[\s>]/i.test(data.body)
     ? '已载入旧文章 HTML 原文；此处预览可能与网站不同'
     : '已载入现有文章';
@@ -376,6 +478,7 @@ document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListe
 bodyInput.addEventListener('input', updatePreview);
 form.addEventListener('input', markEdited);
 form.addEventListener('change', markEdited);
+form.elements.draft.addEventListener('change', updateSaveButtonLabel);
 checkPushButton.addEventListener('click', checkPushStatus);
 publishDraftButton.addEventListener('click', () => {
   if (!lastStatusData?.draft || !lastStatusData.sourceHash || editorDirty) return;
@@ -396,6 +499,7 @@ document.querySelector('#confirm-publish').addEventListener('click', async () =>
     if (!response.ok) throw new Error(data.error || '发布失败');
     publishDialog.close();
     form.elements.draft.checked = false;
+    updateSaveButtonLabel();
     sourceHashValue = data.sourceHash;
     editorDirty = false;
     clearTimeout(saveTimer);
@@ -418,7 +522,7 @@ document.querySelector('#clear-draft').addEventListener('click', async () => {
     await checkPushStatus();
     return;
   }
-  form.reset(); form.elements.publishedAt.value = today; form.elements.updatedAt.value = today; form.elements.imageMonth.value = today.slice(0, 7); bodyInput.hidden = false; preview.hidden = true; document.querySelectorAll('[data-tab]').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.tab === 'write')); showImage(null); updatePreview(); saveState.textContent = '本地草稿已清除'; result.hidden = true; editorDirty = false; checkPushButton.disabled = true; resetPushState();
+  form.reset(); form.elements.publishedAt.value = today; form.elements.updatedAt.value = today; form.elements.imageMonth.value = today.slice(0, 7); bodyInput.hidden = false; preview.hidden = true; document.querySelectorAll('[data-tab]').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.tab === 'write')); showImage(null); updatePreview(); updateSaveButtonLabel(); saveState.textContent = '本地草稿已清除'; result.hidden = true; editorDirty = false; checkPushButton.disabled = true; resetPushState(); obsidianSearch.value = ''; loadVaultNotes();
 });
 
 form.addEventListener('submit', async (event) => {
@@ -447,7 +551,7 @@ form.addEventListener('submit', async (event) => {
     result.hidden = false;
     if (body.push && !data.pushError && !body.draft) watchDeployment();
   } catch (error) { result.className = 'result error'; result.textContent = error.message; result.hidden = false; showOverallState('error', '保存失败', error.message); }
-  finally { saveButton.disabled = false; saveButton.textContent = '保存文章'; }
+  finally { saveButton.disabled = false; updateSaveButtonLabel(); }
 });
 
 if (requestedEditId) {
@@ -456,5 +560,6 @@ if (requestedEditId) {
     .catch((error) => { result.className = 'result error'; result.textContent = error.message; result.hidden = false; resetPushState(); });
 } else {
   updatePreview();
+  loadVaultNotes();
   prefillReadingList().then(() => { restoreLocalDraft(); updatePreview(); if (form.elements.slug.value || form.elements.title.value) checkPushStatus(); else resetPushState(); });
 }

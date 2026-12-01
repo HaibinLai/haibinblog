@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { commitAndPush } from './publish-git.mjs';
+import { findVault, listVaultNotes, readVaultNote } from './obsidian-vault.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const imageRepo = path.resolve(root, '../image-backend');
@@ -461,6 +462,18 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.headers.host !== `127.0.0.1:${port}`) return send(res, 403, { error: 'This writer is only available on localhost' });
     if (req.method === 'POST' && req.headers.origin !== `http://127.0.0.1:${port}`) return send(res, 403, { error: '只允许从本地写作器提交修改' });
+    if (req.url.startsWith('/api/obsidian/')) {
+      if (req.method !== 'GET' || req.headers['x-publisher-client'] !== '1') return send(res, 403, { error: '只允许从本地写作器读取笔记' });
+      const vault = await findVault();
+      if (!vault) return send(res, 404, { error: '未找到 Obsidian 库；可设置 PUBLISHER_OBSIDIAN_VAULT 后重启发布器' });
+      const url = new URL(req.url, 'http://127.0.0.1');
+      const data = url.pathname === '/api/obsidian/notes'
+        ? await listVaultNotes(vault, url.searchParams.get('q') || '')
+        : url.pathname === '/api/obsidian/note'
+          ? await readVaultNote(vault, url.searchParams.get('id'))
+          : null;
+      return data ? send(res, 200, data, { 'Cache-Control': 'no-store' }) : send(res, 404, { error: 'Not found' });
+    }
     if (req.method === 'POST' && req.url === '/api/save') return await handleSave(req, res);
     if (req.method === 'POST' && req.url === '/api/publish') return await handlePublish(req, res);
     if (req.method === 'POST' && req.url === '/api/post/trash') return await movePost(req, res, false);

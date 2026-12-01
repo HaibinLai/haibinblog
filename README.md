@@ -152,6 +152,14 @@ the public site. A cover can also be set by pasting an existing HTTP(S) image
 URL, such as an S3 or Tencent Cloud URL, without copying that file into
 `image-backend`.
 
+The new-article screen can also search and import Markdown notes from the
+locally open Obsidian vault. Import copies the note's text into the editor; it
+does not change the vault file and defaults to an unpushed draft. Local image
+embeds need to be uploaded and relinked before publishing. On macOS the
+publisher discovers the open vault from Obsidian's settings. On other systems,
+or to use a different vault, set `PUBLISHER_OBSIDIAN_VAULT` to its absolute
+directory path before starting the publisher.
+
 The local article manager is at `http://127.0.0.1:4322/manager`. It lists all
 posts in `src/content/posts/`, including imported WordPress posts, with search,
 draft/published filters, and pagination. Open an article in the writer to edit
