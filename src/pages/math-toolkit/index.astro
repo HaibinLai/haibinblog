@@ -1,0 +1,52 @@
+﻿---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+const lessons = [
+  { id: 'l09-probability-basics', tag: 'L9', title: '概率基础', desc: '期望、线性性、条件概率、独立性、通用哈希、二项分布与几何分布。' },
+  { id: 'l10-probabilistic-method', tag: 'L10', title: '概率方法', desc: '“期望如此，所以一定存在”：最大割、k-CNF、优惠券收集、多项式恒等检验与完美匹配。' },
+  { id: 'l11-tail-inequalities-1', tag: 'L11', title: '尾部不等式（一）', desc: '方差、Markov 与 Chebyshev 不等式，以及随机图里 4-团的阈值。' },
+  { id: 'l12-tail-inequalities-2', tag: 'L12', title: '尾部不等式（二）', desc: 'Chernoff–Hoeffding、并集界、近正交向量与球入箱。' },
+  { id: 'l13-randomized-routing', tag: 'L13', title: '随机化路由与复杂度类', desc: '用 Chernoff 做低拥塞路由，以及 RP、BPP 两个随机复杂度类。' },
+  { id: 'l14-continuous-probability-jl', tag: 'L14', title: '连续概率与 JL 引理', desc: 'σ-代数、高斯分布，以及随机投影降维的 Johnson–Lindenstrauss 引理。' },
+  { id: 'l15-random-walks-1', tag: 'L15', title: '图上的随机游走（一）', desc: '击中时间、通勤时间、覆盖时间，以及 Cov ≤ 2m(n−1)。' },
+  { id: 'l16-random-walks-2', tag: 'L16', title: '图上的随机游走（二）与电网络', desc: '平稳分布、电压电流与随机游走的对应、整学期小结。' },
+  { id: 'review-concentration', tag: '复习', title: '浓度与反浓度', desc: 'Hoeffding、Bernstein、McDiarmid，以及 Paley–Zygmund、Littlewood–Offord。' },
+];
+---
+
+<BaseLayout title="Mathematical Toolkit · Haibin's Blog" description="TTIC 31150 Mathematical Toolkit 下半学期的互动笔记：概率基础、尾部不等式、随机游走。">
+  <section class="mt-page content-shell">
+    <header class="mt-header">
+      <p class="mt-eyebrow">GLHF · INTERACTIVE NOTES</p>
+      <h1>Mathematical Toolkit</h1>
+      <p>TTIC 31150 / CMSC 31150（Fall 2026）下半学期的学习笔记，主线是：概率基础 → 尾部不等式 → 随机游走。每一课都是可以拖滑块、点按钮的互动页：先看直觉，再动手玩，最后把公式翻成人话。</p>
+      <p class="mt-note">讲解与演示为本人整理，课程内容归原课程与讲师所有。</p>
+    </header>
+    <div class="mt-grid">
+      {lessons.map((lesson) => (
+        <a class="mt-card" href={`${base}interactive/math-toolkit/${lesson.id}.html`}>
+          <span class="mt-tag">{lesson.tag}</span>
+          <strong>{lesson.title}</strong>
+          <small>{lesson.desc}</small>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .mt-page { max-width: 880px; margin: 0 auto; padding: 32px 18px 64px; }
+  .mt-eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; color: #8b273f; font-weight: 700; }
+  .mt-header h1 { margin: 0 0 12px; font-size: 32px; }
+  .mt-header p { line-height: 1.8; }
+  .mt-note { font-size: 13px; opacity: .7; }
+  .mt-grid { display: grid; gap: 14px; margin-top: 26px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .mt-card { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid #e4dad8; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; }
+  .mt-card:hover { border-color: #8b273f; transform: translateY(-1px); }
+  .mt-tag { justify-self: start; padding: 2px 9px; border-radius: 99px; background: #f5e9ec; color: #762841; font-size: 12px; font-weight: 700; }
+  .mt-card strong { font-size: 17px; }
+  .mt-card small { line-height: 1.6; opacity: .75; font-size: 13px; }
+  :global(html[data-theme='dark']) .mt-card { background: #241f23; border-color: #3a3036; }
+  :global(html[data-theme='dark']) .mt-tag { background: #3a2530; color: #e8b4c2; }
+</style>

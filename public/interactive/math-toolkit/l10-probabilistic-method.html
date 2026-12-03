@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L10 概率方法与随机算法（交互讲解）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf7;color:#222;font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:1.7em;margin:.3em 0}
+h2{font-size:1.35em;margin:1.8em 0 .5em;padding-bottom:.2em;border-bottom:3px solid #2f6fed;color:#1c4fb8}
+h3{font-size:1.05em;margin:1.2em 0 .3em}
+.hero{background:linear-gradient(135deg,#e7efff,#fff);border:1px solid #cfe0ff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.card{background:#fff;border:1px solid #e3e3dc;border-radius:12px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card>.tag{display:inline-block;font-weight:700;margin-bottom:4px}
+.intuit{border-left:5px solid #2f6fed}
+.play{border-left:5px solid #e8590c}
+.formula{border-left:5px solid #2b8a3e}
+.ex{border-left:5px solid #7048e8;background:#fbfaff}
+.key{background:#fff3bf;border:1px solid #f1d96b;border-radius:10px;padding:10px 14px;margin:12px 0;font-weight:600}
+.btn{background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:7px 13px;margin:3px 4px 3px 0;font-size:.95em;cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.1)}
+.btn.o{background:#e8590c}
+.btn.ghost{background:#e9ecf5;color:#234}
+.btn:disabled{opacity:.4;cursor:default}
+svg{width:100%;height:auto;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:6px 0}
+.row label{font-size:.95em}
+input[type=range]{width:180px;vertical-align:middle}
+.out{background:#f4f6fb;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.97em}
+.out b{color:#e8590c}
+.meter{background:#eee;border-radius:6px;height:20px;margin:3px 0;position:relative;overflow:hidden}
+.meter>div{height:100%;color:#fff;font-size:.8em;padding-left:6px;line-height:20px;white-space:nowrap;transition:width .3s}
+table{border-collapse:collapse;width:100%;font-size:.95em}
+th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.mat td{text-align:center;padding:3px 5px;font-size:.88em;min-width:40px}
+.steps>div{margin:8px 0;padding:8px 12px;background:#fff;border:1px solid #e6e1fb;border-radius:8px;animation:f .3s}
+@keyframes f{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+.q{margin:10px 0;padding:10px 12px;background:#fff;border:1px solid #e3e3dc;border-radius:10px}
+.q .opt{display:block;width:100%;text-align:left;margin:4px 0;padding:7px 10px;border:1px solid #ccd;border-radius:8px;background:#fafbff;cursor:pointer;font-family:inherit;font-size:.95em}
+.q .opt.ok{background:#d3f9d8;border-color:#2b8a3e}
+.q .opt.bad{background:#ffe3e3;border-color:#c92a2a}
+.fb{margin-top:6px;font-size:.93em}
+code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
+.nav{display:flex;justify-content:space-between;margin-top:30px}
+.nav a{color:#2f6fed;text-decoration:none;font-weight:600}
+.small{font-size:.9em;color:#555}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.85em;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Lecture 10：概率方法与随机算法</h1>
+<div class="hero">
+<b>这一课一句话：</b>如果一群东西的<b>平均分</b>是 80，那一定有人<b>至少 80 分</b>——我们不用找出这个人，就能断定他存在。
+然后我们看这个"平均数论证"怎么证明图里有大割、公式能被满足；再看两个"靠随机来判断"的问题：集齐优惠券要多久、两个很长的式子是不是同一个式子。
+<div class="small">前置：L09 的"指示变量 + 期望线性性 + 几何分布"。本课所有结论都建立在它们之上。<a href="index.html">回目录</a></div>
+</div>
+
+<!-- ============ 1 概率方法 + 割 ============ -->
+<h2>1. 概率方法：平均数达标，必有人达标</h2>
+
+<div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
+一个班平均身高 170cm，那班里一定有人 ≥ 170cm（否则大家都矮于 170，平均也会 &lt; 170）。<br>
+<b>概率方法（probabilistic method）</b>就是：想证明"存在一个好东西"，就<b>随机造一个</b>，算出"好的程度"的平均值；平均值够高，就必有某一个结果够高。我们完全不用知道它是谁。
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩：给图的顶点分堆（割 Cut）</span><br>
+图有 6 个点、10 条边。把每个点放进 A 堆（蓝）或 B 堆（橙）。<b>两端在不同堆的边</b>叫"穿过"（粗橙线）。穿过的边数就是<b>割的大小</b>。<br>
+① 先点点自己玩，看看能凑出多大的割。② 再点"随机分 1000 次"，看看<b>平均</b>是不是 m/2 = 5。
+<svg id="cutSvg" viewBox="0 0 480 250"></svg>
+<div class="row">
+<button class="btn" id="cutRand">随机分 1 次</button>
+<button class="btn" id="cutRand1k">随机分 1000 次</button>
+<button class="btn o" id="cutBest">暴力找最大割</button>
+<button class="btn ghost" id="cutReset">清空统计</button>
+</div>
+<div class="out" id="cutInfo"></div>
+<svg id="cutHist" viewBox="0 0 600 200"></svg>
+<div class="small">柱子：1000 次随机里，割大小为 0,1,2,… 各出现多少次。橙线 = 理论平均 m/2。</div>
+</div>
+
+<div class="card formula"><span class="tag">📐 公式说人话</span><br>
+<ul>
+<li><b>Xₑ</b>（指示变量 Indicator）：边 e 穿过割就是 1，没穿过就是 0。它的期望 E[Xₑ] = P[穿过]。</li>
+<li>一条边 (i,j)：两端都在 A 的概率 1/4，都在 B 的概率 1/4，所以<b>不穿过 = 1/2，穿过 = 1/2</b>。</li>
+<li><b>X = Σₑ Xₑ</b>：把所有边的 0/1 加起来，就是割的大小。</li>
+<li><b>线性性</b>：E[X] = Σₑ E[Xₑ] = m·(1/2) = m/2。（你刚才的 1000 次平均值就在 5 附近。）</li>
+<li>平均 m/2 ⇒ <b>必存在</b>割 ≥ m/2；割是整数，所以 ≥ ⌈m/2⌉。</li>
+</ul>
+<div class="key">✨ 记住这一句：各条边是否穿过并不独立（一条边穿过会影响另一条），但<b>线性性不需要独立</b>，照样能算平均。</div>
+</div>
+
+<div class="card ex"><span class="tag">📝 课上例题 1：任何图都有大小 ≥ m/2 的割</span>
+<div id="ex1"></div></div>
+
+<!-- ============ 2 k-CNF ============ -->
+<h2>2. 公式能不能被满足：k-CNF</h2>
+
+<div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
+想象你要满足一堆"条件"。每个条件（<b>子句 Clause</b>）形如 (x₁ ∨ ¬x₃ ∨ x₅)："x₁ 真，或 x₃ 假，或 x₅ 真，<b>至少一个成立</b>"。<br>
+每个子句有 k 个<b>文字 literal</b>（变量或它的否定），且不重复变量。整个公式（<b>CNF</b>）要求<b>所有子句同时成立</b>；<b>k-CNF</b>：每个子句恰 k 个文字。
+一个子句想"失败"，要 k 个文字<b>全部为假</b>——k 越大，越难全假，所以越容易被满足。
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩：随机赋值，看满足多少个子句</span><br>
+本页用 8 个变量。调 k 和子句数 m，系统随机生成公式；然后随机给变量赋 0/1，数满足的子句数。
+<div class="row">
+<label>k = <b id="kV">3</b> <input type="range" id="kS" min="1" max="5" value="3"></label>
+<label>子句数 m = <b id="mV">10</b> <input type="range" id="mS" min="1" max="40" value="10"></label>
+<button class="btn ghost" id="cnfNew">换一个公式</button>
+</div>
+<div class="out" id="cnfText" style="font-family:monospace;font-size:.88em"></div>
+<div class="row">
+<button class="btn" id="cnfR1">随机赋值 1 次</button>
+<button class="btn" id="cnfR1k">随机赋值 1000 次</button>
+<button class="btn o" id="cnfUntil">一直试到全满足（最多 5000 次）</button>
+</div>
+<div class="out" id="cnfInfo"></div>
+<svg id="cnfHist" viewBox="0 0 600 200"></svg>
+<div class="small">柱子：随机赋值满足的子句数分布。橙线 = 理论平均 m(1−1/2ᵏ)；绿线 = 保证存在的 ⌈m(1−1/2ᵏ)⌉。把 k 调小/调大、m 调到小于 2ᵏ，观察变化。</div>
+</div>
+
+<div class="card formula"><span class="tag">📐 公式说人话</span><br>
+<ul>
+<li>一个子句失败 ⇔ k 个文字全假，每个文字假的概率 1/2，互相独立（因为变量不同）⇒ P[失败] = <b>1/2ᵏ</b>，P[满足] = <b>1 − 1/2ᵏ</b>。（3-CNF：8 种取法里只有 1 种让它失败，满足概率 7/8。）</li>
+<li>Cⱼ = 子句 j 是否被满足（指示变量）。<b>E[满足个数] = m(1 − 1/2ᵏ)</b>（线性性）。</li>
+<li><b>定理 1.3</b>：必存在赋值满足至少 <b>⌈m(1−1/2ᵏ)⌉</b> 个。取整是因为个数是整数。3-CNF 至少满足 7/8。</li>
+<li><b>定理 1.2</b>：若 m &lt; 2ᵏ，则 E[<b>不满足</b>个数] = m/2ᵏ &lt; 1。不满足个数是非负整数、平均不到 1，所以<b>必有一个赋值让它为 0</b> ⇒ 公式可满足。</li>
+<li>算法：随机赋值；因为"达标"的概率不会太小（至少约 1/多项式），重复几次就能找到。（作业里用"条件期望法"变成确定性算法：逐个变量选取能让条件期望更高的值。）</li>
+</ul>
+<div class="key">✨ 记住这一句：套路和 L09 一样：个数拆成指示变量之和 → 线性性算期望 → 最后补一句"所以存在"。</div>
+</div>
+
+<div class="card ex"><span class="tag">📝 课上例题 2：k-CNF 一定能满足多少</span>
+<div id="ex2"></div></div>
+
+<!-- ============ 3 优惠券 ============ -->
+<h2>3. 优惠券收集：要拿多少次才能集齐？</h2>
+
+<div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
+n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后面越难——只差最后一张时，每次只有 1/n 的概率拿对。<br>
+把整个过程切成"等第 1 种新卡、等第 2 种新卡……"每一段是个<b>几何分布</b>（L09：等第一次成功）。最后一段最慢。
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩（一）：自己扔球，看每一段等多久</span><br>
+8 个箱子。每次点"扔一个球"，球随机落进一个箱子。下面记录集齐第 1、2、3…个新箱子分别等了几次。
+<svg id="bins" viewBox="0 0 480 100"></svg>
+<div class="row">
+<button class="btn" id="bThrow">扔一个球</button>
+<button class="btn o" id="bAll">一直扔到集齐</button>
+<button class="btn ghost" id="bReset">重来</button>
+</div>
+<div class="out" id="bInfo"></div>
+<table id="bTable"></table>
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩（二）：模拟很多次，验证 E[X] = n·Hₙ</span><br>
+<div class="row">
+<label>箱子数 n = <b id="nV">20</b> <input type="range" id="nS" min="2" max="100" value="20"></label>
+<button class="btn" id="cpR10">模拟 10 次</button>
+<button class="btn" id="cpR1k">模拟 1000 次</button>
+<button class="btn ghost" id="cpReset">清空</button>
+</div>
+<div class="out" id="cpInfo"></div>
+<svg id="cpHist" viewBox="0 0 600 200"></svg>
+<div class="small">柱子：集齐所需步数的分布（横轴为步数）。橙线 = 理论平均 n·Hₙ；蓝线 = 你模拟的平均。</div>
+</div>
+
+<div class="card formula"><span class="tag">📐 公式说人话</span><br>
+<ul>
+<li><b>Xᵢ</b> = 已经有 i−1 个箱子非空之后，等到第 i 个新箱子所花的步数（上表里你记下的那一列）。<b>X = X₁+…+Xₙ</b> 就是总步数。</li>
+<li>此时还剩 n−i+1 个空箱子，一步命中新箱子的概率 p = (n−i+1)/n。所以 Xᵢ 是参数 p 的几何分布，<b>E[Xᵢ] = 1/p = n/(n−i+1)</b>。</li>
+<li>线性性相加：<b>E[X] = n/n + n/(n−1) + … + n/1 = n·(1 + 1/2 + … + 1/n) = n·Hₙ</b>。Hₙ 叫<b>调和数（harmonic number）</b>。</li>
+<li>Hₙ = ln n + Θ(1)（实际约 ln n + 0.577；用积分 ∫dx/x 上下夹逼可证）。所以 <b>E[X] = n ln n + Θ(n)</b>。拖滑块 n，对比橙线和蓝线。</li>
+</ul>
+<div class="key">✨ 记住这一句：把总时间拆成"每个阶段的时间"，每段是几何分布，最后加起来。集齐 n 种要约 n·ln n 次，而不是 n 次。</div>
+</div>
+
+<div class="card ex"><span class="tag">📝 课上例题 3：优惠券收集（6 种、骰子版）</span>
+<div id="ex3"></div></div>
+
+<!-- ============ 4 DLSZ ============ -->
+<h2>4. DLSZ 引理：随机代入，检验"两个式子是否一样"</h2>
+
+<div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
+有两个又长又乱的代数式 p 和 q，展开太费劲。怎么知道它们是不是同一个式子？<b>随便代入一个数</b>，看 p−q 是不是 0。
+若 p−q 真的不恒为 0，它"碰巧在你选的点上等于 0"的可能性很小，因为非零多项式的"零点"很少。多代入几次，几乎不会漏掉。<br>
+<b>多项式 polynomial</b>：像 x² − y、x(y−1) 这样的式子；<b>次数 degree</b> d：每一项里指数之和的最大值（x²−y 次数 2，x·y·z 次数 3）。
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩：非零多项式被"碰巧算成 0"的概率</span><br>
+选一个多项式，选取值集合 S = {0,1,…,|S|−1}，每个变量独立随机从 S 取值，代入看是否为 0。比较<b>实测概率</b>和<b>理论上界 d/|S|</b>。
+<div class="row">
+<label>多项式：<select id="pSel">
+<option value="0">x·(y−1)　（d=2）</option>
+<option value="1">x² − y　（d=2）</option>
+<option value="2">(x−1)(y−2)(z−3)　（d=3）</option>
+<option value="3">x − 3　（d=1）</option>
+<option value="4">(x+y)² − x² − 2xy − y²　（其实恒为 0）</option>
+</select></label>
+<label>|S| = <b id="sV">10</b> <input type="range" id="sS" min="4" max="200" value="10"></label>
+</div>
+<div class="row"><button class="btn" id="dRun">随机代入 20000 次</button></div>
+<div class="out" id="dInfo"></div>
+<div id="dMeters"></div>
+<div class="out"><b>当判定"是否恒为 0"：</b>连续 k 次代入都得 0 才回答"恒为 0"。当 |S| ≥ 2d 时，每次误判 ≤ 1/2，k 次全误判 ≤ 1/2ᵏ。
+<label>k = <b id="kkV">10</b> <input type="range" id="kkS" min="1" max="30" value="10"></label>
+<span id="kkOut"></span></div>
+</div>
+
+<div class="card formula"><span class="tag">📐 公式说人话</span><br>
+<ul>
+<li><b>DLSZ 引理</b>：p 是 n 元、次数 d、<b>不恒为 0</b>。从 S 里独立均匀随机取 r₁…rₙ，则 <b>P[p(r₁,…,rₙ)=0] ≤ d/|S|</b>。你调 |S| 越大，红柱（上界）和蓝柱（实测）都越短。</li>
+<li>实测值永远 ≤ 上界。试试 x·(y−1)：P = 2/|S| − 1/|S|²，非常贴近上界 2/|S|。</li>
+<li>选"恒为 0"那个：实测 = 100%，上界不适用——因为引理要求 p <b>不恒为 0</b>。这正是检验的逻辑：恒为 0 永远得 0；不恒为 0 则很难一直得 0。</li>
+<li>判定规则（单边错误）：只要有一次 ≠ 0，肯定"不恒为 0"；k 次全 0 才说"恒为 0"，出错概率 ≤ (d/|S|)ᵏ ≤ 1/2ᵏ。</li>
+<li>为什么证明难：多元多项式可以有<b>无穷多个根</b>（如 x(y−1) 整条线 x=0 都是根），不能靠"根有限"。</li>
+</ul>
+<div class="key">✨ 记住这一句：非零多项式随机代入，很难碰巧得 0。概率 ≤ 次数 ÷ 取值范围大小。</div>
+</div>
+
+<div class="card ex"><span class="tag">📝 课上例题 4：DLSZ 的证明思路（一次选一个变量）</span>
+<div id="ex4"></div></div>
+
+<!-- ============ 5 完美匹配 ============ -->
+<h2>5. 一般图的完美匹配：把图变成多项式</h2>
+
+<div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
+6 个人，有些人之间能做搭档（边）。<b>完美匹配 Perfect matching</b>：把所有人两两配对，每人恰好一个搭档，且配的都是"能做搭档"的人。<br>
+奇数个人一定配不成。有奇环（如三角形）的图常常配不成。怎么用随机的办法判断？思路：<b>造一个矩阵 M，让它的行列式（determinant）恰好反映"有没有完美匹配"</b>，然后随机代入数，算数值行列式。
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩（一）：点连线改图，看 Tutte 矩阵和行列式</span><br>
+点击两个顶点之间的灰线可以加/删边。每条边 (i,j)（i&lt;j）在矩阵里：第 i 行第 j 列放变量 xᵢⱼ，第 j 行第 i 列放 −xᵢⱼ，其余是 0。这叫 <b>Tutte 矩阵</b>。
+<div class="row">
+<button class="btn ghost" id="gP1">课件里的图</button>
+<button class="btn ghost" id="gP2">六边形环</button>
+<button class="btn ghost" id="gP3">两个三角形（无匹配）</button>
+<button class="btn ghost" id="gP4">一条路径 1-2-3-4-5-6</button>
+</div>
+<svg id="gSvg" viewBox="0 0 420 290"></svg>
+<div class="out" id="gInfo"></div>
+<div class="small">矩阵（符号版）：</div>
+<div id="tutteSym" style="overflow-x:auto"></div>
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩（二）：随机代入数值，算行列式</span><br>
+每个变量独立随机取 1…|S| 的整数（行列式在模大素数 1000003 下计算，等价于在一个域里算）。
+<div class="row">
+<label>|S| = <b id="gsV">20</b> <input type="range" id="gsS" min="2" max="100" value="20"></label>
+<button class="btn" id="gOne">随机代入 1 次</button>
+<button class="btn" id="gMany">重复 2000 次</button>
+<button class="btn o" id="gFind">用算法找出完美匹配</button>
+</div>
+<div class="out" id="gDet"></div>
+<div id="tutteNum" style="overflow-x:auto"></div>
+</div>
+
+<div class="card play"><span class="tag">🎮 动手玩（三）：为什么奇环会"消失"？</span><br>
+一个环 1→2→…→k→1 在行列式里对应一项。看它<b>正向走</b>和<b>反向走</b>的符号（反向走不改变置换的符号）。
+<div class="row"><label>环长 k = <b id="ckV">3</b> <input type="range" id="ckS" min="2" max="9" value="3"></label></div>
+<div class="out" id="ckOut"></div>
+</div>
+
+<div class="card formula"><span class="tag">📐 公式说人话</span><br>
+<ul>
+<li><b>行列式</b>：det(M) = Σ_π sign(π)·M₁π(1)·M₂π(2)…Mₙπ(n)。每行每列各选一个元素（一个置换 π）乘起来，带正负号求和。只要选到 0，这项就是 0，所以<b>只有"每一步都是图的边"的置换留下</b>，它们就是<b>环覆盖（cycle cover）</b>：互不相交的有向环盖住所有点。</li>
+<li>G 有完美匹配 ⇔ 有环覆盖且<b>所有环长为偶数</b>（匹配边 = 长为 2 的环）。</li>
+<li>同一批无向边的几种环覆盖（某些环方向相反）给出同一个单项式。环长 k 为<b>奇</b>：正反两个方向符号<b>相反，互相抵消</b>；k 为<b>偶</b>：符号相同，<b>叠加，不抵消</b>（见你刚玩的小组件）。</li>
+<li>不同无向边集给出不同单项式，不会互相抵消。因此：<b>det(M) 恒为 0 ⇔ 没有完美匹配</b>。</li>
+<li>det(M) 是次数 n 的多项式，给任意数值都能用高斯消元快速算。DLSZ：取 |S| ≥ 2n，一次误判 ≤ n/|S| ≤ 1/2。<b>det ≠ 0 一定有匹配（绝对正确）；det = 0 才可能出错</b>。重复 k 次，错误 ≤ 1/2ᵏ。（你在"重复 2000 次"里看到的"=0 的比例"就是它，≤ 6/|S|。）</li>
+<li><b>找匹配（自归约 self-reduction）</b>：逐条边试删。删后仍有完美匹配就真删；没有就保留。最后剩下的边就是一个完美匹配。只调用 m 次判定。</li>
+</ul>
+<div class="key">✨ 记住这一句：组合问题 → 行列式（多项式）→ "是否恒为 0" → 随机代入。Tutte 的负号让奇环自动抵消，只留下偶环，也就是匹配。</div>
+</div>
+
+<div class="card ex"><span class="tag">📝 课上例题 5：三角形的行列式为什么是 0</span>
+<div id="ex5"></div></div>
+
+<!-- ============ 自测 ============ -->
+<h2>自测（点选项立刻看对错）</h2>
+<div id="quiz"></div>
+
+<!-- ============ 小结 ============ -->
+<h2>本课小结：一句话速查卡</h2>
+<div class="card">
+<table>
+<tr><th>主题</th><th>结论</th><th>一句话</th></tr>
+<tr><td>概率方法</td><td>E[X] ≥ k ⇒ 存在结果 X ≥ k</td><td>平均达标，必有人达标</td></tr>
+<tr><td>大割</td><td>任何图有割 ≥ m/2（≥ ⌈m/2⌉）</td><td>每条边穿过的概率 1/2</td></tr>
+<tr><td>子句被满足</td><td>P = 1 − 1/2ᵏ</td><td>k 个文字全假才失败</td></tr>
+<tr><td>k-CNF</td><td>m &lt; 2ᵏ 必可满足；一般存在赋值满足 ≥ ⌈m(1−1/2ᵏ)⌉</td><td>3-CNF 至少 7/8</td></tr>
+<tr><td>优惠券收集</td><td>E[X] = n·Hₙ ≈ n ln n</td><td>拆成几何分布之和</td></tr>
+<tr><td>DLSZ 引理</td><td>非零 p：P[p(r)=0] ≤ d/|S|</td><td>随机代入难得 0</td></tr>
+<tr><td>恒等检验</td><td>|S| ≥ 2d，k 次全 0 的错误 ≤ 1/2ᵏ</td><td>单边错误</td></tr>
+<tr><td>完美匹配</td><td>det(Tutte 矩阵) 恒为 0 ⇔ 无完美匹配</td><td>奇环抵消，偶环留下</td></tr>
+<tr><td>找匹配</td><td>逐边删，仍有匹配就删</td><td>判定 ⇒ 构造</td></tr>
+</table>
+<div class="small">下一课（L11）预告：期望只告诉你"平均"，不告诉你"偏离平均的可能性"。下一课是尾部不等式（Markov、Chebyshev 等）。</div>
+</div>
+<div class="nav"><a href="l09-probability-basics.html">← 上一课：L09 概率基础</a><a href="l11-tail-inequalities-1.html">下一课：L11 尾部不等式 1 →</a></div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- 通用：直方图 ---------- */
+function hist(svgId,counts,lines,xlabel0){
+  const W=600,H=200,L=34,B=24,T=10,n=counts.length;
+  const bw=(W-L-10)/n, mx=Math.max(1,...counts);
+  let s='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-6)+'" y2="'+(H-B)+'" stroke="#999"/>';
+  for(let i=0;i<n;i++){
+    const h=(H-B-T)*counts[i]/mx;
+    s+='<rect x="'+(L+i*bw+0.5)+'" y="'+(H-B-h)+'" width="'+Math.max(1,bw-1)+'" height="'+h+'" fill="#2f6fed" opacity=".8"/>';
+  }
+  const step=Math.max(1,Math.ceil(n/12));
+  for(let i=0;i<n;i+=step){
+    const lab=(xlabel0?xlabel0(i):i);
+    s+='<text x="'+(L+(i+.5)*bw)+'" y="'+(H-8)+'" font-size="11" text-anchor="middle" fill="#555">'+lab+'</text>';
+  }
+  s+='<text x="4" y="'+(T+8)+'" font-size="10" fill="#777">'+mx+'</text>';
+  (lines||[]).forEach(l=>{
+    const x=L+l.pos*bw;
+    s+='<line x1="'+x+'" y1="'+T+'" x2="'+x+'" y2="'+(H-B)+'" stroke="'+l.color+'" stroke-width="2.5" stroke-dasharray="5 3"/>';
+    s+='<text x="'+(x+3)+'" y="'+(T+l.dy)+'" font-size="11" fill="'+l.color+'">'+l.text+'</text>';
+  });
+  $(svgId).innerHTML=s;
+}
+/* ---------- 通用：分步展开 ---------- */
+function stepper(id,steps,final){
+  const el=$(id);
+  el.innerHTML='<div class="steps"></div><div class="ctl"><button class="btn">下一步 ▶</button><button class="btn ghost">重来</button></div><div class="key" style="display:none"></div>';
+  const box=el.children[0],bn=el.children[1].children[0],rs=el.children[1].children[1],fin=el.children[2];
+  let i=0;
+  function upd(){
+    box.innerHTML='';
+    for(let k=0;k<i;k++){const d=document.createElement('div');d.innerHTML='<b>第 '+(k+1)+' 步：</b>'+steps[k];box.appendChild(d);}
+    bn.disabled=(i>=steps.length);
+    fin.style.display=(i>=steps.length)?'block':'none';
+    fin.innerHTML='✨ 要记住的是：'+final;
+  }
+  bn.onclick=()=>{if(i<steps.length){i++;upd();}};
+  rs.onclick=()=>{i=0;upd();};
+  upd();
+}
+/* ---------- 通用：自测 ---------- */
+function quiz(id,qs){
+  const el=$(id);
+  qs.forEach((q,qi)=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML='<div><b>'+(qi+1)+'. </b>'+q.q+'</div>';
+    const fb=document.createElement('div');fb.className='fb';
+    q.o.forEach((t,oi)=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=t;
+      b.onclick=()=>{
+        [...d.querySelectorAll('.opt')].forEach(x=>x.classList.remove('ok','bad'));
+        if(oi===q.a){b.classList.add('ok');fb.innerHTML='<span style="color:#2b8a3e">✔ 答对了。</span> '+q.e;}
+        else{b.classList.add('bad');fb.innerHTML='<span style="color:#c92a2a">✘ 再想想。</span> '+(q.hint||'');}
+      };
+      d.appendChild(b);
+    });
+    d.appendChild(fb);el.appendChild(d);
+  });
+}
+
+/* =============== 1 割 =============== */
+const cutPos=[[80,50],[230,35],[80,200],[230,160],[400,60],[400,200]];
+const cutE=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,4],[2,5],[3,5],[4,5]];
+let side=[0,0,0,0,0,0], cutCounts=new Array(cutE.length+1).fill(0), cutTot=0, cutSum=0;
+function cutSize(s){let c=0;cutE.forEach(e=>{if(s[e[0]]!==s[e[1]])c++;});return c;}
+function drawCut(){
+  let s='';
+  cutE.forEach(e=>{
+    const a=cutPos[e[0]],b=cutPos[e[1]],x=side[e[0]]!==side[e[1]];
+    s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(x?'#e8590c':'#aaa')+'" stroke-width="'+(x?5:2)+'" '+(x?'':'stroke-dasharray="5 4"')+'/>';
+  });
+  cutPos.forEach((p,i)=>{
+    s+='<g style="cursor:pointer" data-i="'+i+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="20" fill="'+(side[i]?'#e8590c':'#2f6fed')+'" stroke="#fff" stroke-width="3"/><text x="'+p[0]+'" y="'+(p[1]+5)+'" fill="#fff" text-anchor="middle" font-size="14">'+(i+1)+(side[i]?'B':'A')+'</text></g>';
+  });
+  $('cutSvg').innerHTML=s;
+  $('cutSvg').querySelectorAll('g').forEach(g=>g.onclick=()=>{side[+g.dataset.i]^=1;drawCut();updCut();});
+}
+function updCut(){
+  const m=cutE.length;
+  $('cutInfo').innerHTML='当前割大小 = <b>'+cutSize(side)+'</b>（边数 m = '+m+'，m/2 = '+m/2+'）。'+
+    (cutTot?'　已随机 '+cutTot+' 次，平均割大小 = <b>'+(cutSum/cutTot).toFixed(3)+'</b>。':'');
+  hist('cutHist',cutCounts,[{pos:m/2+0.5,color:'#e8590c',text:'m/2',dy:12}]);
+}
+function cutRandom(k){
+  for(let t=0;t<k;t++){
+    const s=side.map(()=>rnd(2));const c=cutSize(s);
+    cutCounts[c]++;cutTot++;cutSum+=c;
+    if(t===k-1)side=s;
+  }
+  drawCut();updCut();
+}
+$('cutRand').onclick=()=>cutRandom(1);
+$('cutRand1k').onclick=()=>cutRandom(1000);
+$('cutReset').onclick=()=>{cutCounts.fill(0);cutTot=0;cutSum=0;updCut();};
+$('cutBest').onclick=()=>{
+  let best=-1,bs=null;
+  for(let mask=0;mask<64;mask++){const s=[0,1,2,3,4,5].map(i=>(mask>>i)&1);const c=cutSize(s);if(c>best){best=c;bs=s;}}
+  side=bs;drawCut();updCut();
+  $('cutInfo').innerHTML+=' 　暴力枚举 64 种分法，最大割 = <b>'+best+'</b>（≥ m/2 = 5，定理没骗人）。';
+};
+drawCut();updCut();
+
+/* =============== 2 CNF =============== */
+const NV=8; let F=[], cnfCounts=[], cnfTot=0, cnfSum=0;
+function genF(){
+  const k=+$('kS').value,m=+$('mS').value;F=[];
+  for(let j=0;j<m;j++){
+    const vs=[0,1,2,3,4,5,6,7];
+    for(let i=7;i>0;i--){const r=rnd(i+1);[vs[i],vs[r]]=[vs[r],vs[i]];}
+    F.push(vs.slice(0,k).map(v=>({v:v,neg:rnd(2)===1})));
+  }
+  cnfCounts=new Array(m+1).fill(0);cnfTot=0;cnfSum=0;
+  const txt=F.slice(0,6).map(c=>'('+c.map(l=>(l.neg?'¬':'')+'x'+(l.v+1)).join(' ∨ ')+')').join(' ∧ ');
+  $('cnfText').textContent=txt+(F.length>6?' ∧ …（共 '+F.length+' 个子句）':'');
+  updCnf(null);
+}
+function satCnt(a){let c=0;F.forEach(cl=>{if(cl.some(l=>(a[l.v]===1)!==l.neg))c++;});return c;}
+function updCnf(msg){
+  const k=+$('kS').value,m=+$('mS').value,E=m*(1-Math.pow(2,-k));
+  let best=0,all=0;
+  for(let mask=0;mask<256;mask++){const a=[];for(let i=0;i<NV;i++)a.push((mask>>i)&1);const c=satCnt(a);if(c>best)best=c;if(c===m)all++;}
+  let h='理论平均 m(1−1/2<sup>'+k+'</sup>) = <b>'+E.toFixed(3)+'</b>，保证存在 ≥ <b>'+Math.ceil(E-1e-9)+'</b>；'+
+    '暴力枚举 256 种赋值，实际最多满足 <b>'+best+'</b> 个，能全满足的赋值有 <b>'+all+'</b> 种。';
+  if(m<Math.pow(2,k))h+='<br>这里 m='+m+' &lt; 2<sup>'+k+'</sup>='+Math.pow(2,k)+'，定理 1.2 保证一定可满足（全满足的赋值数 ≥ 1）。';
+  else h+='<br>这里 m='+m+' ≥ 2<sup>'+k+'</sup>，不再保证全满足，只保证 ≥ ⌈平均⌉ 个。';
+  if(cnfTot)h+='<br>已随机赋值 '+cnfTot+' 次，平均满足 <b>'+(cnfSum/cnfTot).toFixed(3)+'</b>。';
+  if(msg)h+='<br>'+msg;
+  $('cnfInfo').innerHTML=h;
+  hist('cnfHist',cnfCounts,[{pos:E+0.5,color:'#e8590c',text:'平均',dy:12},{pos:Math.ceil(E-1e-9)+0.5,color:'#2b8a3e',text:'⌈平均⌉',dy:26}]);
+}
+function cnfRun(k){
+  let last=0;
+  for(let t=0;t<k;t++){const a=[];for(let i=0;i<NV;i++)a.push(rnd(2));last=satCnt(a);cnfCounts[last]++;cnfTot++;cnfSum+=last;}
+  updCnf('最近一次满足了 '+last+' 个子句。');
+}
+$('kS').oninput=()=>{$('kV').textContent=$('kS').value;genF();};
+$('mS').oninput=()=>{$('mV').textContent=$('mS').value;genF();};
+$('cnfNew').onclick=genF;
+$('cnfR1').onclick=()=>cnfRun(1);
+$('cnfR1k').onclick=()=>cnfRun(1000);
+$('cnfUntil').onclick=()=>{
+  const m=F.length;let t=0,ok=false;
+  while(t<5000){t++;const a=[];for(let i=0;i<NV;i++)a.push(rnd(2));const c=satCnt(a);cnfCounts[c]++;cnfTot++;cnfSum+=c;if(c===m){ok=true;break;}}
+  updCnf(ok?'试了 <b>'+t+'</b> 次，找到全满足的赋值。':'试了 5000 次都没找到全满足（这个公式可能不可满足，或概率很小）。');
+};
+genF();
+
+/* =============== 3 优惠券 =============== */
+const BN=8; let bin=[],bT=0,bCur=0,bStage=[];
+function bReset(){bin=new Array(BN).fill(0);bT=0;bCur=0;bStage=[];drawBins();}
+function bThrowOne(){
+  const filled=bin.filter(x=>x>0).length;if(filled===BN)return;
+  const i=rnd(BN);bT++;bCur++;
+  if(bin[i]===0){bStage.push(bCur);bCur=0;}
+  bin[i]++;
+}
+function drawBins(){
+  let s='';
+  for(let i=0;i<BN;i++){
+    const x=15+i*58;
+    s+='<rect x="'+x+'" y="20" width="48" height="60" fill="'+(bin[i]?'#d0e0ff':'#fff')+'" stroke="#2f6fed" stroke-width="2" rx="4"/>';
+    s+='<text x="'+(x+24)+'" y="56" text-anchor="middle" font-size="20" fill="#2f6fed">'+(bin[i]||'')+'</text>';
+    s+='<text x="'+(x+24)+'" y="95" text-anchor="middle" font-size="11" fill="#777">箱 '+(i+1)+'</text>';
+  }
+  $('bins').innerHTML=s;
+  const filled=bin.filter(x=>x>0).length;
+  $('bInfo').innerHTML='已扔 <b>'+bT+'</b> 个球，非空箱子 <b>'+filled+'</b>/'+BN+(filled===BN?'　<b>集齐了！</b>':'')+'。';
+  let t='<tr><th>阶段 i</th><th>空箱数 n−i+1</th><th>成功概率 p</th><th>理论 E[Xᵢ]=1/p</th><th>你这次实际 Xᵢ</th></tr>';
+  let sumE=0;
+  for(let i=1;i<=BN;i++){
+    const p=(BN-i+1)/BN;sumE+=1/p;
+    const act=i<=bStage.length?bStage[i-1]:(i===bStage.length+1&&filled<BN?bCur+'（还在等…）':'');
+    t+='<tr><td>'+i+'</td><td>'+(BN-i+1)+'</td><td>'+(BN-i+1)+'/'+BN+'</td><td>'+(1/p).toFixed(2)+'</td><td>'+act+'</td></tr>';
+  }
+  t+='<tr><th colspan="3">合计</th><th>'+sumE.toFixed(2)+' = 8·H₈</th><th>'+(bStage.length===BN?bT:'')+'</th></tr>';
+  $('bTable').innerHTML=t;
+}
+$('bThrow').onclick=()=>{bThrowOne();drawBins();};
+$('bAll').onclick=()=>{let g=0;while(bin.some(x=>x===0)&&g<100000){bThrowOne();g++;}drawBins();};
+$('bReset').onclick=bReset;
+bReset();
+
+let cpRes=[];
+function harm(n){let h=0;for(let i=1;i<=n;i++)h+=1/i;return h;}
+function cpOnce(n){const seen=new Uint8Array(n);let c=0,t=0;while(c<n){t++;const i=rnd(n);if(!seen[i]){seen[i]=1;c++;}}return t;}
+function cpUpd(){
+  const n=+$('nS').value,th=n*harm(n);
+  let mean=0;cpRes.forEach(x=>mean+=x);mean=cpRes.length?mean/cpRes.length:0;
+  $('cpInfo').innerHTML='n = '+n+'：理论 E[X] = n·Hₙ = '+n+'×'+harm(n).toFixed(3)+' = <b>'+th.toFixed(1)+'</b>；n·ln n = '+(n*Math.log(n)).toFixed(1)+'。'+
+    (cpRes.length?'<br>已模拟 '+cpRes.length+' 次，平均 = <b>'+mean.toFixed(1)+'</b>。':'<br>还没模拟，点上面的按钮。');
+  const NB=40,top=3*th,bw=top/NB,cnt=new Array(NB).fill(0);
+  cpRes.forEach(x=>{cnt[Math.min(NB-1,Math.floor(x/bw))]++;});
+  const lines=[{pos:th/bw,color:'#e8590c',text:'理论',dy:12}];
+  if(cpRes.length)lines.push({pos:mean/bw,color:'#2f6fed',text:'模拟平均',dy:26});
+  hist('cpHist',cnt,lines,i=>Math.round(i*bw));
+}
+function cpRun(k){const n=+$('nS').value;for(let i=0;i<k;i++)cpRes.push(cpOnce(n));cpUpd();}
+$('nS').oninput=()=>{$('nV').textContent=$('nS').value;cpRes=[];cpUpd();};
+$('cpR10').onclick=()=>cpRun(10);
+$('cpR1k').onclick=()=>cpRun(1000);
+$('cpReset').onclick=()=>{cpRes=[];cpUpd();};
+cpUpd();
+
+/* =============== 4 DLSZ =============== */
+const polys=[
+ {f:(x,y,z)=>x*(y-1),d:2,zero:false},
+ {f:(x,y,z)=>x*x-y,d:2,zero:false},
+ {f:(x,y,z)=>(x-1)*(y-2)*(z-3),d:3,zero:false},
+ {f:(x,y,z)=>x-3,d:1,zero:false},
+ {f:(x,y,z)=>(x+y)*(x+y)-x*x-2*x*y-y*y,d:2,zero:true}
+];
+function meter(label,frac,color){
+  const w=Math.min(100,frac*100);
+  return '<div class="small">'+label+' = '+(frac*100).toFixed(2)+'%</div><div class="meter"><div style="width:'+Math.max(w,0.5)+'%;background:'+color+'"></div></div>';
+}
+function dUpdKK(){
+  const P=polys[+$('pSel').value],s=+$('sS').value;
+  $('kkV').textContent=$('kkS').value;
+  if(P.zero){$('kkOut').textContent='　→ 这个式子恒为 0，k 次全 0 是必然，回答"恒为 0"是对的。';return;}
+  const k=+$('kkS').value,b=Math.min(1,P.d/s);
+  $('kkOut').innerHTML='　→ 把非零多项式误判成"恒为 0"的概率 ≤ ('+P.d+'/'+s+')<sup>'+k+'</sup> = <b>'+Math.pow(b,k).toExponential(2)+'</b>。';
+}
+function dRun(){
+  const P=polys[+$('pSel').value],s=+$('sS').value,T=20000;let z=0;
+  for(let t=0;t<T;t++)if(P.f(rnd(s),rnd(s),rnd(s))===0)z++;
+  const emp=z/T,b=P.d/s;
+  let h='变量取值范围 S={0,…,'+(s-1)+'}，次数 d='+P.d+'，|S|='+s+'。试验 '+T+' 次，得 0 的有 '+z+' 次。';
+  if(P.zero)h+='<br>这个式子恒为 0，所以每次都是 0；DLSZ 的上界对它<b>不适用</b>。';
+  $('dInfo').innerHTML=h;
+  $('dMeters').innerHTML=meter('实测 P[p=0]',emp,'#2f6fed')+(P.zero?'':meter('理论上界 d/|S|',Math.min(1,b),'#c92a2a'));
+  dUpdKK();
+}
+$('sS').oninput=()=>{$('sV').textContent=$('sS').value;dUpdKK();};
+$('pSel').onchange=()=>{$('dInfo').innerHTML='';$('dMeters').innerHTML='';dUpdKK();};
+$('kkS').oninput=dUpdKK;
+$('dRun').onclick=dRun;
+dUpdKK();
+
+/* =============== 5 完美匹配 =============== */
+const GN=6,P_MOD=1000003n;
+const gPos=[];for(let i=0;i<GN;i++){const a=-Math.PI/2+i*2*Math.PI/GN;gPos.push([210+105*Math.cos(a),145+105*Math.sin(a)]);}
+const allPairs=[];for(let i=0;i<GN;i++)for(let j=i+1;j<GN;j++)allPairs.push([i,j]);
+let edges=new Set(),hl=new Set();
+const key=(i,j)=>i+'-'+j;
+function setPreset(list){edges=new Set(list.map(e=>key(e[0]-1,e[1]-1)));hl=new Set();drawG();}
+function edgeList(){return allPairs.filter(p=>edges.has(key(p[0],p[1])));}
+function drawG(){
+  let s='';
+  allPairs.forEach(p=>{
+    const a=gPos[p[0]],b=gPos[p[1]],k=key(p[0],p[1]),on=edges.has(k);
+    if(on){s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(hl.has(k)?'#2b8a3e':'#2f6fed')+'" stroke-width="'+(hl.has(k)?7:3)+'"/>';}
+    else s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#ddd" stroke-width="1.5" stroke-dasharray="3 4"/>';
+    s+='<line data-k="'+k+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="transparent" stroke-width="14" style="cursor:pointer"/>';
+  });
+  gPos.forEach((p,i)=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="16" fill="#fff" stroke="#2f6fed" stroke-width="2.5"/><text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" font-size="14" fill="#1c4fb8">'+(i+1)+'</text>';});
+  $('gSvg').innerHTML=s;
+  $('gSvg').querySelectorAll('line[data-k]').forEach(l=>l.onclick=()=>{const k=l.dataset.k;if(edges.has(k))edges.delete(k);else edges.add(k);hl=new Set();drawG();});
+  const pm=findPM(edgeList());
+  $('gInfo').innerHTML='边数 = '+edges.size+'。暴力检查：<b>'+(pm?'有完美匹配（例如 '+pm.map(e=>(e[0]+1)+'-'+(e[1]+1)).join('、')+'）':'没有完美匹配')+'</b>。'+(hl.size?' 绿线是算法找出的匹配。':'');
+  symTable();$('tutteNum').innerHTML='';$('gDet').innerHTML='';
+}
+function findPM(el){
+  const used=new Array(GN).fill(false);
+  function rec(){
+    let i=used.indexOf(false);if(i<0)return [];
+    used[i]=true;
+    for(const e of el){
+      if(e[0]!==i&&e[1]!==i)continue;
+      const o=e[0]===i?e[1]:e[0];
+      if(used[o])continue;
+      used[o]=true;
+      const r=rec();
+      if(r){r.push(e);return r;}
+      used[o]=false;
+    }
+    used[i]=false;return null;
+  }
+  return rec();
+}
+function symTable(){
+  let t='<table class="mat">';
+  for(let i=0;i<GN;i++){
+    t+='<tr>';
+    for(let j=0;j<GN;j++){
+      let c='0';
+      if(i<j&&edges.has(key(i,j)))c='x'+(i+1)+(j+1);
+      if(i>j&&edges.has(key(j,i)))c='−x'+(j+1)+(i+1);
+      t+='<td'+(c!=='0'?' style="background:#eaf1ff"':' style="color:#bbb"')+'>'+c+'</td>';
+    }
+    t+='</tr>';
+  }
+  $('tutteSym').innerHTML=t+'</table>';
+}
+function modinv(a){let r=1n,b=a%P_MOD,e=P_MOD-2n;while(e>0n){if(e&1n)r=r*b%P_MOD;b=b*b%P_MOD;e>>=1n;}return r;}
+function detMod(M){
+  const n=M.length;let det=1n;
+  for(let c=0;c<n;c++){
+    let p=-1;for(let r=c;r<n;r++)if(M[r][c]!==0n){p=r;break;}
+    if(p<0)return 0n;
+    if(p!==c){[M[p],M[c]]=[M[c],M[p]];det=(P_MOD-det)%P_MOD;}
+    det=det*M[c][c]%P_MOD;
+    const inv=modinv(M[c][c]);
+    for(let r=c+1;r<n;r++){
+      if(M[r][c]===0n)continue;
+      const f=M[r][c]*inv%P_MOD;
+      for(let k=c;k<n;k++)M[r][k]=((M[r][k]-f*M[c][k])%P_MOD+P_MOD)%P_MOD;
+    }
+  }
+  return det;
+}
+function randMatrix(el,s){
+  const M=[];for(let i=0;i<GN;i++)M.push(new Array(GN).fill(0n));
+  el.forEach(e=>{const v=BigInt(1+rnd(s));M[e[0]][e[1]]=v;M[e[1]][e[0]]=(P_MOD-v)%P_MOD;});
+  return M;
+}
+function testNonzero(el,s){return detMod(randMatrix(el,s))!==0n;}
+$('gsS').oninput=()=>{$('gsV').textContent=$('gsS').value;};
+$('gOne').onclick=()=>{
+  const s=+$('gsS').value,el=edgeList(),M=randMatrix(el,s);
+  let t='<table class="mat">';
+  for(let i=0;i<GN;i++){t+='<tr>';for(let j=0;j<GN;j++){const v=M[i][j];let c='0';if(v!==0n)c=(i<j)?String(v):'−'+String(P_MOD-v);t+='<td'+(c!=='0'?' style="background:#eaf1ff"':' style="color:#bbb"')+'>'+c+'</td>';}t+='</tr>';}
+  $('tutteNum').innerHTML=t+'</table>';
+  const d=detMod(M.map(r=>r.slice()));
+  const pm=!!findPM(el);
+  $('gDet').innerHTML='det（模 1000003）= <b>'+d+'</b>。'+(d!==0n?'≠ 0 ⇒ <b style="color:#2b8a3e">一定有完美匹配</b>（绝对正确）。':'= 0 ⇒ 回答"没有"。'+(pm?'<b style="color:#c92a2a">但其实有匹配——这就是单边错误，概率 ≤ 6/|S|</b>。':'事实上也确实没有匹配。'));
+};
+$('gMany').onclick=()=>{
+  const s=+$('gsS').value,el=edgeList(),T=2000;let z=0;
+  for(let t=0;t<T;t++)if(!testNonzero(el,s))z++;
+  const pm=!!findPM(el);
+  $('gDet').innerHTML='重复 '+T+' 次，det=0 的比例 = <b>'+(z/T*100).toFixed(2)+'%</b>。'+
+   (pm?'图有完美匹配：误判上界 n/|S| = 6/'+s+' = '+Math.min(100,600/s).toFixed(2)+'%。把 |S| 拉大，比例迅速变小。':'图没有完美匹配：det 恒为 0，所以应该是 100%。');
+  $('tutteNum').innerHTML='';
+};
+$('gFind').onclick=()=>{
+  const el=edgeList();
+  function test(list){for(let t=0;t<30;t++)if(testNonzero(list,1000))return true;return false;}
+  if(!test(el)){$('gDet').innerHTML='整张图测 30 次 det 都是 0 ⇒ 判定没有完美匹配，没法找。';return;}
+  let cur=el.slice(),log=[];
+  for(const e of el){
+    const without=cur.filter(x=>x!==e);
+    if(test(without)){cur=without;log.push('删 '+(e[0]+1)+'-'+(e[1]+1)+'：删后仍有 ✔ 真删');}
+    else log.push('删 '+(e[0]+1)+'-'+(e[1]+1)+'：删后没有了 ✘ 保留');
+  }
+  hl=new Set(cur.map(e=>key(e[0],e[1])));drawG();
+  $('gDet').innerHTML='<b>逐边尝试删除（自归约）</b>：<br>'+log.join('<br>')+'<br>剩下 '+cur.length+' 条边：<b>'+cur.map(e=>(e[0]+1)+'-'+(e[1]+1)).join('、')+'</b>，就是一个完美匹配。';
+};
+$('gP1').onclick=()=>setPreset([[1,2],[1,3],[1,5],[2,4],[2,6],[3,4],[3,5],[3,6],[4,6],[5,6]]);
+$('gP2').onclick=()=>setPreset([[1,2],[2,3],[3,4],[4,5],[5,6],[1,6]]);
+$('gP3').onclick=()=>setPreset([[1,2],[2,3],[1,3],[4,5],[5,6],[4,6]]);
+$('gP4').onclick=()=>setPreset([[1,2],[2,3],[3,4],[4,5],[5,6]]);
+$('gP1').onclick();
+
+/* 环正反方向的符号 */
+function ckUpd(){
+  const k=+$('ckS').value;$('ckV').textContent=k;
+  let fs=1,rs=1,fl=[],rl=[];
+  for(let i=0;i<k;i++){
+    const a=i,b=(i+1)%k;       /* 正向：a->b，取矩阵元 M[a][b] */
+    const sf=(a<b)?1:-1;fs*=sf;fl.push('M['+(a+1)+','+(b+1)+']'+(sf>0?'(+)':'(−)'));
+    const sr=(b<a)?1:-1;rs*=sr;rl.push('M['+(b+1)+','+(a+1)+']'+(sr>0?'(+)':'(−)'));
+  }
+  /* 对于 k=2 反向与正向是同一条边的两个方向，同一置换 */
+  const same=fs===rs;
+  $('ckOut').innerHTML='环 1→2→…→'+k+'→1：<br>正向用的矩阵元：'+fl.join(' ')+' ，符号乘积 = <b>'+(fs>0?'+':'−')+'</b><br>'+
+    '反向用的矩阵元：'+rl.join(' ')+' ，符号乘积 = <b>'+(rs>0?'+':'−')+'</b><br>'+
+    (k===2?'（k=2 时正反是同一条边 x₁₂ 上的 M₁₂·M₂₁ = −x₁₂²，只算一个置换，不会相互抵消。）<br>':'')+
+    '正向、反向的置换符号相同（逆置换符号不变）。所以这两项 '+(same?'<b style="color:#2b8a3e">符号相同，叠加，不抵消</b>（偶环）':'<b style="color:#c92a2a">符号相反，相加 = 0，抵消</b>（奇环）')+'。';
+}
+$('ckS').oninput=ckUpd;ckUpd();
+
+/* =============== 例题 =============== */
+stepper('ex1',[
+ '问题：m 条边的图，能不能保证有一个割 ≥ m/2？先用三角形试：3 条边，m/2=1.5。把点 1 放 A，点 2、3 放 B，割 = 2 ≥ 1.5。但一般的图呢？',
+ '设计随机实验：每个顶点独立抛硬币，正面进 A，反面进 B。（上面"随机分"按钮就是在做这件事。）',
+ '看一条边 e：两端同在 A 的概率 1/2×1/2=1/4；同在 B 也是 1/4。所以"不穿过" = 1/2，"穿过" = 1/2。',
+ '设 Xₑ = 边 e 是否穿过的指示变量，E[Xₑ] = 1/2。割的大小 X = Σₑ Xₑ。',
+ '线性性：E[X] = Σₑ E[Xₑ] = m × 1/2 = m/2。注意：不同边之间并不独立，但线性性不要求独立。',
+ '平均是 m/2，所以不可能所有分法的割都 &lt; m/2，必有一种分法的割 ≥ m/2。因为割是整数，所以 ≥ ⌈m/2⌉。三角形：⌈1.5⌉=2 ✓。'
+],'"平均数 ≥ k ⇒ 存在 ≥ k"。我们只证明存在，没有说怎么找；指示变量 + 线性性是算平均数的工具。');
+
+stepper('ex2',[
+ '问题：一个 k-CNF（每个子句恰 k 个不同变量的文字）有 m 个子句，一定能满足多少个？',
+ '随机赋值：每个变量独立 1/2 取真/假。看一个子句：它失败 ⇔ k 个文字全假；变量不同所以独立，P[失败] = (1/2)ᵏ。k=3 时 = 1/8。',
+ '设 Cⱼ = 子句 j 是否满足，E[Cⱼ] = 1 − 1/2ᵏ（k=3：7/8）。满足数 X = ΣCⱼ，线性性得 E[X] = m(1−1/2ᵏ)。',
+ '数字：3-CNF 有 10 个子句，E[X] = 10×7/8 = 8.75。必有赋值 X ≥ 8.75，X 是整数，所以 ≥ <b>9</b> 个。（定理 1.3）',
+ '特殊情形（定理 1.2）：若 m &lt; 2ᵏ，比如 3-CNF 只有 7 个子句。E[不满足的个数] = m/2ᵏ = 7/8 &lt; 1。',
+ '不满足的个数是非负整数，若每个赋值都 ≥ 1，平均也 ≥ 1，矛盾。所以必有赋值使不满足个数 = 0：公式可满足！（上面小游戏里把 m 调到 &lt; 2ᵏ 验证。）'
+],'一个子句只有 1/2ᵏ 的概率失败，所以子句数少于 2ᵏ 的 k-CNF 总能被满足；一般情形总能满足 (1−1/2ᵏ) 比例，3-CNF 是 7/8。');
+
+stepper('ex3',[
+ '问题：6 个箱子（或掷骰子，6 个点数），随机扔球，平均扔几次才每个箱子都有球？',
+ '把总次数 X 拆成 6 段：X = X₁+…+X₆，Xᵢ = 在已有 i−1 个非空箱子后，等到命中第 i 个新箱子的次数。',
+ 'X₁：6 个箱子都是空的，第一球必命中新箱子，p = 6/6 = 1，E[X₁] = 1。',
+ 'X₂：还剩 5 个空箱子，p = 5/6，几何分布期望 1/p = 6/5 = 1.2。X₃：p = 4/6，E = 1.5。X₄：p = 3/6，E = 2。X₅：p = 2/6，E = 3。X₆：p = 1/6，E = 6。',
+ '线性性（不管各段独不独立）：E[X] = 1 + 1.2 + 1.5 + 2 + 3 + 6 = <b>14.7</b> = 6·H₆ = 6×2.45。',
+ '一般：E[X] = n·Hₙ，Hₙ ≈ ln n + 0.577，所以 ≈ n ln n。n=100 时约 519 步。（上面第二个小游戏可验证。）'
+],'总时间 = 各阶段几何分布之和；最后几个新箱子最难等，是它们让总数从 n 变成了 n ln n。');
+
+stepper('ex4',[
+ '问题：证明 非零 n 元 d 次多项式 p，随机代入 r∈Sⁿ，P[p(r)=0] ≤ d/|S|。多变量时有无穷多个根（如 x(y−1)），所以不能直接数根。',
+ '做归纳：n=1 是基础情形。一元 d 次非零多项式至多有 d 个根，S 中至多 d 个值使它为 0，概率 ≤ d/|S|。',
+ '归纳步骤：把最后一个变量 y 单独拎出来整理。设 y 的最高次数是 i：p = yⁱ·pᵢ(其余变量) + yⁱ⁻¹·pᵢ₋₁(…) + …。pᵢ 不恒为 0，次数 ≤ d−i。',
+ '例子：p = x·y − x（d=2）。y 的最高次 i=1：p = y·(x) + (−x)，所以 pᵢ = x，次数 1 = d−i。',
+ '先随机选"其余变量"。由归纳假设，把 pᵢ 变成 0 的概率 α ≤ (d−i)/|S|。例子里：x=0 的概率 1/|S|。',
+ '若 pᵢ 没被变成 0（概率 1−α），此时 p 成了 y 的 i 次非零一元多项式；再选 y，得 0 的概率 ≤ i/|S|。例子里：x≠0 时，p = x(y−1) 只有 y=1 一个根，概率 1/|S|。',
+ '合起来：失败概率 ≤ α + (1−α)·i/|S| ≤ (d−i)/|S| + i/|S| = <b>d/|S|</b>。例子：|S|=10 时 ≤ 0.1+0.9×0.1 = 0.19，和前面直接算的 0.19 吻合。'
+],'证明的精髓是"一次选一个变量"：先让前面的变量把多元问题化成少一个变量的问题，再用"一元多项式根少"收尾。');
+
+stepper('ex5',[
+ '问题：三角形（3 个点）显然没有完美匹配。验证 Tutte 矩阵的行列式确实恒为 0。设 a=x₁₂, b=x₁₃, c=x₂₃，M = [0, a, b; −a, 0, c; −b, −c, 0]。',
+ '行列式 = 对所有置换的"每行每列各选一个，乘起来，带符号"求和。含 0 的项直接消失，只剩环覆盖。3 个点的环覆盖只有两个：1→2→3→1 和 1→3→2→1。（不可能拆成两个 2-环，因为 3 是奇数。）',
+ '正向 1→2→3→1 用到 M₁₂·M₂₃·M₃₁ = a·c·(−b) = −abc。',
+ '反向 1→3→2→1 用到 M₁₃·M₃₂·M₂₁ = b·(−c)·(−a) = +abc。',
+ '两个 3-环置换都是偶置换（符号 +，反向不改变符号）。所以 det = −abc + abc = <b>0</b>。',
+ '对比：单条边 M = [0, x; −x, 0]，det = 0·0 − x·(−x) = x² ≠ 0，有匹配。长度 2 的环只有一个方向，不会抵消。（也可用"反对称矩阵 Mᵀ = −M ⇒ det M = (−1)ⁿ det M，n 奇 ⇒ det = 0"来解释奇数点的图。）'
+],'奇环的两个方向符号相反、互相抵消；偶环不抵消。所以 det(M) 里只剩下"全是偶环"的项，也就是完美匹配。');
+
+/* =============== 自测 =============== */
+quiz('quiz',[
+ {q:'一个 3-CNF 有 10 个子句。概率方法能保证存在赋值至少满足几个？',o:['8','9','10','5'],a:1,
+  e:'E = 10×7/8 = 8.75，整数且 ≥ 平均 ⇒ ≥ ⌈8.75⌉ = 9。',hint:'算平均 10×(1−1/8)，再向上取整。'},
+ {q:'4 种优惠券，每次均匀随机拿一种，平均拿几次才集齐？',o:['4','25/3 ≈ 8.33','16','4·ln4 ≈ 5.5'],a:1,
+  e:'E = 4·(1+1/2+1/3+1/4) = 4×25/12 = 25/3。各段期望：1、4/3、2、4。',hint:'每段是几何分布：期望 4/4、4/3、4/2、4/1，相加。'},
+ {q:'p = (x+y)(x−y) − x² + y² 是不是恒为 0？在 |S|=100 里随机代入，若 p 不恒为 0（d=2），一次代入得 0 的概率最多是多少？',
+  o:['恒为 0；上界 2%（d/|S|）','不恒为 0；上界 2%','恒为 0；上界 50%','不恒为 0；上界 100%'],a:0,
+  e:'(x+y)(x−y) = x²−y²，减去 x² 再加 y² 得 0，恒为 0。若不恒为 0，DLSZ：≤ d/|S| = 2/100。',hint:'先展开 (x+y)(x−y)。DLSZ 上界是 d/|S|。'},
+ {q:'为什么顶点数为奇数的图，Tutte 矩阵 M 的行列式一定恒为 0？',
+  o:['因为 M 对称','因为 M 反对称：det M = det(Mᵀ) = det(−M) = (−1)ⁿ det M，n 奇 ⇒ det M = 0','因为对角线是 0','因为变量太多'],a:1,
+  e:'det(−M) = (−1)ⁿ det M（每行乘 −1 共 n 次），n 奇时 det M = −det M ⇒ 0。这与"奇数点无完美匹配"一致。',hint:'用到 Mᵀ = −M 和 det(Mᵀ) = det(M)。'}
+]);
+</script>
+</body>
+</html>

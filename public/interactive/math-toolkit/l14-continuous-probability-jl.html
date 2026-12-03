@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L14 连续概率空间、高斯分布与 JL 引理</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf7;color:#222;font:16.5px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:28px;margin:10px 0 6px;color:#2f6fed}
+h2{font-size:22px;margin:40px 0 10px;padding-bottom:6px;border-bottom:2px solid #2f6fed;color:#1c3d8f}
+h3{font-size:18px;margin:18px 0 6px}
+.hero{background:#fff;border:1px solid #dde3f3;border-radius:12px;padding:14px 18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card{background:#fff;border:1px solid #e3e3dc;border-radius:12px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card.i{border-left:6px solid #e8590c}
+.card.p{border-left:6px solid #2f6fed}
+.card.f{border-left:6px solid #2b8a3e}
+.card .tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.b{background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:7px 14px;margin:3px 4px 3px 0;font-size:15px;cursor:pointer}
+.b.ghost{background:#e9ecef;color:#333}
+.b:hover{opacity:.88}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:6px 0}
+.row label{font-size:15px;white-space:nowrap}
+input[type=range]{vertical-align:middle;width:150px}
+.val{display:inline-block;min-width:36px;font-weight:700;color:#e8590c}
+.out{background:#f6f8ff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.ok{color:#2b8a3e;font-weight:700}.bad{color:#c92a2a;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid #d9d9d2;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fd}
+.step{background:#fff;border:1px solid #e3e3dc;border-left:5px solid #2f6fed;border-radius:8px;padding:8px 12px;margin:8px 0}
+.step .n{display:inline-block;background:#2f6fed;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:14px;margin-right:6px}
+.q{margin:14px 0;padding:10px 14px;background:#fff;border:1px solid #e3e3dc;border-radius:10px}
+.opt{display:block;width:100%;text-align:left;background:#f1f3f5;border:1px solid #d0d4d9;border-radius:8px;padding:7px 10px;margin:5px 0;font-size:15.5px;cursor:pointer}
+.opt:hover{background:#e3ebff}
+.opt.right{background:#d3f9d8;border-color:#2b8a3e}.opt.wrong{background:#ffe3e3;border-color:#c92a2a}
+.fb{margin-top:6px;font-size:15px}
+.chip{display:inline-block;border:2px solid #adb5bd;border-radius:18px;padding:3px 12px;margin:3px;cursor:pointer;background:#fff;font-size:15px;user-select:none}
+.chip.on{background:#d0e0ff;border-color:#2f6fed;font-weight:700}
+.nav{display:flex;justify-content:space-between;margin-top:36px}
+.nav a{color:#2f6fed;text-decoration:none;font-weight:700}
+svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div style="font-size:14px;color:#666">TTIC 31150 Mathematical Toolkit · Lecture 14</div>
+<h1>L14 · 连续概率空间、高斯分布与 JL 引理</h1>
+
+<div class="hero">
+<b>这一课一句话：</b>前面的概率都是"给每个结果分一块蛋糕"。但如果结果是"0 到 1 之间的任意一个实数"，有无穷多个点，蛋糕就分不动了——所以要换一套说法（σ-代数、密度）。有了它，我们认识最重要的连续分布：<b>高斯钟形曲线</b>；再用它做一件很神奇的事：<b>把一万维的数据随机压成几百维，点与点之间的距离几乎不变</b>（Johnson–Lindenstrauss 引理）。
+<div class="out" style="margin-top:10px">
+路线图：§1 不可数空间与 σ-代数 → §2 随机变量、CDF、密度 → §3 高斯分布 → §4 向量/范数/内积小课堂 → §5 JL 引理 → 例题 → 自测<br>
+上节课回顾：Chernoff–Hoeffding 界；用它做的低拥塞随机路由；RP、BPP 与 P/poly。本课的 JL 证明用的正是"Chernoff 式尾界 + 并集界"这套老办法。
+</div></div>
+
+<!-- ============ §1 ============ -->
+<h2>§1 为什么不能给每个点分概率？σ-代数是什么？</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+在 [0,1] 上"随便选一个数"（均匀分布）。选中恰好 0.5 的概率是多少？你会觉得是 0——否则 0.3、0.7、0.123… 每个点都有正概率，加起来早就超过 1 了。<br>
+更严格地说：如果每个点 x 的概率 ν(x) &gt; 0，那么 ν(x) ≥ 1/n 的点<b>至多 n 个</b>（否则总和超过 1）；而任何 ν(x)&gt;0 的点必然对某个 n 满足 ν(x) ≥ 1/n，所以<b>概率为正的点至多"可数"多个</b>。但 [0,1] 里的点是不可数的——所以"给每个点分概率"这条路走不通。<br>
+解决办法：不谈"每个点"，只谈"某一些允许的事件（比如区间）"的概率。允许的事件组成的集合叫 σ-代数。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩①：在 [0,1] 上随机撒点，区间的概率 = 长度</div>
+拖动区间 [a,b]，撒点，看落在区间里的频率是否逼近长度 b−a。把 a、b 拖成同一个数，看看单个点的概率是多少。
+<div class="row">
+<label>a = <span class="val" id="u1_a_v">0.20</span><input type="range" id="u1_a" min="0" max="1" step="0.01" value="0.2"></label>
+<label>b = <span class="val" id="u1_b_v">0.60</span><input type="range" id="u1_b" min="0" max="1" step="0.01" value="0.6"></label>
+</div>
+<button class="b" onclick="throwU(10)">撒 10 个</button><button class="b" onclick="throwU(1000)">撒 1000 个</button><button class="b" onclick="throwU(100000)">撒 100000 个</button><button class="b ghost" onclick="resetU()">清零</button>
+<div id="u1_fig"></div><div class="out" id="u1_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩②："概率 ≥ 1/n 的点至多 n 个"</div>
+把总共 1 的蛋糕切给一些点，每个点至少 1/n。拖动 n，看最多能分给几个点。
+<div class="row"><label>n = <span class="val" id="u2_n_v">5</span><input type="range" id="u2_n" min="1" max="20" step="1" value="5"></label></div>
+<div id="u2_fig"></div><div class="out" id="u2_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>σ-代数（σ-algebra / σ-field）F：</b>Ω 的一些子集（"允许有概率的事件"）组成的集合，要满足三条：
+<table>
+<tr><th>条件</th><th>人话</th></tr>
+<tr><td>1. ∅ ∈ F</td><td>"什么都不发生"是个事件</td></tr>
+<tr><td>2. A ∈ F ⇒ Aᶜ ∈ F</td><td>事件"A 发生"能问，则"A 不发生"也能问</td></tr>
+<tr><td>3. A₁, A₂, … ∈ F（可数个）⇒ ∪Aᵢ ∈ F</td><td>可数个事件"至少一个发生"也是事件（<b>不</b>要求不可数个的并）</td></tr>
+</table>
+由德摩根律，F 对"可数个交集"也封闭。<br>
+<b>概率测度（probability measure）ν：F → [0,1]</b>：① ν(∅)=0；② ν(Eᶜ)=1−ν(E)；③ 可数个<b>互不相交</b>的事件，ν(∪Eᵢ) = Σν(Eᵢ)（可数可加性）。<br>
+<b>Borel σ-代数：</b>ℝ 上包含所有区间的最小 σ-代数。<b>勒贝格测度（Lebesgue measure）</b>：Borel 集上满足 ν([a,b]) = b−a（以及平移不变）的测度，它的存在是一个不平凡的定理；它就是"均匀分布"。<br>
+你在"动手玩①"里看到的：区间的概率 = 长度；单点 [a,a] 的长度 = 0。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩③：自己搭一个 σ-代数（Ω = {1,2,3}）</div>
+点击下面的子集，把它们放进候选族 F，系统检查三条规则哪里不满足。（因为 Ω 只有 3 个元素，"可数个并"等价于"有限个并"。）
+<div id="sf_chips"></div>
+<button class="b ghost" onclick="presetSF([0,7])">只有 ∅ 和 Ω</button><button class="b ghost" onclick="presetSF([0,1,6,7])">∅,{1},{2,3},Ω</button><button class="b ghost" onclick="presetSF([0,1,2,3,4,5,6,7])">全部子集</button><button class="b ghost" onclick="presetSF([1,2])">只选 {1},{2}</button><button class="b" onclick="closeSF()">自动补全成 σ-代数</button>
+<div class="out" id="sf_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩④：讲义例 1.3——全部集中在 4 个点上的测度</div>
+Ω=[0,1]，F=所有子集，T = {0, 1/3, 2/3, 1}，ν(S) = |S∩T| / 4（S 里含有几个 T 的点，每个占 1/4）。拖区间 [a,b]，看 ν 和"均匀分布"的差别。
+<div class="row">
+<label>a = <span class="val" id="t_a_v">0.10</span><input type="range" id="t_a" min="0" max="1" step="0.01" value="0.1"></label>
+<label>b = <span class="val" id="t_b_v">0.70</span><input type="range" id="t_b" min="0" max="1" step="0.01" value="0.7"></label>
+</div>
+<div id="t_fig"></div><div class="out" id="t_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+例 1.3 是个合法的测度，但它"只在有限个点上有概率"，太受限，不是我们想要的均匀分布。<br>
+能不能让<b>所有</b>子集都有"均匀"的概率（平移 E+x 之后概率不变）？<b>不能</b>：下面"例题 E"证明不存在这样的测度。所以 F 必须比"所有子集"小——Borel σ-代数包含所有区间，但不包含所有子集。
+<div class="key">✨ 记住这一句：连续空间里，"概率"是给<b>事件（如区间）</b>的，不是给<b>点</b>的；允许哪些事件由 σ-代数决定。</div>
+</div>
+
+<!-- ============ §2 ============ -->
+<h2>§2 随机变量、CDF 与密度</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+离散时：随机变量 X 是 Ω → ℝ 的函数，期望是"概率加权平均"。连续时同一个想法，只是"加权求和"变成"加权积分"（积分就是"连续地求和"，面积）。<br>
+我们经常不关心背后的 Ω，只关心 X 的取值怎么分布。描述分布最方便的是<b>累积分布函数 CDF</b>：F(z) = P[X ≤ z]，也就是"X 不超过 z 的概率"。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑤：拖动 z，看密度的面积 = CDF 的高度</div>
+选一个分布，拖动 z。左图是密度 f（阴影 = X ≤ z 的面积），右图是 CDF F(z)，两者始终相等。
+<div class="row">
+<label>分布：<select id="d_type"><option value="uni">均匀 [0,1]</option><option value="tri">三角形（密度 2x）</option><option value="gau">标准高斯 N(0,1)</option><option value="exp">指数分布 e^(−x)</option></select></label>
+<label>z = <span class="val" id="d_z_v">0.50</span><input type="range" id="d_z" min="-4" max="5" step="0.05" value="0.5"></label>
+</div>
+<div id="d_fig"></div><div class="out" id="d_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<ul>
+<li><b>随机变量（连续情形）</b>：X 是"可测函数"——对任意 Borel 集 B，{ω : X(ω) ∈ B} 是 F 里的事件。等价说法：对任意 c，{ω : X(ω) ≤ c} 是事件（所以才有概率）。</li>
+<li><b>CDF</b>：F_X(z) = P[X ≤ z]。它<b>不会下降</b>（z 越大，包含的结果越多）。</li>
+<li><b>密度（density）f</b>：若 F(x) = ∫_{−∞}^{x} f(z) dz（F 可导时 f = F′），称 X 为连续随机变量。密度的值不是概率，<b>面积</b>才是概率。</li>
+<li><b>期望</b>：E[X] = ∫_Ω X(ω) dν = ∫_{−∞}^{∞} x f(x) dx。对比离散：E[X] = Σ_a a·P[X=a]——把"求和"换成"积分"，"概率"换成"f(x)dx"。</li>
+</ul>
+例：均匀 [0,1]，f=1，F(z)=z，E[X]=∫₀¹ x dx = 1/2。你在"动手玩⑤"里可以对照输出的数值。
+</div>
+
+<!-- ============ §3 ============ -->
+<h2>§3 高斯随机变量（正态分布）</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+钟形曲线：身高、测量误差……大多数值挤在中间，两端迅速变少。均值 µ 决定钟的位置，方差 σ² 决定钟的胖瘦（σ 叫标准差）。<br>
+它的特殊之处：<b>两个独立高斯加起来还是高斯</b>；而且多维的高斯是"球对称"的（朝哪个方向看都一样），这是 JL 引理能成立的魔法来源。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑥：改 µ 和 σ，数面积，抽样</div>
+拖 µ、σ 看钟形怎么变；拖 a、b 看区间面积（= 概率）；点"抽样"用随机数检验样本直方图是否贴着曲线。
+<div class="row">
+<label>µ = <span class="val" id="g_m_v">0</span><input type="range" id="g_m" min="-3" max="3" step="0.1" value="0"></label>
+<label>σ = <span class="val" id="g_s_v">1</span><input type="range" id="g_s" min="0.3" max="3" step="0.1" value="1"></label>
+</div>
+<div class="row">
+<label>a = <span class="val" id="g_a_v">-1</span><input type="range" id="g_a" min="-8" max="8" step="0.1" value="-1"></label>
+<label>b = <span class="val" id="g_b_v">1</span><input type="range" id="g_b" min="-8" max="8" step="0.1" value="1"></label>
+</div>
+<button class="b" onclick="sampG(100)">抽 100 个</button><button class="b" onclick="sampG(10000)">抽 10000 个</button><button class="b ghost" onclick="sampReset()">清空样本</button>
+<div id="g_fig"></div><div class="out" id="g_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>密度：</b>f(x) = 1/√(2πσ²) · e^(−(x−µ)²/(2σ²))，记作 X ~ N(µ, σ²)。
+<ul>
+<li>µ：钟的中心，也是均值；σ²：方差，σ 越大越扁。（你拖的滑块。）</li>
+<li>e^(−(x−µ)²/(2σ²))：离中心越远，指数里负得越多，数值掉得越快。</li>
+<li>前面的 1/√(2πσ²) 是"归一化常数"，保证总面积 = 1。</li>
+</ul>
+把 a=µ−σ，b=µ+σ，面积约 0.683；µ±2σ 约 0.954；µ±3σ 约 0.997（你可以验证）。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑦：面积真的是 √(2π) 吗？（归一化常数）</div>
+曲线 e^(−x²/2) 在 [−L, L] 下的面积，随 L 增大会趋向多少？
+<div class="row"><label>L = <span class="val" id="n_L_v">1</span><input type="range" id="n_L" min="0.5" max="6" step="0.1" value="1"></label></div>
+<div id="n_fig"></div><div class="out" id="n_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑧：E[e^(λX²)] = 1/√(1−2λ)</div>
+X ~ N(0,1)，抽样算平均，看是否等于公式（λ 必须小于 1/2，越接近 1/2 值爆炸得越快，样本平均也越不稳）。
+<div class="row"><label>λ = <span class="val" id="l_l_v">0.20</span><input type="range" id="l_l" min="0.02" max="0.45" step="0.01" value="0.2"></label></div>
+<button class="b" onclick="runL()">抽 50000 个样本</button>
+<div class="out" id="l_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑨：两个高斯的组合 Z = c₁X₁ + c₂X₂</div>
+X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁,X₂)，红箭头是向量 c=(c₁,c₂)。右图是 Z 的直方图，曲线是 N(0, c₁²+c₂²)。试试 c=(3,4)：方差是 9+16=25，标准差 5=‖c‖。
+<div class="row">
+<label>c₁ = <span class="val" id="z_a_v">3</span><input type="range" id="z_a" min="-4" max="4" step="0.5" value="3"></label>
+<label>c₂ = <span class="val" id="z_b_v">4</span><input type="range" id="z_b" min="-4" max="4" step="0.5" value="4"></label>
+</div>
+<button class="b" onclick="zResample()">重新抽样</button>
+<div id="z_fig"></div><div class="out" id="z_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>三个事实：</b>
+<table>
+<tr><th>事实</th><th>人话</th></tr>
+<tr><td>∫ (1/√2π) e^(−x²/2) dx = 1</td><td>标准高斯密度总面积 = 1，所以它是合法的概率分布（玩⑦）</td></tr>
+<tr><td>X~N(0,1)，λ∈(0,1/2) ⇒ E[e^(λX²)] = 1/√(1−2λ)</td><td>"X² 的指数矩"，后面证 JL 的尾界要用（玩⑧）</td></tr>
+<tr><td>Z=c₁X₁+c₂X₂（X₁,X₂ 独立 N(0,1)）⇒ Z ~ N(0, c₁²+c₂²)</td><td>方差相加；"标准差 = 向量 c 的长度 ‖c‖"（玩⑨）</td></tr>
+</table>
+第三条的几何解释：把 (c₁,c₂) 和 (X₁,X₂) 做内积 = 把随机点向"c 的方向"投影再拉长 ‖c‖ 倍。二维高斯点云是圆形的（球对称），换一套正交坐标轴看，它还是一样的圆；所以让第一根轴指向 c/‖c‖，其余轴垂直于它（可以忽略），就只剩一个标准高斯被拉伸了 ‖c‖ 倍。
+<div class="key">✨ 记住这一句：高斯向量与任意固定向量 c 的内积，是一个均值 0、标准差 = ‖c‖ 的高斯。</div>
+</div>
+
+<!-- ============ §4 ============ -->
+<h2>§4 向量、范数、内积、投影：最简单的版本</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+向量就是"一排数"，比如平面上的点 w=(3,4)：从原点走到那个点的箭头。<br>
+<b>范数（norm）‖w‖</b> = 箭头的长度 = √(3²+4²) = 5（勾股定理）。<br>
+<b>内积（inner product）w·u</b> = 对应位置相乘再加：(3,4)·(1,2) = 3×1+4×2 = 11。如果 u 是长度 1 的单位向量，w·u 就是"w 在 u 方向上的投影长度"（影子的长度）。内积为 0 表示两个箭头垂直。<br>
+<b>两点的距离</b>就是它们之差的范数：‖v_i − v_j‖。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑩：拖动向量，观察长度、内积、投影</div>
+<div class="row">
+<label>w = (<span class="val" id="v_wx_v">3</span>,<span class="val" id="v_wy_v">4</span>)　x<input type="range" id="v_wx" min="-4" max="4" step="0.5" value="3"> y<input type="range" id="v_wy" min="-4" max="4" step="0.5" value="4"></label>
+</div>
+<div class="row">
+<label>u = (<span class="val" id="v_ux_v">1</span>,<span class="val" id="v_uy_v">2</span>)　x<input type="range" id="v_ux" min="-4" max="4" step="0.5" value="1"> y<input type="range" id="v_uy" min="-4" max="4" step="0.5" value="2"></label>
+</div>
+<div id="v_fig"></div><div class="out" id="v_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<table>
+<tr><th>符号</th><th>它在算什么</th></tr>
+<tr><td>‖w‖ = √(w₁²+…+w_d²)</td><td>长度（d 维也一样：各分量平方和开根号）</td></tr>
+<tr><td>⟨a,b⟩ = a₁b₁+…+a_d b_d</td><td>内积；⟨w,u/‖u‖⟩ = 投影长度</td></tr>
+<tr><td>矩阵 G（k×d）乘向量 v：Gv</td><td>G 的每一行 G_i 都是一个 d 维向量；Gv 就是 k 个内积 (⟨G₁,v⟩, …, ⟨G_k,v⟩)——把 v 投影 k 次，得到 k 个数</td></tr>
+<tr><td>φ 线性：φ(a)−φ(b) = φ(a−b)</td><td>先作差再投影 = 先投影再作差，所以只需研究一个向量 w = vᵢ−vⱼ</td></tr>
+</table>
+</div>
+
+<!-- ============ §5 ============ -->
+<h2>§5 Johnson–Lindenstrauss 引理：随机降维</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+你有 n 个数据点，每个点有 d 维（d 可能是一百万：比如一张图片的像素数）。很多算法随维数增长变得很慢。<br>
+想法：<b>随机</b>抛 k 个方向，把每个点向这 k 个方向各投影一次，得到只有 k 个数的新点。神奇的是，只要 k ≈ log n / ε²（跟 d 没关系！），<b>所有点对之间的距离都几乎不变</b>（误差在 1±ε 之内）。<br>
+所以：如果你只关心距离和角度（所有三角形近似保持），可以放心假设数据维数不高。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑪：随机投影前后，点对距离对比</div>
+随机生成 n 个 d 维的点（分成几簇），用 k 个高斯随机方向投影并除以 √k。散点图：横轴 = 原距离，纵轴 = 投影后距离。点落在两条橙线（√(1±ε) 倍）之间 = 距离保持得好。拖 k 看从糟糕到良好的过程。
+<div class="row">
+<label>n = <span class="val" id="j_n_v">25</span><input type="range" id="j_n" min="5" max="40" step="1" value="25"></label>
+<label>d = <span class="val" id="j_d_v">100</span><input type="range" id="j_d" min="10" max="200" step="10" value="100"></label>
+<label>k = <span class="val" id="j_k_v">20</span><input type="range" id="j_k" min="1" max="200" step="1" value="20"></label>
+<label>ε = <span class="val" id="j_e_v">0.3</span><input type="range" id="j_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+</div>
+<button class="b" onclick="jBuild(true)">换一个随机矩阵 G</button>
+<div id="j_fig"></div><div class="out" id="j_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑫：单个向量的"平方长度"有多稳？（Z = ΣXᵢ²）</div>
+取一个向量 w，Gw/‖w‖ 的 k 个分量都是独立标准高斯 Xᵢ，Z = ΣXᵢ² 是新长度² 乘 k / ‖w‖²，平均 = k。看 Z/k 的分布是否紧贴 1，落在 1±ε 之外的频率有多大。
+<div class="row">
+<label>k = <span class="val" id="q_k_v">50</span><input type="range" id="q_k" min="1" max="400" step="1" value="50"></label>
+<label>ε = <span class="val" id="q_e_v">0.3</span><input type="range" id="q_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+</div>
+<button class="b" onclick="runQ()">抽 4000 个 Z</button>
+<div id="q_fig"></div><div class="out" id="q_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑬：到底需要多少维？k = 8 ln n / (ε²/2 − ε³/2)</div>
+<div class="row">
+<label>log₁₀ n = <span class="val" id="c_n_v">3</span><input type="range" id="c_n" min="1" max="9" step="0.5" value="3"></label>
+<label>ε = <span class="val" id="c_e_v">0.3</span><input type="range" id="c_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+<label>原维数 log₁₀ d = <span class="val" id="c_d_v">6</span><input type="range" id="c_d" min="2" max="9" step="0.5" value="6"></label>
+</div>
+<div class="out" id="c_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>JL 引理：</b>给 ℝ^d 里 n 个点 v₁…v_n，0&lt;ε&lt;1。取矩阵 G ∈ ℝ^{k×d}，每个元素 G_ij 独立 ~ N(0,1)，k = 8 ln n / (ε²/2 − ε³/2)，定义 φ(v) = Gv/√k。则以概率 ≥ 1−1/n，对所有点对：
+<div class="out" style="text-align:center">(1−ε)‖vᵢ−vⱼ‖² ≤ ‖φ(vᵢ)−φ(vⱼ)‖² ≤ (1+ε)‖vᵢ−vⱼ‖²</div>
+对应你玩的：n、ε、k 都是滑块；"两条橙线之间" 就是这个不等式。<br>
+<b>三个要点：</b>
+<ul>
+<li><b>oblivious（健忘）</b>：G 的选取完全不看数据，所以不依赖点集 P；<b>线性</b>：φ(a)−φ(b)=φ(a−b)。</li>
+<li>k 只依赖 n、ε，<b>跟原维度 d 完全无关</b>（玩⑬）。</li>
+<li>讲义的结论说"存在映射 φ"：因为成功概率 &gt; 0，所以好的 G 一定存在（概率方法）。</li>
+</ul>
+<b>证明路线（详细见例题 C、D）：</b>① 固定一个向量 w=vᵢ−vⱼ；② (Gw)ᵢ/‖w‖ 是标准高斯，Z=ΣXᵢ² 平均 k；③ 对 Z 用类 Chernoff（Markov + 指数矩）证明 P[|Z−k| ≥ εk] ≤ 2/n³；④ 对所有 C(n,2) &lt; n² 对点用并集界，失败概率 ≤ 1/n。<br>
+<b>用途：</b>近似最近邻、流式算法、机器学习里的降维……
+<div class="key">✨ 记住这一句：只关心距离/角度的话，数据可以假设只有 O(log n / ε²) 维——因为随机高斯投影会以高概率让所有点对距离同时只变 1±ε。</div>
+</div>
+
+<!-- ============ 例题 ============ -->
+<h2>课上例题 / 证明（一步一步点开）</h2>
+<div class="card"><h3>例题 A：为什么高斯密度的面积是 1？（I² = 2π）</h3><div id="exA"></div></div>
+<div class="card"><h3>例题 B：E[e^(λX²)] = 1/√(1−2λ)</h3><div id="exB"></div></div>
+<div class="card"><h3>例题 C：JL 的核心——单个向量的尾界（Claim 3.3）</h3><div id="exC"></div></div>
+<div class="card"><h3>例题 D：并集界与 JL 引理的收尾</h3><div id="exD"></div></div>
+<div class="card"><h3>例题 E：为什么不能让所有子集都有"均匀"概率？（讲义命题 1.4，思路版）</h3><div id="exE"></div></div>
+<div class="card"><h3>例题 F：JL 的数字例子</h3><div id="exF"></div></div>
+
+<h2>自测</h2>
+<div id="quiz"></div>
+
+<h2>本课小结：一句话速查卡</h2>
+<table>
+<tr><th>概念</th><th>一句话</th></tr>
+<tr><td>σ-代数 F</td><td>允许有概率的事件集：含 ∅、对补集封闭、对可数并封闭</td></tr>
+<tr><td>概率测度 ν</td><td>ν(∅)=0，ν(Eᶜ)=1−ν(E)，不相交可数个事件的概率可相加</td></tr>
+<tr><td>Borel σ-代数 / Lebesgue</td><td>含所有区间的最小 σ-代数；ν([a,b])=b−a；不能扩到所有子集</td></tr>
+<tr><td>CDF / 密度</td><td>F(z)=P[X≤z]，不降；F(x)=∫f，E[X]=∫x f(x)dx</td></tr>
+<tr><td>高斯 N(µ,σ²)</td><td>f(x)=1/√(2πσ²)·e^(−(x−µ)²/(2σ²))；∫f=1（I²=2π）</td></tr>
+<tr><td>E[e^(λX²)]</td><td>= 1/√(1−2λ)，λ∈(0,1/2)</td></tr>
+<tr><td>高斯的线性组合</td><td>c₁X₁+c₂X₂ ~ N(0,c₁²+c₂²)：球对称，只看 ‖c‖</td></tr>
+<tr><td>JL 引理</td><td>k=8ln n/(ε²/2−ε³/2)，φ(v)=Gv/√k，概率 ≥1−1/n 保持所有距离² 1±ε</td></tr>
+<tr><td>证明套路</td><td>单向量：高斯 + 类 Chernoff（≤2/n³）；所有点对：并集界</td></tr>
+</table>
+
+<div class="nav"><a href="l13-randomized-routing.html">← 上一课：L13 随机化路由与复杂度类</a><a href="l15-random-walks-1.html">下一课：L15 随机游走 1 →</a></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function randn(){let u=0;while(!u)u=Math.random();const v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function fmt(x,d){d=d===undefined?4:d;if(x===0)return "0";if(Math.abs(x)<1e-4||Math.abs(x)>=1e7)return x.toExponential(2);return (+x.toFixed(d)).toString();}
+function val(id){return +$(id).value;}
+function bindSliders(ids,fn){ids.forEach(id=>{const e=$(id);e.addEventListener('input',()=>{$(id+'_v').textContent=e.value;fn();});});}
+function stepper(id,steps){const el=$(id);let k=0;el.innerHTML='<div></div><button class="b">下一步 ▶</button><button class="b ghost">重置</button>';const box=el.children[0],nb=el.children[1],rb=el.children[2];
+ function render(){box.innerHTML=steps.slice(0,k+1).map((s,i)=>(i==steps.length-1&&steps.length>1?'<div class="key">✨ 要记住的是：'+s+'</div>':'<div class="step"><span class="n">'+(i+1)+'</span>'+s+'</div>')).join('');nb.style.display=k>=steps.length-1?'none':'';}
+ nb.onclick=()=>{if(k<steps.length-1)k++;render();};rb.onclick=()=>{k=0;render();};render();}
+function quiz(id,qs){const el=$(id);el.innerHTML=qs.map((q,i)=>'<div class="q"><b>'+(i+1)+'. </b>'+q.q+q.o.map((t,j)=>'<button class="opt" data-i="'+i+'" data-j="'+j+'">'+t+'</button>').join('')+'<div class="fb"></div></div>').join('');
+ el.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j,q=qs[i],box=b.parentNode;[...box.querySelectorAll('.opt')].forEach((x,jj)=>{x.classList.remove('right','wrong');if(jj==q.a)x.classList.add('right');else if(jj==j)x.classList.add('wrong');});box.querySelector('.fb').innerHTML=(j==q.a?'<span class="ok">✔ 对！</span> ':'<span class="bad">✘ 不对。</span> ')+q.e;});}
+function integ(f,a,b,N){N=N||2000;const h=(b-a)/N;let s=f(a)+f(b);for(let i=1;i<N;i++)s+=f(a+i*h)*(i%2?4:2);return s*h/3;}
+const gpdf=(x,m,s)=>Math.exp(-(x-m)*(x-m)/(2*s*s))/Math.sqrt(2*Math.PI*s*s);
+/* generic plot */
+function plot(o){const w=o.w||640,h=o.h||230,l=40,r=10,t=10,b=26;const X=x=>l+(x-o.x0)/(o.x1-o.x0)*(w-l-r),Y=y=>h-b-(y-o.y0)/(o.y1-o.y0)*(h-b-t);
+ let s='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto"><line x1="'+l+'" y1="'+Y(Math.max(o.y0,Math.min(0,o.y1)))+'" x2="'+(w-r)+'" y2="'+Y(Math.max(o.y0,Math.min(0,o.y1)))+'" stroke="#888"/>';
+ if(o.x0<0&&o.x1>0)s+='<line x1="'+X(0)+'" y1="'+t+'" x2="'+X(0)+'" y2="'+(h-b)+'" stroke="#ccc"/>';
+ const nt=o.nt||8;for(let i=0;i<=nt;i++){const x=o.x0+(o.x1-o.x0)*i/nt;s+='<text x="'+X(x)+'" y="'+(h-b+15)+'" font-size="11" text-anchor="middle" fill="#555">'+(+x.toFixed(2))+'</text>';}
+ s+='<text x="'+(l-4)+'" y="'+(t+8)+'" font-size="11" text-anchor="end" fill="#555">'+(+o.y1.toFixed(2))+'</text>';
+ if(o.hist){const H=o.hist;const bw=(o.x1-o.x0)/H.length;H.forEach((v,i)=>{const hh=Math.min(v,o.y1);s+='<rect x="'+X(o.x0+i*bw)+'" y="'+Y(hh)+'" width="'+Math.max(1,X(o.x0+bw)-X(o.x0)-0.6)+'" height="'+(Y(0)-Y(hh))+'" fill="#a5c1f8"/>';});}
+ (o.shades||[]).forEach(sh=>{let p='M'+X(sh.a)+','+Y(0);const N=120;for(let i=0;i<=N;i++){const x=sh.a+(sh.b-sh.a)*i/N;p+='L'+X(x)+','+Y(Math.min(sh.f(x),o.y1));}p+='L'+X(sh.b)+','+Y(0)+'Z';s+='<path d="'+p+'" fill="'+(sh.c||'#ffa94d')+'" fill-opacity=".55"/>';});
+ (o.curves||[]).forEach(cv=>{let p='';const N=240;for(let i=0;i<=N;i++){const x=o.x0+(o.x1-o.x0)*i/N;const y=Math.max(o.y0,Math.min(o.y1,cv.f(x)));p+=(i?'L':'M')+X(x)+','+Y(y);}s+='<path d="'+p+'" fill="none" stroke="'+(cv.c||'#1c3d8f')+'" stroke-width="'+(cv.w||2.2)+'"'+(cv.dash?' stroke-dasharray="6 4"':'')+'/>';});
+ (o.vlines||[]).forEach(v=>{s+='<line x1="'+X(v.x)+'" y1="'+t+'" x2="'+X(v.x)+'" y2="'+(h-b)+'" stroke="'+v.c+'" stroke-width="2"'+(v.dash?' stroke-dasharray="5 4"':'')+'/>'+(v.t?'<text x="'+X(v.x)+'" y="'+(t+10)+'" dx="4" font-size="12" fill="'+v.c+'">'+v.t+'</text>':'');});
+ (o.pts||[]).forEach(p=>{s+='<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="'+(p.r||3)+'" fill="'+(p.c||'#2f6fed')+'" fill-opacity="'+(p.o||.8)+'"/>';});
+ (o.lines||[]).forEach(p=>{s+='<line x1="'+X(p.x1)+'" y1="'+Y(p.y1)+'" x2="'+X(p.x2)+'" y2="'+Y(p.y2)+'" stroke="'+p.c+'" stroke-width="'+(p.w||2)+'"'+(p.dash?' stroke-dasharray="5 4"':'')+(p.arrow?' marker-end="url(#arr'+p.c.replace('#','')+')"':'')+'/>';});
+ (o.texts||[]).forEach(p=>{s+='<text x="'+X(p.x)+'" y="'+Y(p.y)+'" font-size="13" fill="'+p.c+'">'+p.t+'</text>';});
+ return s+'</svg>';}
+function histo(arr,lo,hi,nb){const H=new Array(nb).fill(0);const bw=(hi-lo)/nb;arr.forEach(v=>{const i=Math.floor((v-lo)/bw);if(i>=0&&i<nb)H[i]++;});return H.map(c=>c/arr.length/bw);}
+
+/* ---- §1 uniform throw ---- */
+let U={n:0,hit:0,pts:[]};
+function drawU(){let a=val('u1_a'),b=val('u1_b');if(a>b){const t=a;a=b;b=t;}
+ U.hit=0;U.pts.forEach(x=>{if(x>=a&&x<=b)U.hit++;});
+ const show=U.pts.slice(-400).map(x=>({x:x,y:0.3+0.6*((x*9301+49297)%233/233),c:(x>=a&&x<=b)?"#e8590c":"#2f6fed",r:2.3,o:.7}));
+ $('u1_fig').innerHTML=plot({x0:0,x1:1,y0:0,y1:1,h:150,pts:show,shades:[{a:a,b:b,f:()=>1,c:"#ffd8a8"}],nt:10});
+ const n=U.n;$('u1_out').innerHTML='区间 [a,b] 的长度 b−a = <b>'+fmt(b-a,3)+'</b>；已撒 '+n+' 个点，落入区间的频率 = <b>'+(n?fmt(U.hit/n,4):'—')+'</b>'+(b-a==0?'<br>a=b 时区间退化成一个点，长度=0，所以单个点的概率就是 <b>0</b>（但点并不是"不可能"）。':'');}
+function throwU(N){for(let i=0;i<N;i++){U.pts.push(Math.random());}U.n+=N;if(U.pts.length>200000)U.pts=U.pts.slice(-50000);drawU();}
+function resetU(){U={n:0,hit:0,pts:[]};drawU();}
+bindSliders(['u1_a','u1_b'],drawU);drawU();
+function drawU2(){const n=val('u2_n');let s='<svg viewBox="0 0 640 70" style="width:100%;height:auto"><rect x="20" y="20" width="600" height="34" fill="#f1f3f5" stroke="#888"/>';
+ for(let i=0;i<n;i++){s+='<rect x="'+(20+600*i/n)+'" y="20" width="'+(600/n-2)+'" height="34" fill="#74a0f5" stroke="#fff"/><text x="'+(20+600*(i+.5)/n)+'" y="42" font-size="'+(n>12?9:13)+'" text-anchor="middle" fill="#fff">1/'+n+'</text>';}
+ $('u2_fig').innerHTML=s+'<text x="20" y="14" font-size="12" fill="#555">总量 1 的蛋糕（长条）</text></svg>';
+ $('u2_out').innerHTML='每块 1/'+n+'，一共刚好用掉 n 块 = 总量 1；再分第 n+1 块就超过 1 了。所以概率 ≥ 1/'+n+' 的点<b>至多 '+n+' 个</b>。对 n=1,2,3,… 取并集，概率 &gt; 0 的点总共只能是<b>可数</b>多个。';}
+bindSliders(['u2_n'],drawU2);drawU2();
+
+/* ---- sigma field ---- */
+let SF=new Set([0,7]);
+const lab=m=>{if(m==0)return '∅';const a=[];for(let i=0;i<3;i++)if(m>>i&1)a.push(i+1);return '{'+a.join(',')+'}';};
+function drawSF(){let h='';for(let m=0;m<8;m++)h+='<span class="chip'+(SF.has(m)?' on':'')+'" onclick="toggleSF('+m+')">'+lab(m)+(m==7?' (=Ω)':'')+'</span>';$('sf_chips').innerHTML=h;
+ const pr=[];if(!SF.has(0))pr.push('缺少 ∅（规则 1）');
+ SF.forEach(m=>{const c=7^m;if(!SF.has(c))pr.push('规则 2：'+lab(m)+' 的补集 '+lab(c)+' 不在族里');});
+ const arr=[...SF];for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){const u=arr[i]|arr[j];if(!SF.has(u))pr.push('规则 3：'+lab(arr[i])+' ∪ '+lab(arr[j])+' = '+lab(u)+' 不在族里');}
+ $('sf_out').innerHTML=pr.length?('<span class="bad">还不是 σ-代数。</span>问题：<br>'+pr.slice(0,6).join('<br>')+(pr.length>6?'<br>…共 '+pr.length+' 处':'')):'<span class="ok">✔ 这是一个 σ-代数！</span>（含 ∅，对补集封闭，对并集封闭。注意 Ω 自动属于它：∅ 的补集。）<br>每个 σ-代数 ↔ 把 Ω 分成若干"原子块"，事件是这些块的任意并。';}
+function toggleSF(m){if(SF.has(m))SF.delete(m);else SF.add(m);drawSF();}
+function presetSF(a){SF=new Set(a);drawSF();}
+function closeSF(){SF.add(0);let ch=true;while(ch){ch=false;[...SF].forEach(m=>{if(!SF.has(7^m)){SF.add(7^m);ch=true;}});const arr=[...SF];for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){const u=arr[i]|arr[j];if(!SF.has(u)){SF.add(u);ch=true;}}}drawSF();}
+drawSF();
+
+/* ---- example 1.3 ---- */
+function drawT(){let a=val('t_a'),b=val('t_b');if(a>b){const t=a;a=b;b=t;}const T=[0,1/3,2/3,1];let c=0;T.forEach(x=>{if(x>=a-1e-9&&x<=b+1e-9)c++;});
+ const pts=T.map(x=>({x:x,y:0.5,r:7,c:(x>=a-1e-9&&x<=b+1e-9)?"#c92a2a":"#868e96",o:1}));
+ $('t_fig').innerHTML=plot({x0:0,x1:1,y0:0,y1:1,h:120,pts:pts,shades:[{a:a,b:b,f:()=>0.5,c:"#ffd8a8"}],texts:[{x:0.0,y:0.85,t:"T = {0, 1/3, 2/3, 1}（圆点）",c:"#555"}],nt:6});
+ $('t_out').innerHTML='区间 [a,b] 里含有 T 的 <b>'+c+'</b> 个点 ⇒ ν = '+c+'/4 = <b>'+fmt(c/4,3)+'</b>；均匀分布给的值是 b−a = '+fmt(b-a,3)+'。<br>两者不同：这个 ν 只在 4 个点上有质量，不是均匀分布。';}
+bindSliders(['t_a','t_b'],drawT);drawT();
+
+/* ---- CDF ---- */
+const DIST={uni:{f:x=>(x>=0&&x<=1)?1:0,lo:-0.5,hi:1.5,ym:1.3,name:'均匀[0,1]'},tri:{f:x=>(x>=0&&x<=1)?2*x:0,lo:-0.5,hi:1.5,ym:2.2,name:'三角形'},gau:{f:x=>gpdf(x,0,1),lo:-4,hi:4,ym:0.5,name:'N(0,1)'},exp:{f:x=>x>=0?Math.exp(-x):0,lo:-0.5,hi:5,ym:1.2,name:'指数'}};
+function drawD(){const D=DIST[$('d_type').value];let z=val('d_z');z=Math.max(D.lo,Math.min(D.hi,z));
+ const F=zz=>zz<=D.lo?0:integ(D.f,D.lo,zz,400);const Fz=F(z);const E=integ(x=>x*D.f(x),D.lo,D.hi,4000);
+ const left=plot({w:640,h:180,x0:D.lo,x1:D.hi,y0:0,y1:D.ym,curves:[{f:D.f}],shades:[{a:D.lo,b:z,f:D.f}],vlines:[{x:z,c:"#e8590c",t:"z"}]});
+ const right=plot({w:640,h:180,x0:D.lo,x1:D.hi,y0:0,y1:1.05,curves:[{f:F,c:"#2b8a3e"}],pts:[{x:z,y:Fz,r:6,c:"#e8590c",o:1}],vlines:[{x:z,c:"#e8590c",dash:1}]});
+ $('d_fig').innerHTML='<div style="font-size:14px;color:#555">上：密度 f（阴影面积 = P[X ≤ z]）</div>'+left+'<div style="font-size:14px;color:#555">下：CDF F(z)，只升不降，从 0 到 1</div>'+right;
+ $('d_out').innerHTML='z = '+fmt(z,2)+'：阴影面积 = F(z) = P[X ≤ z] = <b>'+fmt(Fz,4)+'</b>；数值积分得 E[X] = ∫x f(x)dx = <b>'+fmt(E,4)+'</b>（均匀 0.5；三角形 2/3；N(0,1) 为 0；指数为 1）。';}
+$('d_type').addEventListener('change',()=>{const D=DIST[$('d_type').value];$('d_z').min=D.lo;$('d_z').max=D.hi;$('d_z').value=Math.min(Math.max(+$('d_z').value,D.lo),D.hi);$('d_z_v').textContent=$('d_z').value;drawD();});
+bindSliders(['d_z'],drawD);drawD();
+
+/* ---- Gaussian explorer ---- */
+let GS=[];
+function drawG(){const m=val('g_m'),s=val('g_s');let a=val('g_a'),b=val('g_b');if(a>b){const t=a;a=b;b=t;}
+ const f=x=>gpdf(x,m,s);const area=integ(f,a,b,1000);
+ const H=GS.length?histo(GS,-8,8,64):null;
+ $('g_fig').innerHTML=plot({x0:-8,x1:8,y0:0,y1:1.4,h:230,curves:[{f:f}],shades:[{a:a,b:b,f:f}],hist:H,vlines:[{x:m,c:"#2b8a3e",dash:1}]});
+ let t='N('+m+', '+fmt(s*s,2)+')，区间 ['+a+', '+b+'] 的面积 = P[a ≤ X ≤ b] = <b>'+fmt(area,4)+'</b>。';
+ t+=' µ±σ：'+fmt(integ(f,m-s,m+s,1000),3)+'；µ±2σ：'+fmt(integ(f,m-2*s,m+2*s,1000),3)+'；µ±3σ：'+fmt(integ(f,m-3*s,m+3*s,1000),3)+'。';
+ if(GS.length){const mu=GS.reduce((p,q)=>p+q,0)/GS.length;const v=GS.reduce((p,q)=>p+(q-mu)*(q-mu),0)/GS.length;t+='<br>样本数 '+GS.length+'，样本均值 '+fmt(mu,3)+'，样本方差 '+fmt(v,3)+'（理论：'+m+'，'+fmt(s*s,3)+'）；其中落在 [a,b] 的比例 = '+fmt(GS.filter(x=>x>=a&&x<=b).length/GS.length,4)+'。';}
+ $('g_out').innerHTML=t;}
+function sampG(N){const m=val('g_m'),s=val('g_s');for(let i=0;i<N;i++)GS.push(m+s*randn());drawG();}
+function sampReset(){GS=[];drawG();}
+bindSliders(['g_m','g_s'],()=>{GS=[];drawG();});bindSliders(['g_a','g_b'],drawG);drawG();
+
+/* ---- normalization ---- */
+function drawN(){const L=val('n_L');const f=x=>Math.exp(-x*x/2);const I=integ(f,-L,L,2000);
+ $('n_fig').innerHTML=plot({x0:-6,x1:6,y0:0,y1:1.1,h:170,curves:[{f:f}],shades:[{a:-L,b:L,f:f}]});
+ $('n_out').innerHTML='∫_{−L}^{L} e^(−x²/2) dx = <b>'+fmt(I,5)+'</b>；目标 √(2π) = '+fmt(Math.sqrt(2*Math.PI),5)+'；除以 √(2π) 就得到概率 <b>'+fmt(I/Math.sqrt(2*Math.PI),5)+'</b>。L=6 时几乎已经是 1。';}
+bindSliders(['n_L'],drawN);drawN();
+
+/* ---- lambda ---- */
+function runL(){const l=val('l_l');let s=0,N=50000;for(let i=0;i<N;i++){const x=randn();s+=Math.exp(l*x*x);}
+ $('l_out').innerHTML='λ='+l+'：样本平均 E[e^(λX²)] ≈ <b>'+fmt(s/N,4)+'</b>；公式 1/√(1−2λ) = <b>'+fmt(1/Math.sqrt(1-2*l),4)+'</b>。（λ→1/2 时右边→∞，这是 λ&lt;1/2 的原因。）';}
+bindSliders(['l_l'],runL);runL();
+
+/* ---- sum of Gaussians ---- */
+let ZS=[];function zResample(){ZS=[];for(let i=0;i<4000;i++)ZS.push([randn(),randn()]);drawZ();}
+function drawZ(){const a=val('z_a'),b=val('z_b');const nrm=Math.hypot(a,b);const Zs=ZS.map(p=>a*p[0]+b*p[1]);
+ const sc=plot({w:640,h:300,x0:-5,x1:5,y0:-5,y1:5,nt:10,pts:ZS.slice(0,500).map(p=>({x:p[0],y:p[1],r:2,o:.55})),
+  lines:[{x1:0,y1:0,x2:a,y2:b,c:"#c92a2a",w:3.5},{x1:-5*a/(nrm||1),y1:-5*b/(nrm||1),x2:5*a/(nrm||1),y2:5*b/(nrm||1),c:"#c92a2a",w:1,dash:1}],texts:[{x:a,y:b,t:"c=("+a+","+b+")",c:"#c92a2a"}]});
+ const sd=nrm||0.0001;const hi=Math.max(6,3.5*sd);
+ const hg=plot({w:640,h:200,x0:-hi,x1:hi,y0:0,y1:Math.max(0.5,1.1*gpdf(0,0,sd)),hist:histo(Zs,-hi,hi,60),curves:[{f:x=>gpdf(x,0,sd),c:"#c92a2a"}]});
+ const mu=Zs.reduce((p,q)=>p+q,0)/Zs.length;const v=Zs.reduce((p,q)=>p+(q-mu)*(q-mu),0)/Zs.length;
+ $('z_fig').innerHTML='<div style="font-size:14px;color:#555">左图：(X₁,X₂) 的点云是圆形的；红线是 c 的方向，Z 就是各点在这个方向上的投影再乘 ‖c‖</div>'+sc+'<div style="font-size:14px;color:#555">右图：Z 的直方图 vs N(0, c₁²+c₂²) 曲线</div>'+hg;
+ $('z_out').innerHTML='理论：Z ~ N(0, c₁²+c₂²) = N(0, '+fmt(a*a+b*b,2)+')，标准差 ‖c‖ = '+fmt(nrm,3)+'。样本（4000 个）：均值 '+fmt(mu,3)+'，方差 <b>'+fmt(v,3)+'</b>。';}
+bindSliders(['z_a','z_b'],drawZ);zResample();
+
+/* ---- vectors ---- */
+function drawV(){const wx=val('v_wx'),wy=val('v_wy'),ux=val('v_ux'),uy=val('v_uy');const nw=Math.hypot(wx,wy),nu=Math.hypot(ux,uy);const dot=wx*ux+wy*uy;
+ let L=[{x1:0,y1:0,x2:wx,y2:wy,c:"#2f6fed",w:3.5},{x1:0,y1:0,x2:ux,y2:uy,c:"#e8590c",w:3.5}];let pr='';
+ if(nu>0){const t=dot/(nu*nu);const px=t*ux,py=t*uy;L.push({x1:wx,y1:wy,x2:px,y2:py,c:"#868e96",dash:1,w:1.5});L.push({x1:0,y1:0,x2:px,y2:py,c:"#2b8a3e",w:6});pr='w 在 u 方向上的投影长度 = w·u/‖u‖ = '+fmt(dot/nu,3)+'（绿色粗线，影子）';}
+ L.push({x1:-5,y1:0,x2:5,y2:0,c:"#bbb",w:1});L.push({x1:0,y1:-5,x2:0,y2:5,c:"#bbb",w:1});
+ $('v_fig').innerHTML=plot({w:420,h:330,x0:-5,x1:5,y0:-5,y1:5,nt:10,lines:L,texts:[{x:wx,y:wy,t:"w",c:"#2f6fed"},{x:ux,y:uy,t:"u",c:"#e8590c"}]});
+ $('v_out').innerHTML='‖w‖ = √('+wx+'²+'+wy+'²) = <b>'+fmt(nw,3)+'</b>；‖u‖ = <b>'+fmt(nu,3)+'</b><br>w·u = '+wx+'×'+ux+' + '+wy+'×'+uy+' = <b>'+fmt(dot,3)+'</b>'+(dot==0?'　<span class="ok">= 0，两个箭头垂直</span>':'')+'<br>'+pr+'<br>距离 ‖w−u‖ = '+fmt(Math.hypot(wx-ux,wy-uy),3)+'。';}
+bindSliders(['v_wx','v_wy','v_ux','v_uy'],drawV);drawV();
+
+/* ---- JL projection ---- */
+let J={pts:null,G:null,key:''};
+function jBuild(force){const n=val('j_n'),d=val('j_d'),k=val('j_k');const key=n+'_'+d;
+ if(force||J.key!=key||!J.pts){J.pts=[];const C=[];for(let c=0;c<4;c++){const v=[];for(let i=0;i<d;i++)v.push(4*randn());C.push(v);}
+  for(let p=0;p<n;p++){const c=C[p%4],v=[];for(let i=0;i<d;i++)v.push(c[i]+randn());J.pts.push(v);}J.key=key;}
+ J.G=[];for(let i=0;i<k;i++){const g=[];for(let j=0;j<d;j++)g.push(randn());J.G.push(g);}
+ J.proj=J.pts.map(v=>J.G.map(g=>{let s=0;for(let j=0;j<d;j++)s+=g[j]*v[j];return s/Math.sqrt(k);}));jDraw();}
+function jDraw(){const eps=val('j_e'),n=J.pts.length;const P=[];let mx=0,inside=0,tot=0,worst=0;
+ for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){let d0=0,d1=0;for(let j=0;j<J.pts[a].length;j++){const t=J.pts[a][j]-J.pts[b][j];d0+=t*t;}for(let j=0;j<J.proj[a].length;j++){const t=J.proj[a][j]-J.proj[b][j];d1+=t*t;}
+  const x=Math.sqrt(d0),y=Math.sqrt(d1);const ratio=d1/d0;const ok=ratio>=1-eps&&ratio<=1+eps;tot++;if(ok)inside++;worst=Math.max(worst,Math.abs(ratio-1));P.push({x:x,y:y,c:ok?"#2f6fed":"#c92a2a",r:3,o:.7});mx=Math.max(mx,x,y);}
+ mx*=1.08;const lo=0;
+ $('j_fig').innerHTML=plot({w:560,h:360,x0:lo,x1:mx,y0:lo,y1:mx,nt:6,pts:P,lines:[{x1:0,y1:0,x2:mx,y2:mx,c:"#2b8a3e",w:1.5},{x1:0,y1:0,x2:mx,y2:mx*Math.sqrt(1+eps),c:"#e8590c",w:1.5,dash:1},{x1:0,y1:0,x2:mx,y2:mx*Math.sqrt(1-eps),c:"#e8590c",w:1.5,dash:1}],texts:[{x:mx*0.02,y:mx*0.97,t:"横轴：原距离 ‖vᵢ−vⱼ‖；纵轴：投影后距离 ‖φ(vᵢ)−φ(vⱼ)‖",c:"#555"}]});
+ const kk=Math.ceil(8*Math.log(n)/(eps*eps/2-eps*eps*eps/2));
+ $('j_out').innerHTML='共 '+tot+' 个点对，距离² 比值落在 [1−ε, 1+ε] 的有 <b>'+inside+'</b> 个（'+fmt(100*inside/tot,1)+'%），最差偏离 = <b>'+fmt(worst,3)+'</b>（红点 = 超出）。<br>当前 k='+J.G.length+'。按讲义公式，保证 1−1/n 成功率所需的 k = 8ln n/(ε²/2−ε³/2) = <b>'+kk+'</b>（这是保证值，实际常常更小；也可能比 d 还大，此时降维没意义）。';}
+bindSliders(['j_n','j_d','j_k'],()=>jBuild(false));bindSliders(['j_e'],()=>jDraw());jBuild(true);
+
+/* ---- Z concentration ---- */
+function runQ(){const k=val('q_k'),eps=val('q_e'),N=4000;const S=[];let out=0;for(let t=0;t<N;t++){let z=0;for(let i=0;i<k;i++){const x=randn();z+=x*x;}S.push(z/k);if(Math.abs(z/k-1)>=eps)out++;}
+ const mean=S.reduce((p,q)=>p+q,0)/N;
+ $('q_fig').innerHTML=plot({w:640,h:220,x0:0,x1:3,y0:0,y1:Math.max(3,Math.min(60,1.1*histo(S,0,3,60).reduce((p,q)=>Math.max(p,q),0))),hist:histo(S,0,3,60),vlines:[{x:1-eps,c:"#e8590c",t:"1−ε"},{x:1+eps,c:"#e8590c",t:"1+ε"},{x:1,c:"#2b8a3e",dash:1}],nt:6});
+ const lb=2*Math.exp(-(eps*eps/2-eps*eps*eps/2)*k/2);
+ $('q_out').innerHTML='Z/k 的样本均值 = '+fmt(mean,3)+'（理论 1）。落在 (1−ε,1+ε) 之外的频率 = <b>'+fmt(out/N,4)+'</b>；讲义的上界 2·exp(−(ε²/2−ε³/2)·k/2) = <b>'+fmt(Math.min(lb,1),4)+'</b> '+(out/N<=lb+0.01?'<span class="ok">频率 ≤ 界 ✔</span>':'')+'<br>k 越大，直方图越尖、越贴近 1。';}
+bindSliders(['q_k','q_e'],()=>{$('q_out').innerHTML='参数已改，请点上方按钮重新抽样。';});
+
+/* ---- k calculator ---- */
+function drawC(){const n=Math.pow(10,val('c_n')),e=val('c_e'),d=Math.pow(10,val('c_d'));const den=e*e/2-e*e*e/2;const k8=Math.ceil(8*Math.log(n)/den),k6=Math.ceil(6*Math.log(n)/den);
+ $('c_out').innerHTML='n = '+n.toExponential(1)+'，ε = '+e+'，ε²/2 − ε³/2 = '+fmt(den,4)+'<br>讲义引理的 k = 8 ln n / (ε²/2−ε³/2) = <b>'+k8+'</b>；证明里实际只需要 6 ln n / (…) = '+k6+'（8 ≥ 6，所以更保险）。<br>原维数 d = '+d.toExponential(1)+'：'+(k8<d?'压缩比 d/k ≈ <span class="ok">'+fmt(d/k8,1)+' 倍</span>，距离误差 ≤ ε。':'<span class="bad">k ≥ d，这时降维没有帮助。</span>')+'<br>注意：k 只依赖 n、ε，把 d 改大并不会让 k 增加；而 ε 减半，k 要变成约 4 倍（1/ε²）。';}
+bindSliders(['c_n','c_e','c_d'],drawC);drawC();
+
+/* ---- 例题 ---- */
+stepper('exA',[
+ '<b>问题：</b>设 I = ∫_{−∞}^{∞} e^(−x²/2) dx。要证明 I = √(2π)，这样 1/√(2π)·e^(−x²/2) 的总面积才是 1。',
+ '先说明 I 是个有限的数：e^(−x²/2) 是偶函数，I = 2∫₀^∞…；在 [0,2] 上被 1 压住，在 x ≥ 2 时 e^(−x²/2) ≤ e^(−x)。所以 I ≤ 2·2 + 2∫₂^∞ e^(−x)dx = 4 + 2e^(−2)，有限。',
+ '妙招：算 I² 而不是 I。I² = ∫e^(−x²/2)dx · ∫e^(−y²/2)dy = ∬ e^(−(x²+y²)/2) dx dy（对整个平面）。',
+ '换成极坐标：x=r cosθ，y=r sinθ，x²+y²=r²，面积元 dxdy = r dr dθ。于是 I² = ∫₀^∞∫₀^{2π} e^(−r²/2) r dθ dr。',
+ 'θ 的积分直接得 2π：I² = 2π∫₀^∞ e^(−r²/2) r dr。令 s=r²/2，则 ds = r dr，得 2π∫₀^∞ e^(−s) ds = 2π×1 = 2π。',
+ '所以 I = √(2π)，即 ∫(1/√2π)e^(−x²/2)dx = 1（µ、σ 一般时，平移并缩放变量即可化为这个情形）。（可回去玩⑦验证数值。）',
+ '<b>不能直接积 e^(−x²/2)，但它的平方（二维）在极坐标下一下子就能积出来。</b>'
+]);
+stepper('exB',[
+ '<b>问题：</b>X~N(0,1)，0&lt;λ&lt;1/2，求 E[e^(λX²)]。',
+ '按定义：E = ∫ e^(λx²)·(1/√2π)·e^(−x²/2) dx，把两个指数合并：= ∫(1/√2π) e^(−(1−2λ)x²/2) dx。',
+ '令 y = √(1−2λ)·x，则 dx = dy/√(1−2λ)，指数变成 −y²/2：E = (1/√(1−2λ)) ∫(1/√2π)e^(−y²/2)dy。',
+ '后面的积分正是标准高斯的总面积 = 1。所以 E[e^(λX²)] = 1/√(1−2λ)。（必须 1−2λ&gt;0，否则积分发散。）',
+ '<b>把 e^(λX²) 的指数合并后，变量代换就能把它还原成标准高斯的面积 1——这个结果是证明 JL 尾界的关键零件。</b>'
+]);
+stepper('exC',[
+ '<b>问题：</b>固定两点 u,v，令 w=u−v。证明以概率 &gt; 1−1/n³：(1−ε)‖w‖² ≤ ‖φ(w)‖² ≤ (1+ε)‖w‖²，其中 φ(w)=Gw/√k。',
+ '看 Gw 的第 i 个分量：(Gw)ᵢ = Σⱼ G_ij wⱼ，是独立高斯的线性组合，所以是高斯，方差 Σⱼwⱼ² = ‖w‖²。除以 ‖w‖ 后 Xᵢ=(Gw)ᵢ/‖w‖ ~ N(0,1)，且 k 个 Xᵢ 相互独立（G 的各行独立）。<br>例：w=(3,4)：(Gw)ᵢ = 3G_i1+4G_i2 ~ N(0,25)，标准差 5=‖w‖。',
+ '于是 Z := k‖φ(w)‖²/‖w‖² = Σᵢ Xᵢ²，E[Z] = k。要证的就是 (1−ε)k ≤ Z ≤ (1+ε)k。',
+ '上尾：P[Z ≥ (1+ε)k] = P[e^(λZ) ≥ e^(λ(1+ε)k)] ≤ E[e^(λZ)] / e^(λ(1+ε)k)（Markov 不等式）。',
+ '独立性：E[e^(λZ)] = ∏E[e^(λXᵢ²)] = (1−2λ)^(−k/2)（用例题 B）。所以上界 = ( e^(−2(1+ε)λ)/(1−2λ) )^(k/2)。',
+ '选 λ = ε/(2(1+ε))（&lt;1/2）。代入得 ( e^(−ε)(1+ε) )^(k/2)。',
+ '用 e^(−ε) ≤ 1−ε+ε²/2（泰勒展开）：(1−ε+ε²/2)(1+ε) = 1 − ε²/2 + ε³/2。再用 1+x ≤ eˣ：≤ exp(−(ε²/2−ε³/2)) 。所以 P[Z ≥ (1+ε)k] ≤ exp(−(ε²/2−ε³/2)·k/2)。',
+ '另一侧 P[Z ≤ (1−ε)k] 同理（把 λ 换成 −λ）。合起来：P[|Z−k| ≥ εk] ≤ 2·exp(−(ε²/2−ε³/2)·k/2)。',
+ '取 k ≥ 6 ln n/(ε²/2−ε³/2)，指数 ≤ −3 ln n，得 P ≤ 2/n³。（讲义引理写 8，≥ 6，更强，所以也成立；动手玩⑫可以验证频率 ≤ 界。）',
+ '<b>投影后 ‖Gw‖²/‖w‖² 是 k 个独立标准高斯的平方和，Chernoff 式的指数矩技巧给出指数级小的偏差概率——这个概率对任何 w（任何维度 d）都一样，所以 k 与 d 无关。</b>'
+]);
+stepper('exD',[
+ '<b>问题：</b>从"单个向量以 ≥ 1−2/n³ 成功"推出"所有点对同时成功的概率 ≥ 1−1/n"。',
+ 'φ 是线性的，φ(vᵢ)−φ(vⱼ) = φ(vᵢ−vⱼ)，所以每个点对的成败只取决于 w=vᵢ−vⱼ，例题 C 适用：该点对失败的概率 ≤ 2/n³。',
+ '点对的总数是 C(n,2) = n(n−1)/2 &lt; n²/2。',
+ '并集界：P[存在失败的点对] ≤ C(n,2)·2/n³ = n(n−1)/n³ ≤ 1/n。',
+ '所以以概率 ≥ 1−1/n，所有点对距离²同时保持在 1±ε 内。成功概率 &gt; 0，因此这样的映射 φ 确实存在。',
+ '<b>和 L13 的路由一模一样：单件坏事用 Chernoff 压到极小（≤2/n³），再用并集界乘上坏事的个数（&lt;n²）。</b>'
+]);
+stepper('exE',[
+ '<b>问题：</b>能不能让 [0,1] 的<b>所有</b>子集都有概率，并且平移（循环移位）不改变概率？（要求 ν(E)=ν(E+x)）。',
+ '用反证法：假设可以。令 B 是 [0,1) 中二进制展开有限的数（可数个）。定义 x∼y：x = y⊕b（某个 b∈B），即"只改动有限多个二进制位就能互相得到"。这把 [0,1] 分成互不相交的等价类，每类是可数的，共有不可数个类。',
+ '用选择公理，从每个等价类里恰好挑一个代表，组成集合 V（"很稀"的集合）。',
+ '把 V 平移 b∈B：集合 V⊕b 彼此互不相交，并且它们的并集正好覆盖整个 [0,1]（每个点都落在某个类里，由代表平移 b 得到）。',
+ '问 ν(V) 是多少？由平移不变，所有 V⊕b 概率都是 ν(V)。若 ν(V)&gt;0，则 ν([0,1]) = Σ_b ν(V) = ∞；若 ν(V)=0，则 ν([0,1]) = 0。都与 ν([0,1])=1 矛盾。',
+ '出路：不是否认 V 存在，而是<b>拒绝给它定义概率</b>——只在 σ-代数（如 Borel）里的集合上定义测度。这样做还有额外好处，比如能推广出"条件概率"。',
+ '<b>所以 σ-代数必须比"所有子集"小；Borel σ-代数包含所有区间，却不包含像 V 这样用选择公理构造的怪集合。</b>'
+]);
+stepper('exF',[
+ '<b>问题：</b>n=1000 个点，每个点是 d=1,000,000 维。取 ε=0.1，需要多少维才能保证所有点对距离²误差在 10% 内？',
+ 'ln 1000 ≈ 6.908；ε²/2−ε³/2 = 0.005−0.0005 = 0.0045。',
+ 'k = 8×6.908/0.0045 ≈ 12281（上取整）。',
+ '压缩比 = 1,000,000/12281 ≈ 81 倍。把 ε 放宽到 0.5：分母 0.125−0.0625=0.0625，k ≈ 884，压缩 ≈ 1100 倍。',
+ '<b>k 只和 n（取对数）、1/ε² 有关，和原来的维数 d 无关；常数虽然大，但对 d 极大的数据非常划算。</b>（玩⑬可以自己改参数。）'
+]);
+
+quiz('quiz',[
+ {q:'为什么在 Ω=[0,1] 上不能给每个点 x 分配一个正概率 ν(x)&gt;0？',o:['因为 [0,1] 太小','因为概率为 ≥1/n 的点至多 n 个，所以概率 &gt;0 的点至多可数个，而 [0,1] 不可数','因为概率不能是小数','因为 σ-代数不含点'],a:1,e:'S_n={x: ν(x) ≥ 1/n} 至多 n 个点；ν(x)&gt;0 的点都在某个 S_n 里，可数个 S_n 的并仍是可数集。'},
+ {q:'X~N(0,1)，Y=3X₁+4X₂，其中 X₁,X₂ 独立标准高斯。Y 的标准差是多少？',o:['7','5','25','√7'],a:1,e:'Y~N(0,3²+4²)=N(0,25)，标准差 √25=5=‖(3,4)‖。方差相加，所以是 5 而不是 7。'},
+ {q:'JL 引理里 k=8 ln n/(ε²/2−ε³/2)，关于 k 与原维度 d 的关系，正确的是？',o:['d 越大 k 越大','k 与 d 无关，只依赖 n 和 ε','k 与 n 无关','k 与 ε 无关'],a:1,e:'单向量的尾界对任何维度的 w 都一样（(Gw)ᵢ/‖w‖ 总是标准高斯），所以 k 与 d 无关；只依赖点数 n（取对数）和精度 ε（1/ε²）。'},
+ {q:'证明 JL 时，"所有点对同时成立"这一步用到的是？',o:['Markov 不等式','并集界：C(n,2)·2/n³ ≤ 1/n','中心极限定理','选择公理'],a:1,e:'每个点对失败概率 ≤ 2/n³，点对个数 &lt; n²，并集界得总失败概率 ≤ 1/n。（Markov 用于单个向量的尾界那一步。）'}
+]);
+</script>
+</body>
+</html>

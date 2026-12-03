@@ -1,0 +1,484 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L12 尾部不等式（二）：Chernoff–Hoeffding 与并集界</title>
+<style>
+:root{--blue:#2f6fed;--orange:#e8590c;--green:#2b8a3e;--red:#c92a2a;--bg:#fafaf7;--line:#e3e1d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#222;font:17px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:28px;margin:10px 0 6px}
+h2{font-size:23px;margin:38px 0 10px;padding-top:6px;border-top:2px solid var(--line)}
+.hero{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;box-shadow:0 2px 6px rgba(0,0,0,.05);margin:10px 0}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.box>.tag{font-weight:700;margin-bottom:4px}
+.intuition>.tag{color:#7048e8}.play>.tag{color:var(--blue)}.formula>.tag{color:var(--green)}
+.play{border-left:5px solid var(--blue)}
+.key{background:#fff3bf;border:1px solid #f1d96a;border-radius:10px;padding:10px 14px;margin:12px 0}
+.key b.k{color:var(--orange)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0}
+.row label{font-size:15px}
+input[type=range]{width:200px;vertical-align:middle}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:15px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button:disabled{opacity:.4;cursor:default}
+svg{width:100%;height:auto;display:block}
+.num{background:#f1f3f5;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.num b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f3f5}
+.sym li{margin:3px 0}
+.ex{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:14px 0}
+.ex .q{font-weight:700}
+.stepbar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.steptext{min-height:3.4em;background:#f8f9fa;border-radius:8px;padding:8px 12px}
+.q-item{margin:14px 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.q-item .opt{display:block;width:100%;text-align:left;margin:5px 0;background:#f8f9fa;color:#222;border:1px solid var(--line)}
+.q-item .opt.right{background:#d3f9d8;border-color:var(--green)}
+.q-item .opt.wrong{background:#ffe3e3;border-color:var(--red)}
+.fb{margin-top:6px;font-size:15.5px}
+.nav{display:flex;justify-content:space-between;margin-top:30px}
+.nav a{color:var(--blue);text-decoration:none;font-weight:700}
+.small{font-size:14px;color:#555}
+@media(max-width:600px){body{font-size:16px}input[type=range]{width:140px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>L12　尾部不等式（二）</h1>
+<div class="small">Chernoff–Hoeffding · 并集界 · 近正交向量 · 球入箱</div>
+
+<div class="hero">
+<b>这一课一句话：</b>上一课的 Chebyshev 说"抛 1000 次硬币，偏离很远的概率不超过 1/n 量级"。可实际上它小得<b>离谱</b>——是指数级的小。这一课就是要证明：只要各次抛硬币<b>相互独立</b>（不只是两两独立），"偏离期望很远"的概率就像 e^(−cn) 一样迅速消失。因为这么小，我们就敢对成千上万个事件一起说"它们都不会出错"（并集界），于是得到很多神奇结论：高维空间里能塞下远多于 n 个"几乎垂直"的向量；n 个球扔进 n 个箱子，最满的箱子也只有 3·ln n/ln ln n 个。
+</div>
+<div class="box"><div class="tag">路线图</div>
+<div class="small">Markov/Chebyshev 回顾 → 乘法随机游走的直觉 → Chernoff 推导（e^(λX)、1+x≤e^x、选 λ） → 与 Chebyshev 对比 → 并集界 → 近正交向量 → 球入箱 → 什么时候用哪个</div></div>
+
+<!-- ============ 1 直觉 ============ -->
+<h2>1　直觉：乘法随机游走——把"加"变成"乘"，让 Markov 变得很强</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+想证明"正面数 H 很难比一半多太多"。技巧：造一个<b>乘法</b>随机游走——从 1 出发，每抛一次，正面就乘 (1+ε)，反面就乘 (1−ε)。最终位置 Y = Y₁·Y₂·…·Yₙ。因为各次独立，E[Y] = ΠE[Yᵢ] = Π1 = 1，永远是 1！由 Markov，P[Y ≥ 1000000] ≤ 10⁻⁶。但是 Y 是<b>连乘</b>的，只要正面比反面多一点，Y 就会指数式地变大（而 H 越大，Y 越大）。所以"Y 很大"几乎等价于"H 很大"，而 Y 很大的概率被 Markov 压得很小。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+上方是 8 条随机游走路径（拖滑块后点"重新走"）。下方图：横轴是正面比例 f，三条线 = 真实 P[H ≥ fn]、"对 Y 用 Markov"得到的界 1/Y(fn)。
+<div class="row">
+<label>n = <b id="w_nv"></b> <input type="range" id="w_n" min="10" max="300" value="100"></label>
+<label>ε = <b id="w_ev"></b> <input type="range" id="w_e" min="0.02" max="0.4" step="0.01" value="0.1"></label>
+<button id="w_go">重新走（8 条路径 + 2000 次统计）</button>
+</div>
+<svg id="w_svg1" viewBox="0 0 640 230"></svg>
+<div class="num" id="w_out"></div>
+<svg id="w_svg2" viewBox="0 0 640 300"></svg>
+<div class="num" id="w_out2"></div>
+<div class="small">发现：2000 条路径的 Y 的平均数接近 1（E[Y]=1），但个别路径冲得很高、多数路径往下掉。再看下图：用 Markov 得到的界（红）紧贴真实值（橙）下降，而且是指数速度——远比上一课强。试着调 ε：不同 ε 对不同的 f 更紧。</div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li>Yᵢ：第 i 步的倍数，1+ε（概率 ½）或 1−ε（概率 ½）。E[Yᵢ]=½(1+ε)+½(1−ε)=1。</li>
+<li>Y=ΠYᵢ，独立 ⇒ E[Y]=ΠE[Yᵢ]=1（<b>独立的乘积规则 E[XY]=E[X]E[Y]</b>，这里需要<b>相互独立</b>，因为一次乘 n 个。）</li>
+<li>若 H 次正面，Y(H) = (1+ε)^H (1−ε)^(n−H)，H 越大 Y 越大（单调）。所以 P[H ≥ h] = P[Y ≥ Y(h)] ≤ E[Y]/Y(h) = 1/Y(h)（Markov）。</li>
+<li>一个小提醒：(1+ε)(1−ε) = 1−ε² &lt; 1，所以"一正一反"会让 Y 稍微缩一点，这是 Y 在 H=n/2 时小于 1 的原因。</li>
+<li>数字例：n=100，ε=0.1，h=75：Y(75)=1.1⁷⁵·0.9²⁵≈91，所以 P[H≥75] ≤ 1/91≈0.011。对比：Chebyshev 给 ≤ 0.04，Markov 直接给 ≤ 0.67。</li>
+</ul>
+<div class="key">✨ <b class="k">记住这一句：</b>把"和"的问题变成"积"的问题（X 的加法 → e^(λX) 的乘法），在<b>相互独立</b>下期望可以拆成乘积，再用一次 Markov，就得到指数级的界。这就是 Chernoff 的全部灵魂。</div>
+</div>
+
+<!-- ============ 2 Chernoff 推导 ============ -->
+<h2>2　Chernoff–Hoeffding：认真做一遍</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+现在 X₁,…,Xₙ 是相互独立的 0/1 变量，P[Xᵢ=1]=pᵢ（概率可以不同），X=ΣXᵢ，μ=E[X]=Σpᵢ。取 Yᵢ=e^(λXᵢ)（λ>0 是一个我们自由选择的小旋钮）：Xᵢ=0 时 Yᵢ=1，Xᵢ=1 时 Yᵢ=e^λ。上一节的 (1+ε) 就相当于 e^λ。我们的旋钮要选得"刚好"，让界最小。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩：选 λ</div>
+目标：界 B(λ) = exp((e^λ−1)μ − λ(1+δ)μ)，让它尽可能小。拖 λ，看曲线最低点（绿线）正好在 λ = ln(1+δ)。
+<div class="row">
+<label>μ = <b id="k_mv"></b> <input type="range" id="k_m" min="1" max="100" value="50"></label>
+<label>δ = <b id="k_dv"></b> <input type="range" id="k_d" min="0.1" max="2" step="0.05" value="0.5"></label>
+<label>λ = <b id="k_lv"></b> <input type="range" id="k_l" min="0.01" max="2.5" step="0.01" value="0.2"></label>
+<button class="alt" id="k_opt">一键取最优 λ</button>
+</div>
+<svg id="k_svg" viewBox="0 0 640 260"></svg>
+<div class="num" id="k_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+推导的四步（每一步你都可以在上面的组件里找到对应）：
+<ol>
+<li><b>换成指数 + Markov：</b>e^x 是增函数，所以 P[X ≥ (1+δ)μ] = P[e^(λX) ≥ e^(λ(1+δ)μ)] ≤ E[e^(λX)] / e^(λ(1+δ)μ)。（e^(λX) ≥ 0，可用 Markov）</li>
+<li><b>独立 ⇒ 乘积：</b>E[e^(λX)] = E[Πe^(λXᵢ)] = ΠE[e^(λXᵢ)]，而 E[e^(λXᵢ)] = pᵢe^λ + (1−pᵢ) = 1 + pᵢ(e^λ−1)。</li>
+<li><b>用 1+x ≤ e^x：</b>1 + pᵢ(e^λ−1) ≤ exp(pᵢ(e^λ−1))，连乘得 E[e^(λX)] ≤ exp((e^λ−1)Σpᵢ) = exp((e^λ−1)μ)。（<b>1+x≤e^x</b>：曲线 e^x 在 x=0 处的切线就是 1+x，曲线永远在切线之上。下图画给你看。）</li>
+<li><b>选最好的 λ：</b>界 = exp((e^λ−1)μ − λ(1+δ)μ)，对指数求导令其为 0：e^λμ − (1+δ)μ = 0 ⇒ <b>λ = ln(1+δ)</b>（即你滑块的最低点）。代入：</li>
+</ol>
+<div class="key"><b>P[X ≥ (1+δ)μ] ≤ ( e^δ / (1+δ)^(1+δ) )^μ</b>　　　<b>P[X ≤ (1−δ)μ] ≤ ( e^(−δ) / (1−δ)^(1−δ) )^μ</b></div>
+下尾（习题 1.1）做法完全对称：P[X ≤ (1−δ)μ]=P[e^(−λX) ≥ e^(−λ(1−δ)μ)]，取 e^(−λ)=1−δ。<br>
+当 0&lt;δ&lt;1 时可用泰勒展开化简（e^δ/(1+δ)^(1+δ) ≤ e^(−δ²/3)）：
+<div class="key"><b>P[X ≥ (1+δ)μ] ≤ e^(−δ²μ/3)</b>　　　<b>P[X ≤ (1−δ)μ] ≤ e^(−δ²μ/2)</b>　（0&lt;δ&lt;1）</div>
+<ul class="sym">
+<li>δ：相对偏离（偏离了期望的 δ 倍）。μ：期望。指数里 δ²μ：偏离越大、期望越大，概率越小，而且是 e 的指数。</li>
+<li>注意 δ&gt;1 时不能用化简版，要用原版 (e^δ/(1+δ)^(1+δ))^μ（球入箱会用到）。</li>
+<li>每个 Xᵢ 概率可以不同（pᵢ），只要<b>相互独立、取值 0/1</b>。</li>
+</ul>
+<svg id="k_svg2" viewBox="0 0 640 200"></svg>
+<div class="small">上图：蓝 = e^x，橙 = 1+x。永远 e^x ≥ 1+x，在 x=0 相切。</div>
+</div>
+<div class="ex"><div class="q">课上例题 1：Chernoff 界的推导（逐步）</div>
+<div class="steptext" id="x1_t"></div>
+<svg id="x1_svg" viewBox="0 0 640 110"></svg>
+<div class="stepbar"><button class="alt" id="x1_p">◀ 上一步</button><button id="x1_n">下一步 ▶</button><span class="small" id="x1_c"></span></div>
+</div>
+
+<!-- ============ 3 对比 ============ -->
+<h2>3　和 Chebyshev 比一比：指数 vs 多项式</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+同一个问题：n 次公平硬币，正面数 X 的偏差。Chebyshev 利用了 Var，只知道"两两独立"；Chernoff 利用了"相互独立"这个更强的假设，所以界从 1/n 变成 e^(−cn)。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+拖 n，看四条线：Markov、Chebyshev、Chernoff（用化简公式 e^(−δ²μ/3)，δ=2c，μ=n/2）、真实值。n 越大，Chernoff 与 Chebyshev 的差距越夸张。
+<div class="row"><label>n = <b id="p_nv"></b> <input type="range" id="p_n" min="10" max="2000" step="10" value="400"></label>
+<label>c = <b id="p_cv"></b> <input type="range" id="p_c" min="0.02" max="0.45" step="0.01" value="0.15"></label></div>
+<svg id="p_svg" viewBox="0 0 640 320"></svg>
+<div class="num" id="p_out"></div>
+<div class="small"><b>偏离 k 个标准差</b>（σ=√n/2）时各界对比（用 δ=k/√n，两侧）：</div>
+<div id="p_tab"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li><b>Chebyshev：</b>P[|X−μ|≥δμ] ≤ Var/(δμ)² = (n/4)/(δn/2)² = 1/(δ²n)。n 的<b>倒数</b>。</li>
+<li><b>Chernoff–Hoeffding：</b>P[|X−μ|≥δμ] ≤ 2e^(−δ²n/6)。n 的<b>指数</b>（上尾 e^(−δ²n/6)，下尾 e^(−δ²n/4)，合并取 2e^(−δ²n/6)）。</li>
+<li>取 δ=k/√n，则偏离 δμ = kσ：Chebyshev 给 1/k²，Chernoff 给 2e^(−k²/6)，即 <b>e^(−O(k²))</b>。偏离 10 个标准差：Chebyshev 1%，Chernoff 约 10⁻⁷。</li>
+<li>（真实值更小，Chernoff 的常数 1/6 偏保守，但指数形式是对的。）</li>
+</ul>
+<div class="key">✨ <b class="k">记住这一句：</b>为什么在乎"指数小"？因为下面要对<b>很多</b>事件取并集界，1/n 级别的界乘以事件个数就爆了，而 e^(−cn) 乘多少个多项式量的事件仍然很小。</div>
+</div>
+
+<!-- ============ 4 并集界 ============ -->
+<h2>4　并集界：一次说清很多事件都不出错</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+你有 m 个"坏事"，每件发生概率都很小。"至少一件坏事发生"的概率不会超过各自概率之和。这叫并集界 Union bound：P[E₁∪…∪E_k] ≤ ΣP[Eᵢ]。不要求独立——最坏情况就是这些坏事互不重叠，加起来；有重叠只会更小。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ①：并集界 vs 真实</div>
+m 个事件各自概率 q。两种极端：完全独立（并集概率 1−(1−q)^m）；完全相同（并集概率 q）。并集界给 min(1, mq)。
+<div class="row"><label>m = <b id="u_mv"></b> <input type="range" id="u_m" min="1" max="200" value="20"></label>
+<label>q = <b id="u_qv"></b> <input type="range" id="u_q" min="0.001" max="0.1" step="0.001" value="0.01"></label></div>
+<div class="num" id="u_out"></div>
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ②：m 个随机子集同时都不偏离</div>
+n 枚公平硬币 X₁…Xₙ。随机选 m 个子集 S₁…S_m（每个元素以 ½ 的概率进入每个子集）。Z_Sᵢ = 子集里正面的个数。问：所有 |Z_Sᵢ − |Sᵢ|/2| 里最大的有多大？理论保证以概率 ≥ 1−2/m 都不超过 t* = √(3n·ln m)。
+<div class="row"><label>n = <b id="s_nv"></b> <input type="range" id="s_n" min="100" max="2000" step="100" value="500"></label>
+<label>m = <b id="s_mv"></b> <input type="range" id="s_m" min="2" max="1000" value="200"></label>
+<button id="s_go">再来一次</button></div>
+<svg id="s_svg" viewBox="0 0 640 230"></svg>
+<div class="num" id="s_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li><b>并集界：</b>P[E₁∪…∪E_k] ≤ Σᵢ P[Eᵢ]。（你拖的 m、q：界 = m·q。）</li>
+<li>每个子集：Z_S 是 |S| 个独立变量之和，由 Chernoff：令 δ=2t/|S|（使 δ|S|/2=t），P[|Z_S−|S|/2| ≥ t] ≤ 2exp(−2t²/(3|S|)) ≤ 2exp(−2t²/(3n))。</li>
+<li>并集界：P[存在某个 i 偏离 ≥ t] ≤ 2m·exp(−2t²/(3n))。取 t=√(3n ln m)：指数 = −2ln m，所以界 = 2m·m⁻² = <b>2/m</b>。</li>
+<li>Z_Sᵢ 之间<b>不独立</b>（共用同一批硬币），没关系，并集界不要求独立。</li>
+<li>如果只用 Chebyshev：每个事件的界是 (|S|/4)/t² ≈ 1/(24 ln m)（|S|≈n/2），乘以 m 个事件 = m/(24 ln m)，m 不太小时就 &gt; 1，完全没用！这就是"指数小"的威力。</li>
+</ul>
+<div class="key">✨ <b class="k">记住这一句：</b>Chernoff（单个事件指数小）+ 并集界（把 m 个事件加起来）= 对 m 个事件<b>同时</b>成立，代价只是 ln m。</div>
+</div>
+
+<!-- ============ 5 近正交 ============ -->
+<h2>5　近正交向量：n 维空间里塞很多"几乎垂直"的向量</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+在 n 维空间里最多有 n 个互相垂直（内积为 0）的向量，比如坐标轴。但如果只要求"几乎垂直"（内积相对于长度很小），能塞的向量多得多——比如 n 维里塞 e^(cn) 个。做法超级简单：<b>随便随机选</b>，因为随机的两个向量大概率几乎垂直。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+随机生成 m 个向量，每个坐标是独立的 +1 或 −1。看所有两两内积 ⟨vᵢ,vⱼ⟩ 的直方图。自己的长度 ⟨vᵢ,vᵢ⟩=n 固定。
+<div class="row"><label>n = <b id="r_nv"></b> <input type="range" id="r_n" min="20" max="1000" step="10" value="400"></label>
+<label>m = <b id="r_mv"></b> <input type="range" id="r_m" min="2" max="100" value="40"></label>
+<button id="r_go">重新随机</button></div>
+<svg id="r_svg" viewBox="0 0 640 240"></svg>
+<div class="num" id="r_out"></div>
+<div class="small">注意：m 可以比 n 大很多（试 n=100，m=100 之后再试 n=20、m=100）。当界 6√(n ln m) 超过 n 时，结论就空洞了——需要 n ≳ 36 ln m。</div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<b>Claim：以高概率，对所有 i≠j，|⟨vᵢ,vⱼ⟩| ≤ 6√(n ln m) = O(√(n log m))。</b>
+<ul class="sym">
+<li>内积 ⟨vᵢ,vⱼ⟩ = Σ_k vᵢ[k]vⱼ[k]：每个坐标乘积是 +1（两个符号相同）或 −1（不同）。</li>
+<li>X_k：第 k 个坐标"相同"的指示变量，相互独立，P=½。X=ΣX_k = "相同"的个数，E[X]=n/2。</li>
+<li>⟨vᵢ,vⱼ⟩ = X − (n−X) = 2X − n = 2(X − n/2)。所以内积大 ⇔ X 偏离 n/2。</li>
+<li>Chernoff：P[|X−n/2| ≥ δn/2] ≤ 2e^(−δ²n/6)。取 δ=6√(ln m / n)，则 δn/2 = 3√(n ln m)，对应 |内积| ≥ 6√(n ln m)，概率 ≤ 2e^(−6 ln m) = 2m⁻⁶。</li>
+<li>并集界：共 C(m,2) &lt; m²/2 对，总失败概率 ≤ m²/2 · 2m⁻⁶ ≤ <b>m⁻⁴</b>。</li>
+<li>意义：相对长度 n，相关性 √(n ln m)/n = √(ln m / n)，当 m 是 e^(n/100) 这么大时仍然很小。</li>
+</ul>
+</div>
+<div class="ex"><div class="q">课上例题 2：近正交向量（逐步）</div>
+<div class="steptext" id="x2_t"></div>
+<svg id="x2_svg" viewBox="0 0 640 110"></svg>
+<div class="stepbar"><button class="alt" id="x2_p">◀ 上一步</button><button id="x2_n">下一步 ▶</button><span class="small" id="x2_c"></span></div>
+</div>
+
+<!-- ============ 6 球入箱 ============ -->
+<h2>6　球入箱（Balls and Bins）再访</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+n 个球随机扔进 n 个箱子。以前（L10）知道：要扔 Θ(n log n) 个球才能让每个箱子都至少有一个球（赠券收集 Coupon collector）。现在问另外两件事：(a) 有多少比例的箱子是空的？(b) 最满的箱子有多少球？直觉：平均每箱 1 个，但"运气差"的箱子会有好几个。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+拖 n，扔球。柱状图 = "恰有 k 个球的箱子有多少个"。
+<div class="row"><label>n = <b id="b_nv"></b> <input type="range" id="b_n" min="10" max="5000" step="10" value="500"></label>
+<button id="b_go">扔 n 个球</button><button class="alt" id="b_100">重复 100 次取平均</button></div>
+<svg id="b_svg" viewBox="0 0 640 230"></svg>
+<div class="num" id="b_out"></div>
+<div class="small">下图：Z = 某个箱子的球数，真实 P[Z≥t] 与 Chernoff 界 e^(t−1)/t^t、(e/t)^t（对数纵轴）。</div>
+<svg id="b_svg2" viewBox="0 0 640 260"></svg>
+<div class="num" id="b_out2"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li><b>空箱比例：</b>Xᵢ=箱 i 是否为空，E[Xᵢ]=P[n 个球都没落在 i]=(1−1/n)ⁿ ≈ 1/e ≈ 0.368。线性性：期望空箱比例 ≈ 1/e。（对应你扔出来的"空箱比例"）</li>
+<li><b>最大负荷：</b>Zᵢ=Σⱼ X_ij，X_ij=球 j 是否落在箱 i，独立，E[Zᵢ]=n·(1/n)=1。所以 μ=1，t=(1+δ)，δ=t−1。</li>
+<li>Chernoff 原版（δ&gt;1 不能用化简版！）：P[Zᵢ ≥ t] ≤ e^(t−1)/t^t ≤ (e/t)^t。</li>
+<li>并集界：P[存在箱 i, Zᵢ ≥ t] ≤ n·(e/t)^t。取 t=3 ln n / ln ln n：(e/t)^t = n^(−3+o(1))，所以界 ≤ 1/n。</li>
+<li>结论：以概率 ≥ 1−1/n，最满的箱子不超过 3 ln n / ln ln n 个球。n=10⁶ 时 t≈16（算一下：n·(e/16)^16 ≈ 5×10⁻⁷）。</li>
+</ul>
+<div class="key">✨ <b class="k">记住这一句：</b>最大负荷只比平均数 1 大一点点（~ln n/ln ln n，增长极慢），而不是 n^c。这是"Chernoff + 并集界"的又一次应用。</div>
+</div>
+<div class="ex"><div class="q">课上例题 3：n 个球进 n 个箱，最大负荷 ≤ 3 ln n / ln ln n（逐步）</div>
+<div class="steptext" id="x3_t"></div>
+<svg id="x3_svg" viewBox="0 0 640 110"></svg>
+<div class="stepbar"><button class="alt" id="x3_p">◀ 上一步</button><button id="x3_n">下一步 ▶</button><span class="small" id="x3_c"></span></div>
+</div>
+<div class="ex"><div class="q">课上例题 4：并集界检验（m 个子集的偏差，逐步）</div>
+<div class="steptext" id="x4_t"></div>
+<svg id="x4_svg" viewBox="0 0 640 110"></svg>
+<div class="stepbar"><button class="alt" id="x4_p">◀ 上一步</button><button id="x4_n">下一步 ▶</button><span class="small" id="x4_c"></span></div>
+</div>
+
+<!-- ============ 7 选择 ============ -->
+<h2>7　什么时候用哪个不等式？强弱总结</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+信息越多，界越强；代价是假设越多。Markov 几乎无条件，Chebyshev 要两两独立（或能算方差），Chernoff 要相互独立。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+选你的情况，看推荐。
+<div class="row"><label><input type="radio" name="sel" value="a" checked> 只知道期望，X ≥ 0</label></div>
+<div class="row"><label><input type="radio" name="sel" value="b"> 变量只是两两独立（比如哈希），要集中性</label></div>
+<div class="row"><label><input type="radio" name="sel" value="c"> 相互独立的 0/1 变量之和，想要一个事件很小的概率</label></div>
+<div class="row"><label><input type="radio" name="sel" value="d"> 要对成千上万个事件同时成立</label></div>
+<div class="row"><label><input type="radio" name="sel" value="e"> 想证"X 一定 &gt; 0"</label></div>
+<div class="num" id="t_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<table>
+<tr><th>不等式</th><th>需要</th><th>界（抛 n 次硬币，偏离 δμ）</th><th>用途</th></tr>
+<tr><td>Markov</td><td>X≥0，E[X]</td><td>常数（2/3）</td><td>期望小 ⇒ 几乎为 0；所有其它不等式的引擎</td></tr>
+<tr><td>Chebyshev</td><td>Var[X]，两两独立即可</td><td>1/(δ²n)</td><td>二阶矩方法（证 X&gt;0）；省随机性的场合</td></tr>
+<tr><td>Chernoff–Hoeffding</td><td>相互独立 0/1 变量</td><td>2e^(−δ²n/6)</td><td>极小概率；配合并集界</td></tr>
+<tr><td>并集界</td><td>无</td><td>ΣP[Eᵢ]</td><td>把"每个事件都罕见"变成"总的都不发生"</td></tr>
+</table>
+<div class="key">✨ <b class="k">强弱：</b>Markov（常数）&lt; Chebyshev（1/n）&lt; Chernoff（e^(−cn)）。常用组合：Chernoff + 并集界。</div>
+</div>
+
+<h2>自测</h2>
+<div id="quiz"></div>
+
+<h2>本课小结</h2>
+<div class="box">
+<table>
+<tr><th>内容</th><th>一句话速查</th></tr>
+<tr><td>Chernoff 套路</td><td>P[X≥a] = P[e^(λX)≥e^(λa)] ≤ E[e^(λX)]/e^(λa)，独立 ⇒ 乘积，1+x≤e^x，选 λ=ln(1+δ)</td></tr>
+<tr><td>上尾</td><td>P[X≥(1+δ)μ] ≤ (e^δ/(1+δ)^(1+δ))^μ ≤ e^(−δ²μ/3)（0&lt;δ&lt;1）</td></tr>
+<tr><td>下尾</td><td>P[X≤(1−δ)μ] ≤ (e^(−δ)/(1−δ)^(1−δ))^μ ≤ e^(−δ²μ/2)</td></tr>
+<tr><td>硬币对比</td><td>Chebyshev 1/(δ²n)；Chernoff 2e^(−δ²n/6)；kσ：1/k² vs e^(−O(k²))</td></tr>
+<tr><td>并集界</td><td>P[∪Eᵢ] ≤ ΣP[Eᵢ]；m 个事件只需 ln m 的代价</td></tr>
+<tr><td>近正交向量</td><td>m 个随机 ±1 向量，|⟨vᵢ,vⱼ⟩| ≤ 6√(n ln m)，失败概率 ≤ m⁻⁴</td></tr>
+<tr><td>球入箱</td><td>空箱比例≈1/e；最大负荷 ≤ 3ln n/ln ln n（概率 ≥1−1/n）</td></tr>
+</table>
+<div class="nav"><a href="l11-tail-inequalities-1.html">◀ 上一课：L11 尾部不等式（一）</a><a href="l13-randomized-routing.html">下一课：L13 随机化路由与复杂度类 ▶</a></div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const lf=[0];function lnf(n){while(lf.length<=n)lf.push(lf[lf.length-1]+Math.log(lf.length));return lf[n];}
+function binPmf(n,p,k){if(k<0||k>n)return 0;if(p<=0)return k===0?1:0;if(p>=1)return k===n?1:0;return Math.exp(lnf(n)-lnf(k)-lnf(n-k)+k*Math.log(p)+(n-k)*Math.log(1-p));}
+function binTailGE(n,p,k){let s=0;for(let i=Math.max(0,Math.ceil(k-1e-9));i<=n;i++)s+=binPmf(n,p,i);return Math.min(1,s);}
+function fmt(x){if(x===0)return "0";if(x>=0.01)return x.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');return x.toExponential(2);}
+function bind(ids,f){ids.forEach(i=>$(i).addEventListener('input',f));}
+const W=640;
+function bars(el,o){
+ const unit=o.unit||1,ml=44,mr=10,mt=14,mb=34,H=o.H,pw=W-ml-mr,ph=H-mt-mb;
+ const ymax=Math.max(...o.ys,1e-9)*1.1;const nb=(o.xmax-o.xmin)/unit+1;
+ const X=x=>ml+((x-o.xmin)/unit+0.5)/nb*pw, Y=y=>mt+ph-y/ymax*ph;
+ const bw=Math.max(1.5,pw/nb*0.85);
+ let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+ for(let i=0;i<=4;i++){const v=ymax*i/4;s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${ml-4}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#666">${+v.toFixed(2)}</text>`;}
+ o.xs.forEach((x,i)=>{if(x<o.xmin||x>o.xmax)return;s+=`<rect x="${X(x)-bw/2}" y="${Y(o.ys[i])}" width="${bw}" height="${ph+mt-Y(o.ys[i])}" fill="${o.col(x)}"/>`;});
+ for(let i=0;i<=6;i++){const x=o.xmin+(o.xmax-o.xmin)*i/6;s+=`<text x="${X(x)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="#666">${Math.round(x*10)/10}</text>`;}
+ (o.vl||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${mt}" y2="${mt+ph}" stroke="${v.c}" stroke-width="2" stroke-dasharray="5 3"/><text x="${X(v.x)+3}" y="${mt+11}" font-size="11" fill="${v.c}">${v.l}</text>`;});
+ s+=`<text x="${W/2}" y="${H-4}" font-size="12" text-anchor="middle" fill="#444">${o.xl||''}</text>`;
+ el.innerHTML=s;
+}
+function lines(el,o){
+ const ml=52,mr=10,mt=16,mb=38,H=o.H,pw=W-ml-mr,ph=H-mt-mb;
+ const ly=o.log;const lo=ly?Math.log10(o.ymin):o.ymin,hi=ly?Math.log10(o.ymax):o.ymax;
+ const X=x=>ml+(x-o.x0)/(o.x1-o.x0)*pw;
+ const Y=y=>{let v=ly?Math.log10(Math.max(y,o.ymin*0.001)):y;v=Math.max(lo-0.3,Math.min(hi,v));return mt+ph-(v-lo)/(hi-lo)*ph;};
+ let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+ if(ly){const st=Math.max(1,Math.round((hi-lo)/6));for(let e=Math.ceil(lo);e<=hi;e+=st){const y=mt+ph-(e-lo)/(hi-lo)*ph;s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${ml-4}" y="${y+4}" font-size="11" text-anchor="end" fill="#666">1e${e}</text>`;}}
+ else for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${ml-4}" y="${y+4}" font-size="11" text-anchor="end" fill="#666">${+v.toFixed(2)}</text>`;}
+ for(let i=0;i<=5;i++){const x=o.x0+(o.x1-o.x0)*i/5;s+=`<text x="${X(x)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="#666">${+x.toFixed(2)}</text>`;}
+ o.series.forEach(se=>{let d="";se.pts.forEach((p,i)=>{d+=(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);});s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w||2.4}" ${se.dash?'stroke-dasharray="6 4"':''}/>`;});
+ (o.vl||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${mt}" y2="${mt+ph}" stroke="${v.c}" stroke-width="1.5" stroke-dasharray="4 3"/>`;if(v.l)s+=`<text x="${X(v.x)+3}" y="${mt+ph-4}" font-size="11" fill="${v.c}">${v.l}</text>`;});
+ if(!o.nolegend){let lx=ml+8;o.series.forEach(se=>{if(!se.n)return;s+=`<rect x="${lx}" y="${mt+4}" width="14" height="4" fill="${se.c}"/><text x="${lx+18}" y="${mt+10}" font-size="12" fill="#333">${se.n}</text>`;lx+=18+se.n.length*13+14;});}
+ s+=`<text x="${W/2}" y="${H-4}" font-size="12" text-anchor="middle" fill="#444">${o.xl||''}</text>`;
+ el.innerHTML=s;
+}
+function stepper(id,steps){
+ let i=0;const T=$(id+'_t'),S=$(id+'_svg'),C=$(id+'_c'),P=$(id+'_p'),N=$(id+'_n');
+ function r(){T.innerHTML=steps[i].t;S.innerHTML=steps[i].d||'';C.textContent=`第 ${i+1} / ${steps.length} 步`;P.disabled=i===0;N.disabled=i===steps.length-1;}
+ P.onclick=()=>{i--;r();};N.onclick=()=>{i++;r();};r();
+}
+function quiz(items){
+ const Q=$('quiz');items.forEach((it,qi)=>{const d=document.createElement('div');d.className='q-item';
+ d.innerHTML=`<div><b>${qi+1}.</b> ${it.q}</div>`;const fb=document.createElement('div');fb.className='fb';
+ it.o.forEach((t,oi)=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{[...d.querySelectorAll('.opt')].forEach(x=>x.classList.remove('right','wrong'));b.classList.add(oi===it.a?'right':'wrong');fb.innerHTML=(oi===it.a?'✅ 答对了。':'❌ 再想想。')+' '+it.e;};d.appendChild(b);});
+ d.appendChild(fb);Q.appendChild(d);});
+}
+function box(t,c){return `<rect x="20" y="30" width="600" height="50" rx="8" fill="${c}" opacity=".9"/><text x="320" y="60" font-size="14" fill="#fff" text-anchor="middle">${t}</text>`;}
+const gauss=()=>{let u=0;return u;};
+
+/* ---- 1 multiplicative walk ---- */
+function walkUpdate(){
+ const n=+$('w_n').value,e=+$('w_e').value;$('w_nv').textContent=n;$('w_ev').textContent=e.toFixed(2);
+ const a=[],b=[],c=[];
+ for(let f=0.5;f<=1.0001;f+=0.01){const h=f*n;const hh=Math.ceil(h-1e-9);const lgY=hh*Math.log(1+e)+(n-hh)*Math.log(1-e);a.push([f,binTailGE(n,.5,h)]);b.push([f,Math.min(1,Math.exp(-lgY))]);}
+ lines($('w_svg2'),{H:300,x0:0.5,x1:1,log:true,ymin:1e-12,ymax:1,series:[{n:'真实 P[H≥fn]',c:'#e8590c',pts:a},{n:'Markov 用在 Y 上：1/Y(fn)',c:'#c92a2a',pts:b}],xl:'正面比例 f（对数纵轴）'});
+ const hh=Math.ceil(0.75*n-1e-9),Y75=Math.exp(hh*Math.log(1+e)+(n-hh)*Math.log(1-e));
+ $('w_out2').innerHTML=`f=0.75：Y(0.75n)=<b>${Y75.toFixed(2)}</b>，所以 P[H≥0.75n] ≤ 1/Y = <b>${fmt(Math.min(1,1/Y75))}</b>；真实值 <b>${fmt(binTailGE(n,.5,0.75*n))}</b>；Chebyshev 给 ${fmt(Math.min(1,(n/4)/Math.pow(n/4,2)))}（t=n/4，4/n）；Markov(直接) 给 0.667。`;
+}
+function walkRun(){
+ const n=+$('w_n').value,e=+$('w_e').value;const sr=[];
+ for(let k=0;k<8;k++){let y=1;const pts=[[0,1]];for(let i=1;i<=n;i++){y*=Math.random()<.5?1+e:1-e;pts.push([i,y]);}sr.push(pts);}
+ const cols=['#2f6fed','#e8590c','#2b8a3e','#c92a2a','#7048e8','#0b7285','#a61e4d','#5c940d'];
+ let mx=1.5;sr.forEach(p=>p.forEach(q=>{if(q[1]>mx)mx=q[1];}));mx=Math.min(mx*1.05,50);
+ lines($('w_svg1'),{H:230,x0:0,x1:n,log:false,ymin:0,ymax:mx,series:sr.map((p,i)=>({c:cols[i],pts:p,w:1.5})),vl:[],nolegend:true,xl:'第几步（纵轴 Y：当前位置；图顶截断）'});
+ let sum=0,big=0,T=2000;for(let t=0;t<T;t++){let y=1;for(let i=0;i<n;i++)y*=Math.random()<.5?1+e:1-e;sum+=y;if(y>=10)big++;}
+ $('w_out').innerHTML=`2000 条路径的 Y 平均数 = <b>${(sum/T).toFixed(3)}</b>（理论 E[Y]=1）；Y≥10 的比例 = <b>${(big/T).toFixed(4)}</b>（Markov 保证 ≤ 0.1）。`;
+}
+bind(['w_n','w_e'],()=>{walkUpdate();});$('w_go').onclick=walkRun;walkUpdate();walkRun();
+
+/* ---- 2 Chernoff lambda ---- */
+function chUpdate(){
+ const mu=+$('k_m').value,d=+$('k_d').value,l=+$('k_l').value;$('k_mv').textContent=mu;$('k_dv').textContent=d.toFixed(2);$('k_lv').textContent=l.toFixed(2);
+ const f=x=>Math.exp((Math.exp(x)-1)*mu-x*(1+d)*mu);const pts=[];for(let x=0.01;x<=2.5001;x+=0.02)pts.push([x,f(x)]);
+ const lo=Math.log(1+d);
+ lines($('k_svg'),{H:260,x0:0,x1:2.5,log:true,ymin:Math.max(1e-30,Math.min(f(lo)*0.1,1e-3)),ymax:10,series:[{n:'界 B(λ)',c:'#2f6fed',pts}],vl:[{x:lo,c:'#2b8a3e',l:'λ*=ln(1+δ)'},{x:l,c:'#e8590c',l:'你的 λ'}],xl:'λ（对数纵轴）'});
+ const real=binTailGE(Math.round(2*mu),.5,(1+d)*mu);
+ $('k_out').innerHTML=`当前 λ：界 = <b>${fmt(f(l))}</b>；最优 λ*=ln(1+δ)=<b>${lo.toFixed(3)}</b>：界 = <b>${fmt(f(lo))}</b>（= (e^δ/(1+δ)^(1+δ))^μ）`+(d<1?`；化简版 e^(−δ²μ/3) = <b>${fmt(Math.exp(-d*d*mu/3))}</b>`:'；δ≥1：化简版不适用')+`。<br>对照：n=2μ=${Math.round(2*mu)} 枚公平硬币，真实 P[X≥(1+δ)μ] = <b>${fmt(real)}</b>（所有界都应 ≥ 它）。`;
+}
+bind(['k_m','k_d','k_l'],chUpdate);$('k_opt').onclick=()=>{$('k_l').value=Math.min(2.5,Math.log(1+(+$('k_d').value))).toFixed(2);chUpdate();};chUpdate();
+(function(){const a=[],b=[];for(let x=-2;x<=2.001;x+=0.05){a.push([x,Math.exp(x)]);b.push([x,1+x]);}
+ lines($('k_svg2'),{H:200,x0:-2,x1:2,log:false,ymin:-1,ymax:7,series:[{n:'e^x',c:'#2f6fed',pts:a},{n:'1+x',c:'#e8590c',pts:b}],vl:[{x:0,c:'#aaa'}],xl:'x'});})();
+stepper('x1',[
+ {t:'<b>设定：</b>X₁…Xₙ 相互独立的 0/1 变量，P[Xᵢ=1]=pᵢ，X=ΣXᵢ，μ=Σpᵢ。要界 P[X≥(1+δ)μ]。',d:box('X=ΣXᵢ，μ=E[X]=Σpᵢ，目标：P[X ≥ (1+δ)μ]','#2f6fed')},
+ {t:'<b>① 换指数、用 Markov：</b>P[X≥(1+δ)μ]=P[e^(λX)≥e^(λ(1+δ)μ)] ≤ E[e^(λX)]/e^(λ(1+δ)μ)（λ&gt;0）。',d:box('≤ E[e^(λX)] / e^(λ(1+δ)μ)','#2f6fed')},
+ {t:'<b>② 独立拆乘积：</b>E[e^(λX)]=ΠE[e^(λXᵢ)]=Π[pᵢe^λ+(1−pᵢ)]=Π[1+pᵢ(e^λ−1)]。',d:box('E[e^(λX)] = Π [1 + pᵢ(e^λ − 1)]','#e8590c')},
+ {t:'<b>③ 用 1+x ≤ e^x：</b>每个因子 ≤ exp(pᵢ(e^λ−1))，连乘得 exp((e^λ−1)μ)。',d:box('E[e^(λX)] ≤ exp((e^λ − 1)μ)','#2f6fed')},
+ {t:'<b>④ 选 λ：</b>界 = exp((e^λ−1)μ − λ(1+δ)μ)。求导：e^λμ−(1+δ)μ=0 ⇒ λ=ln(1+δ)。代入得 (e^δ/(1+δ)^(1+δ))^μ。',d:box('P[X ≥ (1+δ)μ] ≤ ( e^δ / (1+δ)^(1+δ) )^μ','#c92a2a')},
+ {t:'<b>⑤ 化简与下尾：</b>0&lt;δ&lt;1 时 ≤ e^(−δ²μ/3)。下尾用 e^(−λX)，取 e^(−λ)=1−δ，得 (e^(−δ)/(1−δ)^(1−δ))^μ ≤ e^(−δ²μ/2)。<br><b>要记住的是：</b>独立让期望变乘积、1+x≤e^x 把乘积变成指数的和、再选最好的 λ。',d:box('上尾 e^(−δ²μ/3)　下尾 e^(−δ²μ/2)','#2b8a3e')}
+]);
+
+/* ---- 3 compare ---- */
+function pcmp(){
+ const n=+$('p_n').value,c0=+$('p_c').value;$('p_nv').textContent=n;$('p_cv').textContent=c0.toFixed(2);
+ const mu=n/2,m=[],ch=[],cf=[],tr=[];
+ for(let c=0.02;c<=0.4501;c+=0.01){const d=2*c;m.push([c,0.5/(0.5+c)]);ch.push([c,Math.min(1,1/(4*n*c*c))]);cf.push([c,Math.exp(-d*d*mu/3)]);tr.push([c,binTailGE(n,.5,(0.5+c)*n)]);}
+ lines($('p_svg'),{H:320,x0:0.02,x1:0.45,log:true,ymin:1e-30,ymax:1,series:[{n:'Markov',c:'#c92a2a',pts:m},{n:'Chebyshev',c:'#7048e8',pts:ch},{n:'Chernoff',c:'#2f6fed',pts:cf},{n:'真实',c:'#e8590c',pts:tr}],vl:[{x:c0,c:'#888'}],xl:'c（问 X ≥ (1/2+c)n；对数纵轴，下限 1e-30）'});
+ const d=2*c0;$('p_out').innerHTML=`n=${n}，c=${c0.toFixed(2)}（δ=2c=${d.toFixed(2)}）：Markov ≤ <b>${(0.5/(0.5+c0)).toFixed(3)}</b>；Chebyshev ≤ <b>${fmt(Math.min(1,1/(4*n*c0*c0)))}</b>；Chernoff ≤ <b>${fmt(Math.exp(-d*d*mu/3))}</b>；真实 = <b>${fmt(binTailGE(n,.5,(0.5+c0)*n))}</b>`;
+ let h='<table><tr><th>k（偏离 kσ）</th><th>Chebyshev 1/k²</th><th>Chernoff 2e^(−k²/6)</th><th>真实 P[|X−μ|≥kσ]</th></tr>';
+ [1,2,3,4,5,6].forEach(k=>{const sg=Math.sqrt(n)/2;let t=0;for(let x=0;x<=n;x++)if(Math.abs(x-mu)>=k*sg-1e-9)t+=binPmf(n,.5,x);h+=`<tr><td>${k}</td><td>${Math.min(1,1/(k*k)).toFixed(4)}</td><td>${fmt(Math.min(1,2*Math.exp(-k*k/6)))}</td><td>${fmt(t)}</td></tr>`;});
+ $('p_tab').innerHTML=h+'</table>';
+}
+bind(['p_n','p_c'],pcmp);pcmp();
+
+/* ---- 4 union bound ---- */
+function uni(){const m=+$('u_m').value,q=+$('u_q').value;$('u_mv').textContent=m;$('u_qv').textContent=q.toFixed(3);
+ $('u_out').innerHTML=`并集界 min(1, m·q) = <b>${Math.min(1,m*q).toFixed(4)}</b>　｜　独立时真实并集 1−(1−q)^m = <b>${(1-Math.pow(1-q,m)).toFixed(4)}</b>　｜　完全相同时真实并集 = <b>${q.toFixed(4)}</b>。真实值总在界之下。`;}
+bind(['u_m','u_q'],uni);uni();
+function subsets(){
+ const n=+$('s_n').value,m=+$('s_m').value;$('s_nv').textContent=n;$('s_mv').textContent=m;
+ const x=new Uint8Array(n);for(let i=0;i<n;i++)x[i]=Math.random()<.5?1:0;
+ const dev=[];let mx=0;
+ for(let s=0;s<m;s++){let z=0,sz=0;for(let i=0;i<n;i++)if(Math.random()<.5){sz++;z+=x[i];}const d=Math.abs(z-sz/2);dev.push(d);if(d>mx)mx=d;}
+ const ts=Math.sqrt(3*n*Math.log(m));const top=Math.ceil(Math.max(ts,mx)*1.1),bw=Math.max(1,Math.round(top/40));
+ const cnt=[],xs=[];for(let b=0;b*bw<=top;b++){xs.push(b*bw);cnt.push(0);}dev.forEach(d=>cnt[Math.floor(d/bw)]++);
+ bars($('s_svg'),{H:230,unit:bw,xs,ys:cnt,xmin:0,xmax:xs[xs.length-1],col:()=>'#2f6fed',vl:[{x:mx,c:'#e8590c',l:'实际最大'},{x:ts,c:'#c92a2a',l:'t*'}],xl:'偏差 |Z_S − |S|/2|（各子集一根柱）'});
+ const cheb=m*(n/8)/(ts*ts);
+ $('s_out').innerHTML=`实际最大偏差 = <b>${mx.toFixed(1)}</b>；t*=√(3n ln m) = <b>${ts.toFixed(1)}</b>；理论失败概率 ≤ 2/m = <b>${fmt(Math.min(1,2/m))}</b>。<br>若只用 Chebyshev（单个事件 Var=|S|/4≈n/8）做并集：m·(n/8)/t*² = <b>${cheb.toFixed(2)}</b>${cheb>=1?'（≥1，完全没用）':''}。`;
+}
+$('s_go').onclick=subsets;bind(['s_n','s_m'],subsets);subsets();
+stepper('x4',[
+ {t:'<b>问题：</b>n 枚独立公平硬币 X₁…Xₙ，m 个子集 S₁…S_m⊆[n]。Z_Sᵢ=Σ_{j∈Sᵢ}Xⱼ。能否保证所有 Z_Sᵢ 都接近 |Sᵢ|/2？（各 Z 不独立。）',d:box('m 个子集，每个和 Z_S 都应 ≈ |S|/2','#2f6fed')},
+ {t:'<b>单个子集：</b>μ=|S|/2，Chernoff：P[|Z_S−μ|≥δμ] ≤ 2e^(−δ²|S|/6)。令 δ=2t/|S|，得 ≤ 2exp(−2t²/(3|S|)) ≤ 2exp(−2t²/(3n))。',d:box('P[|Z_S − |S|/2| ≥ t] ≤ 2exp(−2t²/(3n))','#2f6fed')},
+ {t:'<b>并集界：</b>对 m 个子集求和：P[∃i 偏离 ≥ t] ≤ 2m·exp(−2t²/(3n))。（不需要 Zᵢ 之间独立。）',d:box('≤ 2m · exp(−2t²/(3n))','#e8590c')},
+ {t:'<b>取 t=√(3n ln m)：</b>指数 = −2ln m，所以界 = 2m·m⁻² = <b>2/m</b>。<br><b>要记住的是：</b>m 个事件同时成立，只让偏差多了 √(ln m) 倍。用 Chebyshev 每个事件只有 ~1/ln m 级的界，乘 m 就超过 1 了。',d:box('以概率 ≥ 1 − 2/m：所有子集偏差 ≤ √(3n ln m)','#2b8a3e')}
+]);
+
+/* ---- 5 near-orthogonal ---- */
+function vecs(){
+ const n=+$('r_n').value,m=+$('r_m').value;$('r_nv').textContent=n;$('r_mv').textContent=m;
+ const V=[];for(let i=0;i<m;i++){const v=new Int8Array(n);for(let k=0;k<n;k++)v[k]=Math.random()<.5?1:-1;V.push(v);}
+ const ips=[];let mx=0;
+ for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){let s=0;for(let k=0;k<n;k++)s+=V[i][k]*V[j][k];ips.push(s);if(Math.abs(s)>mx)mx=Math.abs(s);}
+ const bw=Math.max(2,2*Math.ceil(Math.max(mx,1)/20)),top=Math.ceil(mx/bw+1)*bw;const xs=[],cnt=[];for(let b=-top;b<=top;b+=bw){xs.push(b);cnt.push(0);}
+ ips.forEach(s=>{cnt[Math.round((s+top)/bw)]++;});
+ const bound=6*Math.sqrt(n*Math.log(m));
+ bars($('r_svg'),{H:240,unit:bw,xs,ys:cnt,xmin:-top,xmax:top,col:()=>'#2f6fed',vl:[{x:0,c:'#2b8a3e',l:'0'}],xl:`所有 ${ips.length} 对的内积 ⟨vᵢ,vⱼ⟩（每个向量自己的内积 = ${n}）`});
+ $('r_out').innerHTML=`实测最大 |⟨vᵢ,vⱼ⟩| = <b>${mx}</b>（占 n 的 ${(100*mx/n).toFixed(1)}%）；理论上界 6√(n ln m) = <b>${bound.toFixed(1)}</b>`+(bound>=n?'（≥ n：此时这个界没有信息量）':'')+`。典型大小 √n = ${Math.sqrt(n).toFixed(1)}。n 维里最多 ${n} 个真正正交的向量，这里放了 ${m} 个近正交的。`;
+}
+$('r_go').onclick=vecs;bind(['r_n','r_m'],vecs);vecs();
+stepper('x2',[
+ {t:'<b>问题：</b>随机取 m 个向量 v₁…v_m∈{−1,1}ⁿ。⟨vᵢ,vᵢ⟩=n；对 i≠j，⟨vᵢ,vⱼ⟩ 会多大？',d:box('目标：对所有 i≠j，|⟨vᵢ,vⱼ⟩| = O(√(n log m))','#2f6fed')},
+ {t:'<b>固定一对 i≠j：</b>X_k=第 k 个坐标是否相同，相互独立，P=½。X=ΣX_k，E[X]=n/2。',d:box('X_k = [vᵢ[k] = vⱼ[k]]，X = ΣX_k','#2f6fed')},
+ {t:'<b>换成内积：</b>⟨vᵢ,vⱼ⟩ = X − (n−X) = 2X−n = 2(X−n/2)。内积大 ⇔ X 偏离 n/2。',d:box('⟨vᵢ,vⱼ⟩ = 2(X − n/2)','#e8590c')},
+ {t:'<b>Chernoff：</b>P[|X−n/2|≥δn/2] ≤ 2e^(−δ²n/6)。取 δ=6√(ln m/n)：δn/2=3√(n ln m)，即 |内积| ≥ 6√(n ln m)，概率 ≤ 2e^(−6ln m) = 2m⁻⁶。',d:box('P[|⟨vᵢ,vⱼ⟩| ≥ 6√(n ln m)] ≤ 2m⁻⁶','#2f6fed')},
+ {t:'<b>并集界：</b>共 C(m,2)<m²/2 对，总失败概率 ≤ m²/2·2m⁻⁶ ≤ m⁻⁴。<br><b>要记住的是：</b>n 维最多 n 个正交向量，但近正交向量可以多得多（m 可以指数大），只需随机选。',d:box('以概率 ≥ 1−m⁻⁴：所有对 |⟨vᵢ,vⱼ⟩| ≤ 6√(n ln m)','#2b8a3e')}
+]);
+
+/* ---- 6 balls and bins ---- */
+function bb(){const n=+$('b_n').value;const L=new Int32Array(n);for(let i=0;i<n;i++)L[Math.floor(Math.random()*n)]++;return L;}
+function bbShow(){
+ const n=+$('b_n').value;$('b_nv').textContent=n;
+ const L=bb();let mx=0,emp=0;L.forEach(v=>{if(v>mx)mx=v;if(v===0)emp++;});
+ const cnt=Array(mx+1).fill(0);L.forEach(v=>cnt[v]++);
+ const t=3*Math.log(n)/Math.log(Math.log(n));
+ bars($('b_svg'),{H:230,xs:cnt.map((_,k)=>k),ys:cnt,xmin:0,xmax:Math.max(mx,6),col:k=>k===mx?'#e8590c':'#2f6fed',vl:[],xl:'一个箱子里的球数 k（纵轴：有多少个箱子恰有 k 个球；橙色 = 最大负荷）'});
+ $('b_out').innerHTML=`空箱比例 = <b>${(emp/n).toFixed(3)}</b>（理论 (1−1/n)ⁿ = ${Math.pow(1-1/n,n).toFixed(3)} ≈ 1/e = 0.368）；最大负荷 = <b>${mx}</b>；上界 3ln n/ln ln n = <b>${t.toFixed(1)}</b>。`;
+}
+$('b_go').onclick=bbShow;$('b_100').onclick=()=>{const n=+$('b_n').value;let se=0,sm=0,wm=0;for(let r=0;r<100;r++){const L=bb();let mx=0,e=0;L.forEach(v=>{if(v>mx)mx=v;if(v===0)e++;});se+=e/n;sm+=mx;if(mx>wm)wm=mx;}
+ $('b_out').innerHTML=`重复 100 次：平均空箱比例 = <b>${(se/100).toFixed(3)}</b>；最大负荷平均 = <b>${(sm/100).toFixed(2)}</b>，最大一次 = <b>${wm}</b>；上界 3ln n/ln ln n = <b>${(3*Math.log(n)/Math.log(Math.log(n))).toFixed(1)}</b>。`;};
+function bbTail(){const n=+$('b_n').value;const a=[],b=[],c=[];
+ for(let t=1;t<=16;t++){a.push([t,binTailGE(n,1/n,t)]);b.push([t,Math.min(1,Math.exp(t-1)/Math.pow(t,t))]);c.push([t,Math.min(1,Math.pow(Math.E/t,t))]);}
+ lines($('b_svg2'),{H:260,x0:1,x1:16,log:true,ymin:1e-15,ymax:1,series:[{n:'真实 P[Z≥t]',c:'#e8590c',pts:a},{n:'e^(t−1)/t^t',c:'#2f6fed',pts:b},{n:'(e/t)^t',c:'#7048e8',pts:c}],xl:'t'});
+ const T=3*Math.log(n)/Math.log(Math.log(n));const tt=Math.ceil(T);
+ $('b_out2').innerHTML=`n=${n}：t=3ln n/ln ln n=${T.toFixed(2)}，取 ⌈t⌉=${tt}：n·(e/t)^t = <b>${fmt(n*Math.pow(Math.E/tt,tt))}</b>，需要 ≤ 1/n = ${fmt(1/n)}（${n*Math.pow(Math.E/tt,tt)<=1/n?'满足':'n 较小时可能不满足，定理是对大 n 说的'}）。`;}
+$('b_n').addEventListener('input',()=>{$('b_nv').textContent=$('b_n').value;bbTail();});bbShow();bbTail();
+stepper('x3',[
+ {t:'<b>空箱比例：</b>Xᵢ=箱 i 是否为空，E[Xᵢ]=(1−1/n)ⁿ≈1/e。线性性 ⇒ 期望空箱比例 ≈ 1/e≈0.368。',d:box('E[空箱比例] ≈ 1/e','#2f6fed')},
+ {t:'<b>最大负荷：</b>X_ij=球 j 落在箱 i。Zᵢ=Σⱼ X_ij 是 n 个独立 Bernoulli(1/n) 之和，E[Zᵢ]=1。',d:box('Zᵢ = Σⱼ X_ij，E[Zᵢ] = 1','#2f6fed')},
+ {t:'<b>Chernoff：</b>μ=1，t=1+δ，P[Zᵢ≥t] ≤ e^(t−1)/t^t ≤ (e/t)^t。（δ&gt;1，必须用原版公式！）',d:box('P[Zᵢ ≥ t] ≤ (e/t)^t','#e8590c')},
+ {t:'<b>并集界：</b>P[存在 i 使 Zᵢ≥t] ≤ n·(e/t)^t。',d:box('≤ n · (e/t)^t','#2f6fed')},
+ {t:'<b>代入 t=3ln n/ln ln n：</b>e/t ≤ ln ln n/ln n（n 大时），(e/t)^t ≈ (ln n)^(−0.9t) = n^(−2.7)，所以 n·n^(−2.7) ≤ 1/n。<br><b>要记住的是：</b>以概率 ≥1−1/n，最满的箱子球数 ≤ 3ln n/ln ln n，几乎和平均数 1 一样平。',d:box('以概率 ≥ 1−1/n：最大负荷 ≤ 3 ln n / ln ln n','#2b8a3e')}
+]);
+
+/* ---- 7 select ---- */
+const sel={a:'用 <b>Markov</b>：P[X≥t]≤E[X]/t，界最弱，但信息最少也能用。',b:'用 <b>Chebyshev</b>：Var[ΣXᵢ]=ΣVar[Xᵢ] 只要两两独立，界是 1/(δ²n) 这类多项式。适合随机性很贵的场景（如通用哈希）。',c:'用 <b>Chernoff–Hoeffding</b>：P[X≥(1+δ)μ]≤e^(−δ²μ/3)，下尾 e^(−δ²μ/2)。注意是相互独立，δ&gt;1 时用原版。',d:'用 <b>Chernoff + 并集界</b>：每个事件 e^(−cn) 级，加起来 m·e^(−cn) 仍很小，只多 ln m 的代价。',e:'用 <b>Chebyshev（二阶矩方法）</b>：P[X=0]≤Var[X]/E[X]²；若想证"几乎为 0"则用 Markov。'};
+function selup(){$('t_out').innerHTML=sel[document.querySelector('input[name=sel]:checked').value];}
+document.querySelectorAll('input[name=sel]').forEach(r=>r.addEventListener('change',selup));selup();
+
+quiz([
+ {q:'Chernoff 推导里，把 P[X≥a] 变成 P[e^(λX)≥e^(λa)] 之后，下一步关键用了什么条件把 E[e^(λX)] 拆开？',o:['X 非负','Xᵢ 相互独立（乘积的期望=期望的乘积）','Xᵢ 同分布','λ 很大'],a:1,e:'E[Πe^(λXᵢ)] = ΠE[e^(λXᵢ)] 需要相互独立；两两独立不够，因为一次乘 n 个。'},
+ {q:'n=10⁶ 个球进 n 个箱，要说"最满的箱子不超过 t"，用什么组合？',o:['Markov','Chebyshev','Chernoff（单箱）+ 并集界（所有箱）','只用并集界'],a:2,e:'每箱的球数是独立 Bernoulli 之和（Chernoff 给 (e/t)^t），再对 n 个箱做并集界。'},
+ {q:'m 个随机 ±1 向量，要所有两两内积都 ≤ 6√(n ln m)，失败概率最大约是？',o:['m⁻⁴','1/2','m⁶','e^(−n)'],a:0,e:'单对 ≤ 2m⁻⁶，再乘 m²/2 对，≤ m⁻⁴。'},
+ {q:'δ=3（偏离 3 倍期望）时，能不能直接用 e^(−δ²μ/3)？',o:['能','不能，化简只适用于 0<δ<1，要用原版 (e^δ/(1+δ)^(1+δ))^μ','能，且更强','不能，Chernoff 不适用于 δ>1'],a:1,e:'球入箱里 t=1+δ 很大，用的就是原版。'}
+]);
+</script>
+</body>
+</html>

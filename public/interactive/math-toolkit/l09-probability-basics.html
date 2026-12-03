@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L09 概率基础 · TTIC 31150 Mathematical Toolkit</title>
+<style>
+:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:200px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lecture 9 · 概率基础（有限情形）</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版</div>
+
+<div class="hero">
+<b>🎯 这一课一句话</b>
+<p>生活里到处是“不确定”：骰子掷出几点？洗乱的牌有几张没动？股票明天涨还是跌？这一课教你用一个<b>统一的小工具箱</b>来对付它们：把“可能发生的事”列清楚，给每种结果一个“占比”，然后问一句——<b>平均下来会是多少？</b></p>
+<p>本课最值钱的一招是：<b>“平均”可以拆开来算，而且拆的时候不用管各部分之间有没有关系</b>（期望的线性性）。后面整个课程都在用它。</p>
+</div>
+
+<div class="toc">
+<a href="#s1">1 概率空间</a><a href="#s2">2 随机变量与期望</a><a href="#s3">3 线性性</a><a href="#s4">4 条件概率</a><a href="#s5">5 独立性</a><a href="#s6">6 通用哈希</a><a href="#s7">7 常用分布</a><a href="#ex">课上例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+</div>
+
+<!-- ========== 1 ========== -->
+<div class="card" id="s1">
+<h2>1 有限概率空间：把一块蛋糕分给每个结果</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+掷一个骰子，可能结果有 6 种。想象一块总量为 1 的蛋糕，分给这 6 个结果——公平骰子每人 1/6。一个“事件”（比如“点数是偶数”）就是你挑出来的几块，它的概率就是这几块蛋糕<b>加起来多大</b>。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+点下面的点数，把它们加入事件 A；再试试“作弊骰子”（6 点占一半）——看蛋糕块怎么变、概率怎么变。
+<div class="ctl">骰子类型：<select id="dieType"><option value="fair">公平骰子（每面 1/6）</option><option value="loaded">作弊骰子（6 点 0.5，其余各 0.1）</option></select>
+<button class="alt" onclick="dieSet([2,4,6])">偶数</button><button class="alt" onclick="dieSet([4,5,6])">≥4</button><button class="alt" onclick="dieSet([])">清空</button></div>
+<div id="dieChips"></div>
+<svg id="dieSvg" viewBox="0 0 600 90"></svg>
+<div class="out" id="dieOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>样本空间 Ω</b>（Sample space）= 所有可能结果的集合，这里 Ω={1,…,6}。<b>概率分布 ν</b>（读 nu）= 给每个结果 ω 一个“蛋糕块大小”ν(ω)，全部加起来必须是 1。<b>事件 A</b> = Ω 的任意子集，</p>
+<p style="text-align:center"><b>P[A] = Σ<sub>ω∈A</sub> ν(ω)</b></p>
+<p>Σ 就是“求和”；ω∈A 表示“只加你点亮的那几块”。上面“= 0.1+0.1+0.5”那一行，就是这个公式的逐项展开。</p>
+<div class="key">✨ 记住这一句：概率 = 把你关心的那几个结果的权重加起来；权重总和永远是 1。</div></div>
+</div>
+
+<!-- ========== 2 ========== -->
+<div class="card" id="s2">
+<h2>2 随机变量与期望：给结果打分，再求“加权平均”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+掷两个骰子，你关心的往往不是“(3,5)”这个结果本身，而是它的<b>点数和 8</b>。把“结果→一个数”的规则叫<b>随机变量</b>（Random variable）。多次掷骰，这个数的“长期平均值”就是<b>期望</b>（Expectation）。注意：期望不一定是能掷出的值——骰子永远掷不出 3.5。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+掷两个骰子，统计点数和。蓝柱 = 你模拟出来的频率，橙色横线 = 理论概率（数格子：和为 s 的格子数 / 36）；竖虚线 = 你模拟的平均值，橙色竖线 = 理论期望 7。
+<div class="ctl"><button onclick="dice2(1)">再来 1 次</button><button onclick="dice2(100)">来 100 次</button><button onclick="dice2(10000)">来 10000 次</button><button class="alt" onclick="dice2reset()">清零</button></div>
+<svg id="dice2Svg" viewBox="0 0 600 270"></svg>
+<div class="out" id="dice2Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>随机变量 X</b> 就是一个函数 X: Ω→ℝ，给每个结果打一个数（名字有点误导，它既不“随机”也不“变量”）。X=X₁+X₂：X₁、X₂ 是两个骰子各自的点数。</p>
+<p style="text-align:center"><b>E[X] = Σ<sub>ω</sub> ν(ω)·X(ω) = Σ<sub>a</sub> a·P[X=a]</b></p>
+<p>第一种写法：每个结果“权重×分数”加起来；第二种：把得分相同的结果合并，“得分 a × 得到 a 的概率”。上面的 <span id="e2theory" class="m"></span> 就是第二种写法算出来的——你模拟的平均值会越来越靠近它。</p>
+<p><b>指示变量</b>（Indicator）：事件 A 发生记 1，否则记 0。因为 1·P[A]+0·P[Aᶜ]=P[A]，所以 <b>E[X<sub>A</sub>]=P[A]</b>——“概率就是 0/1 变量的期望”。下一节马上用到。</p>
+<div class="key">✨ 记住这一句：期望 = 按概率加权的平均值，是“长期平均”，不是“最可能的值”。</div></div>
+</div>
+
+<!-- ========== 3 ========== -->
+<div class="card" id="s3">
+<h2>3 期望的线性性（本课核心）：先拆开，再加起来</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死。但换个想法：<b>一张一张问</b>——“第 i 张牌在原位吗？”每张牌在原位的可能性都是 1/n，一共 n 张，平均就是 n×(1/n)=1。<b>你甚至不用管这些问题互相有没有影响。</b>
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+调牌数 n，真的洗牌（Fisher–Yates 算法）并数“不动点”（回到原位的牌）。无论 n=3 还是 52，平均值都会钻向 1。
+<div class="ctl">n = <input type="range" id="shN" min="1" max="52" value="10" oninput="shReset()"> <b id="shNv">10</b> 张牌</div>
+<div class="ctl"><button onclick="shuf(1)">洗 1 次</button><button onclick="shuf(100)">洗 100 次</button><button onclick="shuf(10000)">洗 10000 次</button><button class="alt" onclick="shReset()">清零</button></div>
+<div class="leg">上图：不动点个数 k 的频率（每次洗牌得到的 X）；下图：平均不动点数随模拟推进的变化（橙线=理论值 1）。</div>
+<svg id="shHist" viewBox="0 0 600 220"></svg>
+<svg id="shLine" viewBox="0 0 600 170" style="margin-top:8px"></svg>
+<div class="out" id="shOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p style="text-align:center"><b>E[X+Y] = E[X]+E[Y]　　E[cX] = c·E[X]</b></p>
+<p>左边是“和的平均”，右边是“平均的和”，<b>永远相等，X、Y 有没有关系都行</b>。原因：E 本质上就是求和，Σν(ω)(X+Y)(ω) 拆成两个 Σ 就完了，根本没用到“X、Y 的关系”。</p>
+<p><b>标准套路</b>：①把个数 X 写成 X=X₁+…+Xₙ，每个 Xᵢ 是“第 i 个对象满足条件吗”的指示变量；②E[Xᵢ]=P[第 i 个满足]；③相加。洗牌里 Xᵢ=1 表示第 i 张牌在位置 i，P=1/n，所以 E[X]=n·(1/n)=1。你拖的滑块就是 n；下面“第 1 张牌留在原位的比例”就是在验证 E[X₁]=1/n。</p>
+<div class="key">✨ 记住这一句：要算“某种东西有多少个”的平均，就给每个对象配一个 0/1 指示变量，各自算概率，再加起来——线性性不要求独立。</div></div>
+</div>
+
+<!-- ========== 4 ========== -->
+<div class="card" id="s4">
+<h2>4 条件概率与条件期望：知道了一点信息，就“缩小地盘”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+朋友告诉你“我掷的和是偶数”。这时候世界缩小了：只剩偶数和的那些格子。在这个缩小后的世界里重新数占比，就是<b>条件概率</b>（Conditional probability）。“条件于 A”=“把地盘缩到 A，再重新归一化”。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+下面 6×6 格子 = 两个骰子的 36 种结果（格子里写的是点数和）。选择“正在编辑 A / B”，然后点格子把它加入/移出该事件，或用预设按钮。看 P[B|A] 如何由“缩小后的占比”得到。
+<div class="ctl"><label><input type="radio" name="cmode" value="A" checked> 编辑 A（蓝）</label><label><input type="radio" name="cmode" value="B"> 编辑 B（橙）</label></div>
+<div class="ctl"><button class="alt" onclick="cPre('A','even')">A=和为偶数</button><button class="alt" onclick="cPre('A','first6')">A=第一个≥4</button><button class="alt" onclick="cPre('B','sum8')">B=和≥8</button><button class="alt" onclick="cPre('B','dbl')">B=两个相同</button><button class="alt" onclick="cPre('A','clear');cPre('B','clear')">全清空</button></div>
+<svg id="cSvg" viewBox="0 0 330 330" style="max-width:420px;margin:auto"></svg>
+<div class="leg"><span class="sw" style="background:#a5c4ff"></span>仅 A　<span class="sw" style="background:#ffc9a3"></span>仅 B　<span class="sw" style="background:#c3a6ff"></span>A 且 B　（行=第一个骰子，列=第二个骰子）</div>
+<div class="out" id="cOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p style="text-align:center"><b>P[B | A] = P[A∧B] / P[A]</b></p>
+<p>“A∧B”= A 和 B 同时发生（紫色格子）。分母 P[A] 就是“缩小后的新总量”，分子是“新世界里属于 B 的部分”。点选格子时看到的 “紫格数 / 蓝+紫格数” 就是它。</p>
+<p><b>条件期望</b> E[X|A] = Σ<sub>ω</sub> ν<sub>A</sub>(ω)X(ω)：在缩小后的世界里求平均（这里 X=点数和）。<b>全期望公式</b>（分情况讨论）：</p>
+<p style="text-align:center"><b>E[X] = Σᵢ P[Aᵢ]·E[X | Aᵢ]</b></p>
+<p>Aᵢ 是把 Ω 切成的互不重叠的几块（这里是 A 与 Aᶜ，即“不在 A”）。上面最后一行就是在验证：先各自求平均，再按所占比例加权，得到的就是整体平均 7。</p>
+<div class="key">✨ 记住这一句：条件概率 = 缩小样本空间 + 重新归一化；全期望公式 = 分情况求平均，再按各情况出现的概率加权平均。</div></div>
+</div>
+
+<!-- ========== 5 ========== -->
+<div class="card" id="s5">
+<h2>5 独立性：知道 B 发生了，对 A 毫无影响</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+两枚硬币分开抛，互不影响，这叫<b>独立</b>（Independent）。但“三个以上的东西”有两个层次：<b>两两独立</b>（任意两个互不影响）和<b>相互独立</b>（任意一组一起都互不影响）。后者严格更强。课上留的思考题就是造一个“两两独立但不相互独立”的例子。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+抛两枚公平硬币，4 种结果 HH、HT、TH、TT 各 1/4。A=“第一枚正面”，B=“第二枚正面”，C=“两枚相同”。点按钮，程序会真的数结果来验证 P[∧] 是否等于各 P 之积。
+<div class="ctl"><button onclick="indChk(['A','B'])">验证 A,B</button><button onclick="indChk(['A','C'])">验证 A,C</button><button onclick="indChk(['B','C'])">验证 B,C</button><button class="org" onclick="indChk(['A','B','C'])">验证 A,B,C 三个一起</button></div>
+<div class="scroll"><table id="indTab"></table></div>
+<div class="out" id="indOut">点上面的按钮试试。</div>
+<h3>再玩一个：E[XY] 什么时候等于 E[X]·E[Y]？</h3>
+设 X、Y 都是“正面=1”的指示变量。对比两种情况：<b>X、Y 是同一枚硬币</b> vs <b>X、Y 是两枚独立的硬币</b>。
+<div class="ctl">正面概率 p = <input type="range" id="xyP" min="0.05" max="0.95" step="0.05" value="0.5" oninput="xyRun()"> <b id="xyPv">0.5</b><button onclick="xyRun()">再模拟 10000 次</button></div>
+<div class="out" id="xyOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>事件独立：<b>P[A∧B] = P[A]·P[B]</b>（同时发生的概率=各自概率相乘）。相互独立要求<b>每一个子集</b>都满足乘积；两两独立只要求每一对。你点“三个一起”时 1/4 ≠ 1/8，说明 A、B 一旦发生，C 就板上钉钉了——C 对 A、B 是“有信息”的。</p>
+<p>加法永远成立：E[X+Y]=E[X]+E[Y]。乘法一般<b>不</b>成立：同一枚硬币时 XY=X，E[XY]=p，但 E[X]E[Y]=p²（你拖的 p）。<b>但若 X、Y 独立，则 E[XY]=E[X]E[Y]</b>（两枚独立硬币那一栏：约 p²）。</p>
+<p>证明思路：E[X]E[Y]=Σₐ Σ_b ab·P[X=a]P[Y=b]，用独立性把 P[X=a]P[Y=b] 换成 P[X=a∧Y=b]，就得到 E[XY]。例：两个独立骰子 E[X₁X₂]=3.5×3.5=12.25。</p>
+<div class="key">✨ 记住这一句：独立 ⇒ 乘积可拆；反过来不行。两两独立 ≠ 相互独立，后面的方差和哈希只需要“两两”。</div></div>
+</div>
+
+<!-- ========== 6 ========== -->
+<div class="card" id="s6">
+<h2>6 应用：通用哈希（Universal hashing）</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+你要把很多单词塞进 M 个格子的表里，希望<b>别撞车</b>（两个不同单词进同一格叫“碰撞”）。如果哈希函数是固定的，坏人总能构造一批全撞的词。办法：<b>随机</b>选一个函数！选完之后它就固定了，查找时能重复得到同一结果。有趣的是，我们只要求“任意两个不同单词撞车概率 ≤ 1/M”，也就是只需<b>两两</b>的随机性。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩</div>
+哈希函数 = 一个<b>随机的 0/1 矩阵 A</b>（b 行 u 列），h(s)=A·s（按 mod 2 做乘法：乘完加起来，只看奇偶）。输入两个不同的 0/1 串 s、s′，看它们会不会撞；再随机抽很多矩阵统计碰撞频率，应该≈1/2ᵇ。
+<div class="ctl">s = <input type="text" id="hs1" value="1100" size="12" oninput="hashAll()"> s′ = <input type="text" id="hs2" value="0110" size="12" oninput="hashAll()"> 输出位数 b = <input type="range" id="hb" min="1" max="4" value="2" oninput="hashAll()"> <b id="hbv">2</b>（表大小 M=2ᵇ=<b id="hM">4</b>）</div>
+<div class="ctl"><button class="alt" onclick="hashNew()">重新随机一个矩阵 A</button><button onclick="hashSim(100)">抽 100 个矩阵</button><button onclick="hashSim(10000)">抽 10000 个矩阵</button><button class="alt" onclick="hashSimReset()">清零</button></div>
+<div id="hashShow" class="scroll"></div>
+<div class="out" id="hashOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>通用（universal）</b>：对任意 s≠s′，<b>P<sub>h←H</sub>[h(s)=h(s′)] ≤ 1/M</b>——“撞车概率不超过完全随机时的水平”。h←H 表示“从哈希家族 H 里随机抽一个 h”。</p>
+<p><b>Claim</b>：上面的随机矩阵哈希，P[h(s)=h(s′)] = 1/2ᵇ。为什么？s≠s′ 说明某一位 i 不同。先随机定好除第 i 列以外的列，h(s) 就定了；第 i 列有 2ᵇ 种取法，每种让 h(s′) 变成不同的值，恰好遍历全部 2ᵇ 个值，只有 1 个等于 h(s)。概率=1/2ᵇ。你拖的 b 就是这里的 b，统计出的频率在贴着 1/2ᵇ 跳。</p>
+<p><b>命题</b>：期望碰撞数 ≤ |S|/M。证明又是指示变量套路：C<sub>s,s′</sub> 是“s 与 s′ 撞了吗”，C<sub>s</sub>=Σ<sub>s′≠s</sub>C<sub>s,s′</sub>，E[C<sub>s</sub>]=Σ P[碰撞] ≤ (|S|−1)/M ≤ |S|/M。例：存 1000 个单词、M=1000，查一个词平均遇到不到 1 个冲突。</p>
+<div class="key">✨ 记住这一句：哈希只需要“任意两个元素”的撞车概率小，两两独立就够了，用一个小矩阵就能实现，不用存巨大的随机查表。</div></div>
+</div>
+
+<!-- ========== 7 ========== -->
+<div class="card" id="s7">
+<h2>7 三个常用分布：Bernoulli、二项、几何</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+<b>Bernoulli(p)</b>：抛一次“正面概率 p”的歪硬币，正面=1，反面=0。<b>二项</b>（Binomial）：这样的硬币抛 n 次，数“一共几次正面”。<b>几何</b>（Geometric）：不停抛，数“抛到第几次才出现第一个正面”。p=1/6 的事，平均要试 6 次；p=1/100，平均要试 100 次。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ①：二项分布</div>
+拖 n 和 p，蓝柱是理论概率 P[Zₙ=k]（JS 用公式算出），橙点是你的模拟频率。竖虚线=期望 np。
+<div class="ctl">n = <input type="range" id="bn" min="1" max="60" value="12" oninput="binDraw(true)"> <b id="bnv">12</b>　p = <input type="range" id="bp" min="0" max="1" step="0.01" value="0.3" oninput="binDraw(true)"> <b id="bpv">0.30</b></div>
+<div class="ctl"><button onclick="binSim(100)">抛 100 轮</button><button onclick="binSim(10000)">抛 10000 轮</button><button class="alt" onclick="binDraw(true)">清零模拟</button>　看某个 k：<input type="number" id="bk" min="0" max="60" value="3" style="width:70px" oninput="binDraw(false)"></div>
+<svg id="binSvg" viewBox="0 0 600 260"></svg>
+<div class="out" id="binOut"></div>
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ②：几何分布</div>
+拖 p，然后“模拟”——每一轮抛到第一个正面为止，记录抛了几次。看平均次数是否≈1/p。
+<div class="ctl">p = <input type="range" id="gp" min="0.02" max="1" step="0.01" value="0.2" oninput="geoReset()"> <b id="gpv">0.20</b></div>
+<div class="ctl"><button onclick="geoSim(1)">再来 1 轮</button><button onclick="geoSim(100)">来 100 轮</button><button onclick="geoSim(10000)">来 10000 轮</button><button class="alt" onclick="geoReset()">清零</button></div>
+<svg id="geoSvg" viewBox="0 0 600 260"></svg>
+<div class="out" id="geoOut"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>Bernoulli(p)</b>：P[X=1]=p，P[X=0]=1−p，E[X]=p。指示变量就是它。多次独立重复同一枚硬币叫 <b>i.i.d.</b>（独立同分布：independent and identically distributed）。</p>
+<p><b>二项 Binomial(n,p)</b>：Zₙ=X₁+…+Xₙ，<b>E[Zₙ]=np</b>（线性性，完全没用独立性！），<b>P[Zₙ=k]=C(n,k)·pᵏ(1−p)ⁿ⁻ᵏ</b>。后者必须用独立性：每个“恰有 k 个 1”的序列概率都是 pᵏ(1−p)ⁿ⁻ᵏ（各次相乘），这样的序列共 C(n,k)=n!/(k!(n−k)!) 个（“n 个里选 k 个”）。例：抛 4 次公平硬币恰 2 次正面：C(4,2)/16=6/16=3/8。</p>
+<p><b>几何 Geometric(p)</b>：P[Y=i]=(1−p)^(i−1)·p（前 i−1 次反面，第 i 次正面），<b>E[Y]=1/p</b>。你滑动的 p 就是单次成功概率，模拟平均数贴着 1/p。推导见下面的例题 3。</p>
+<div class="key">✨ 记住这一句：二项的期望 np 靠线性性；几何的期望 1/p 靠“一步之后问题重新开始”。</div></div>
+</div>
+
+<!-- ========== Examples ========== -->
+<div class="card" id="ex">
+<h2>课上例题（一步一步点）</h2>
+<h3>例题 1：洗牌，平均几张牌回到原位？</h3>
+<div class="steps" id="ex1"></div>
+<h3>例题 2：随机游走的股票，什么策略最赚钱？</h3>
+<div class="seg play"><div class="tag">🎮 先自己试一试</div>
+股票每天 50% 涨 $1、50% 跌 $1（跌到 0 就停在 0）。本金 $20，起始股价 $10，每天开始前可以决定持有几股（不能借钱）。选一种策略跑模拟——不管多花哨，平均收益都≈0（右边显示的标准误差是“平均值本身的抖动”）。
+<div class="ctl">策略：<select id="stS" onchange="stReset()">
+<option value="hold">一直持有 5 股</option>
+<option value="stop">赚到 $10 就全卖出、之后空仓</option>
+<option value="trend">昨天涨了就满仓，昨天跌了就空仓</option>
+<option value="allin">每天满仓</option>
+<option value="rand">每天随机决定持股数</option>
+<option value="mart">亏了就加倍买、赚了就只买 1 股</option></select>
+天数 = <input type="range" id="stD" min="5" max="365" value="100" oninput="stReset()"> <b id="stDv">100</b></div>
+<div class="ctl"><button onclick="stRun(1)">跑 1 年</button><button onclick="stRun(100)">跑 100 年</button><button onclick="stRun(10000)">跑 10000 年</button><button class="alt" onclick="stReset()">清零</button></div>
+<svg id="stSvg" viewBox="0 0 600 250"></svg>
+<div class="out" id="stOut"></div></div>
+<div class="steps" id="ex2"></div>
+
+<h3>例题 3：几何分布的期望为什么是 1/p？</h3>
+<div class="steps" id="ex3"></div>
+
+<h3>例题 4：一个具体的通用哈希（u=3, b=2）</h3>
+<div class="steps" id="ex4"></div>
+</div>
+
+<!-- ========== Quiz ========== -->
+<div class="card" id="quiz">
+<h2>自测</h2>
+<div id="quizBox"></div>
+</div>
+
+<!-- ========== Summary ========== -->
+<div class="card" id="sum">
+<h2>本课小结：一句话速查卡</h2>
+<div class="scroll"><table>
+<tr><th>内容</th><th>公式</th><th>一句话</th></tr>
+<tr><td>事件概率</td><td>P[A]=Σ<sub>ω∈A</sub>ν(ω)</td><td>把结果的权重加起来</td></tr>
+<tr><td>期望</td><td>E[X]=Σν(ω)X(ω)=Σₐ a·P[X=a]</td><td>加权平均</td></tr>
+<tr><td>指示变量</td><td>E[X_A]=P[A]</td><td>概率就是 0/1 变量的期望</td></tr>
+<tr><td><b>线性性</b></td><td>E[X+Y]=E[X]+E[Y]</td><td>不需要独立！</td></tr>
+<tr><td>条件概率</td><td>P[B|A]=P[A∧B]/P[A]</td><td>缩小空间再归一化</td></tr>
+<tr><td>全期望</td><td>E[X]=ΣP[Aᵢ]E[X|Aᵢ]</td><td>分情况加权</td></tr>
+<tr><td>独立</td><td>P[A∧B]=P[A]P[B]</td><td>互不影响；两两≠相互</td></tr>
+<tr><td>独立⇒乘积</td><td>E[XY]=E[X]E[Y]</td><td>仅独立时成立</td></tr>
+<tr><td>通用哈希</td><td>P[h(s)=h(s′)]≤1/M</td><td>只需两两独立；随机矩阵 A·s mod 2</td></tr>
+<tr><td>二项</td><td>E=np；P[k]=C(n,k)pᵏ(1−p)ⁿ⁻ᵏ</td><td>n 次试验的成功次数</td></tr>
+<tr><td>几何</td><td>E=1/p</td><td>等第一次成功</td></tr>
+</table></div>
+<div class="nav"><span>← 上一课（本站无）</span><a href="l10-probabilistic-method.html">下一课：L10 概率方法 →</a></div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ---------- 工具 ---------- */
+function $(id){return document.getElementById(id);}
+function gcd(a,b){return b?gcd(b,a%b):Math.abs(a);}
+function frac(a,b){if(a===0)return "0";var g=gcd(a,b);return (a/g)+"/"+(b/g);}
+function f(x,d){return Number(x).toFixed(d===undefined?3:d);}
+var NS="http://www.w3.org/2000/svg";
+function T(x,y,s,opt){opt=opt||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(opt.size||12)+'" fill="'+(opt.fill||'#444')+'" text-anchor="'+(opt.anchor||'middle')+'"'+(opt.w?' font-weight="'+opt.w+'"':'')+'>'+s+'</text>';}
+/* 柱状图：labels, bars(蓝柱), marks(橙色标记，可为null), ymax */
+function drawBars(svg,labels,bars,marks,ymax,opt){
+  opt=opt||{};var W=600,H=opt.H||260,L=44,R=12,Tp=14,B=34,pw=W-L-R,ph=H-Tp-B,n=labels.length;
+  if(!ymax||ymax<=0)ymax=1;var s='';
+  for(var t=0;t<=4;t++){var yv=ymax*t/4,y=Tp+ph-ph*t/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e5e5dc"/>'+T(L-5,y+4,f(yv,ymax<0.1?3:2),{anchor:'end',size:11});}
+  var bw=pw/n;
+  for(var i=0;i<n;i++){
+    var x=L+i*bw,h=ph*Math.min(bars[i]/ymax,1);
+    s+='<rect x="'+(x+bw*0.12)+'" y="'+(Tp+ph-h)+'" width="'+(bw*0.76)+'" height="'+h+'" fill="'+(opt.color||'#2f6fed')+'" opacity="'+(opt.hl===i?1:0.85)+'"'+(opt.hl===i?' stroke="#e8590c" stroke-width="2"':'')+'/>';
+    if(marks&&marks[i]!==null&&marks[i]!==undefined){var my=Tp+ph-ph*Math.min(marks[i]/ymax,1);
+      if(opt.markDot)s+='<circle cx="'+(x+bw/2)+'" cy="'+my+'" r="'+Math.min(4,bw*0.3)+'" fill="#e8590c"/>';
+      else s+='<line x1="'+(x+bw*0.04)+'" x2="'+(x+bw*0.96)+'" y1="'+my+'" y2="'+my+'" stroke="#e8590c" stroke-width="3"/>';}
+    var step=Math.ceil(n/(opt.maxLab||20));
+    if(i%step===0)s+=T(x+bw/2,H-B+15,labels[i],{size:11});
+  }
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(Tp+ph)+'" y2="'+(Tp+ph)+'" stroke="#888"/>';
+  if(opt.xlab)s+=T(W/2,H-4,opt.xlab,{size:12,fill:'#666'});
+  if(opt.vlines){for(var k=0;k<opt.vlines.length;k++){var v=opt.vlines[k];var vx=L+(v.x-opt.x0+0.5)*bw;
+    s+='<line x1="'+vx+'" x2="'+vx+'" y1="'+Tp+'" y2="'+(Tp+ph)+'" stroke="'+v.c+'" stroke-width="2" '+(v.dash?'stroke-dasharray="5 4"':'')+'/>';}}
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=s;
+}
+/* 折线图 */
+function drawLine(svg,series,refY,ymin,ymax,xl){
+  var W=600,H=170,L=44,R=12,Tp=12,B=26,pw=W-L-R,ph=H-Tp-B;var s='';
+  for(var t=0;t<=4;t++){var yv=ymin+(ymax-ymin)*t/4,y=Tp+ph-ph*t/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e5e5dc"/>'+T(L-5,y+4,f(yv,2),{anchor:'end',size:11});}
+  function Y(v){return Tp+ph-ph*Math.max(0,Math.min(1,(v-ymin)/(ymax-ymin)));}
+  if(refY!==null)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(refY)+'" y2="'+Y(refY)+'" stroke="#e8590c" stroke-width="2" stroke-dasharray="6 4"/>';
+  var n=series.length;if(n>1){var p='';for(var i=0;i<n;i++){p+=(i?'L':'M')+(L+pw*i/(n-1)).toFixed(1)+' '+Y(series[i]).toFixed(1);}
+    s+='<path d="'+p+'" fill="none" stroke="#2f6fed" stroke-width="2"/>';}
+  if(xl)s+=T(W/2,H-4,xl,{size:11,fill:'#666'});
+  svg.innerHTML=s;
+}
+function binom(n,k){var r=1;for(var i=1;i<=k;i++)r=r*(n-k+i)/i;return r;}
+var LF=[0];for(var _i=1;_i<=300;_i++)LF[_i]=LF[_i-1]+Math.log(_i);
+function pmfBin(n,p,k){if(k<0||k>n)return 0;if(p<=0)return k===0?1:0;if(p>=1)return k===n?1:0;return Math.exp(LF[n]-LF[k]-LF[n-k]+k*Math.log(p)+(n-k)*Math.log(1-p));}
+
+/* ---------- 1 骰子 ---------- */
+var dieA={};
+function dieW(){return $('dieType').value==='fair'?[1,1,1,1,1,1].map(function(){return 1/6;}):[0.1,0.1,0.1,0.1,0.1,0.5];}
+function dieSet(a){dieA={};a.forEach(function(x){dieA[x]=true;});dieDraw();}
+function dieDraw(){
+  var w=dieW(),h='';
+  for(var i=1;i<=6;i++)h+='<span class="chip'+(dieA[i]?' on':'')+'" onclick="dieA['+i+']=!dieA['+i+'];dieDraw()">'+i+'</span>';
+  $('dieChips').innerHTML='事件 A 包含：'+h;
+  var x=10,s='',tot=0,parts=[];
+  for(var j=0;j<6;j++){var ww=w[j]*580;s+='<rect x="'+x+'" y="10" width="'+ww+'" height="50" fill="'+(dieA[j+1]?'#2f6fed':'#dde4f3')+'" stroke="#fff" stroke-width="2"/>'+T(x+ww/2,40,String(j+1),{size:20,fill:dieA[j+1]?'#fff':'#555',w:700})+T(x+ww/2,78,f(w[j],2),{size:12});x+=ww;if(dieA[j+1]){tot+=w[j];parts.push($('dieType').value==='fair'?'1/6':f(w[j],2));}}
+  $('dieSvg').innerHTML=s;
+  $('dieOut').innerHTML='所有蛋糕块加起来 = <b>'+f(w.reduce(function(a,b){return a+b;},0),2)+'</b>。 P[A] = '+(parts.length?parts.join(' + ')+' = ':'（空集）')+'<b>'+f(tot,3)+'</b>'+($('dieType').value==='fair'&&parts.length?'（= '+frac(parts.length,6)+'）':'');
+}
+$('dieType').onchange=dieDraw;
+
+/* ---------- 2 两个骰子 ---------- */
+var d2={cnt:new Array(13).fill(0),n:0,sum:0};
+function dice2reset(){d2={cnt:new Array(13).fill(0),n:0,sum:0};dice2draw();}
+function dice2(k){for(var i=0;i<k;i++){var a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);d2.cnt[a+b]++;d2.sum+=a+b;d2.n++;}dice2draw();}
+function dice2draw(){
+  var lab=[],bars=[],marks=[];for(var s=2;s<=12;s++){lab.push(String(s));bars.push(d2.n?d2.cnt[s]/d2.n:0);marks.push((6-Math.abs(s-7))/36);}
+  var vl=[{x:7,c:'#e8590c'}];if(d2.n)vl.push({x:d2.sum/d2.n,c:'#222',dash:true});
+  drawBars($('dice2Svg'),lab,bars,marks,0.2,{x0:2,vlines:vl,xlab:'点数和 X',maxLab:11});
+  var E=0;for(var s2=2;s2<=12;s2++)E+=s2*(6-Math.abs(s2-7))/36;
+  $('dice2Out').innerHTML='已掷 <b>'+d2.n+'</b> 次；模拟平均值 = <b>'+(d2.n?f(d2.sum/d2.n,3):'—')+'</b>；理论 E[X] = '+f(E,3)+'。　例：P[X=8]=5/36≈'+f(5/36,3)+(d2.n?'，你的频率 '+f(d2.cnt[8]/d2.n,3):'');
+  $('e2theory').textContent='Σ a·P[X=a] = 2·1/36+3·2/36+…+12·1/36 = '+f(E,2);
+}
+
+/* ---------- 3 洗牌 ---------- */
+var sh={hist:[],cnt:[],n:0,sum:0,c1:0};
+function shReset(){var n=+$('shN').value;$('shNv').textContent=n;sh={hist:[],cnt:new Array(9).fill(0),n:0,sum:0,c1:0};shDraw();}
+function shuf(runs){
+  var N=+$('shN').value,a=new Array(N),every=Math.max(1,Math.floor(runs/40));
+  for(var r=0;r<runs;r++){
+    for(var i=0;i<N;i++)a[i]=i;
+    for(var i2=N-1;i2>0;i2--){var j=Math.floor(Math.random()*(i2+1));var t=a[i2];a[i2]=a[j];a[j]=t;}
+    var x=0;for(var k=0;k<N;k++)if(a[k]===k)x++;
+    if(a[0]===0)sh.c1++;
+    sh.cnt[Math.min(x,8)]++;sh.n++;sh.sum+=x;
+    if(r%every===every-1||runs===1)sh.hist.push(sh.sum/sh.n);
+  }
+  if(sh.hist.length>400)sh.hist=sh.hist.slice(-400);
+  shDraw();
+}
+function shDraw(){
+  var lab=[],bars=[];for(var k=0;k<=8;k++){lab.push(k===8?'8+':String(k));bars.push(sh.n?sh.cnt[k]/sh.n:0);}
+  drawBars($('shHist'),lab,bars,null,1,{H:220,xlab:'不动点个数 X'});
+  drawLine($('shLine'),sh.hist,1,0,Math.max(2,Math.ceil(Math.max.apply(null,sh.hist.concat([1.5])))),'模拟进程 →（平均不动点数）');
+  var N=+$('shN').value;
+  $('shOut').innerHTML='n='+N+'，已洗 <b>'+sh.n+'</b> 次；平均不动点数 = <b>'+(sh.n?f(sh.sum/sh.n,3):'—')+'</b>（理论 E[X]=n·(1/n)=<b>1</b>）。<br>第 1 张牌留在原位的比例 = '+(sh.n?f(sh.c1/sh.n,3):'—')+'（理论 1/n = '+f(1/N,3)+'）。';
+}
+
+/* ---------- 4 条件概率 ---------- */
+var cA={},cB={};
+function cell(a,b){return a*10+b;}
+function cPre(w,k){
+  var set={};
+  for(var a=1;a<=6;a++)for(var b=1;b<=6;b++){var ok=false;
+    if(k==='even')ok=(a+b)%2===0;if(k==='first6')ok=a>=4;if(k==='sum8')ok=a+b>=8;if(k==='dbl')ok=a===b;
+    if(ok)set[cell(a,b)]=true;}
+  if(w==='A')cA=set;else cB=set;cDraw();
+}
+function cDraw(){
+  var s='',cs=50,o=30,nA=0,nB=0,nAB=0,sA=0,sAc=0,nAc=0,tot=0;
+  s+=T(o+3*cs,12,'第二个骰子',{size:12})+T(10,o+3*cs,'↓',{size:12});
+  for(var a=1;a<=6;a++){s+=T(o+(a-0.5)*cs,26,String(a),{size:11});s+=T(22,o+(a-0.5)*cs+4,String(a),{size:11});}
+  for(var a=1;a<=6;a++)for(var b=1;b<=6;b++){
+    var c=cell(a,b),ia=!!cA[c],ib=!!cB[c];
+    var fill=ia&&ib?'#c3a6ff':ia?'#a5c4ff':ib?'#ffc9a3':'#fff';
+    s+='<rect data-a="'+a+'" data-b="'+b+'" x="'+(o+(b-1)*cs)+'" y="'+(o+(a-1)*cs)+'" width="'+cs+'" height="'+cs+'" fill="'+fill+'" stroke="#999" style="cursor:pointer"/>'+T(o+(b-0.5)*cs,o+(a-0.5)*cs+5,String(a+b),{size:15,fill:'#444'});
+    if(ia){nA++;sA+=a+b;}else{nAc++;sAc+=a+b;}if(ib)nB++;if(ia&&ib)nAB++;tot+=a+b;
+  }
+  var svg=$('cSvg');svg.innerHTML=s;
+  svg.querySelectorAll('rect[data-a]').forEach(function(r){r.onclick=function(){
+    var m=document.querySelector('input[name=cmode]:checked').value,c=cell(+r.dataset.a,+r.dataset.b),S=m==='A'?cA:cB;S[c]=!S[c];cDraw();};});
+  var h='P[A] = '+nA+'/36 = '+f(nA/36)+'；P[B] = '+nB+'/36 = '+f(nB/36)+'；P[A∧B] = '+nAB+'/36 = '+f(nAB/36)+'<br>';
+  if(nA>0)h+='<b>P[B|A] = P[A∧B]/P[A] = '+nAB+'/'+nA+' = '+f(nAB/nA)+'</b>　（缩小到 A 的 '+nA+' 格，其中 '+nAB+' 格属于 B）';else h+='A 为空，条件概率没有意义——先选点格子。';
+  h+='<br>';
+  if(nA>0&&nA<36){var EA=sA/nA,EAc=sAc/nAc;h+='E[X|A] = '+f(EA,2)+'；E[X|Aᶜ] = '+f(EAc,2)+'；全期望：P[A]·E[X|A]+P[Aᶜ]·E[X|Aᶜ] = '+f(nA/36,3)+'×'+f(EA,2)+' + '+f(nAc/36,3)+'×'+f(EAc,2)+' = <b>'+f(nA/36*EA+nAc/36*EAc,3)+'</b> = E[X]='+f(tot/36,3)+' ✓';}
+  else if(nA===36)h+='A 是整个空间，E[X|A]=E[X]=7。';
+  if(nA>0){var ind=Math.abs(nAB/36-nA/36*nB/36)<1e-12;h+='<br>A、B '+(ind?'<span class="ok">恰好独立</span>（P[A∧B]=P[A]P[B]）':'<span class="bad">不独立</span>（P[A∧B]='+f(nAB/36,3)+' ≠ P[A]P[B]='+f(nA/36*nB/36,3)+'）');}
+  $('cOut').innerHTML=h;
+}
+
+/* ---------- 5 独立 ---------- */
+var coins=[[1,1],[1,0],[0,1],[0,0]]; // 1=正面
+var evs={A:function(o){return o[0]===1;},B:function(o){return o[1]===1;},C:function(o){return o[0]===o[1];}};
+var evName={A:'A 第一枚正面',B:'B 第二枚正面',C:'C 两枚相同'};
+function indChk(ks){
+  var cnt=0,prod=1;
+  coins.forEach(function(o){if(ks.every(function(k){return evs[k](o);}))cnt++;});
+  var pj=cnt/4,desc=[];
+  ks.forEach(function(k){var c=0;coins.forEach(function(o){if(evs[k](o))c++;});prod*=c/4;desc.push('P['+k+']='+frac(c,4));});
+  var ok=Math.abs(pj-prod)<1e-12;
+  var row='<tr><td>'+ks.join(' ∧ ')+'</td><td>'+desc.join('，')+'</td><td>同时发生 '+cnt+'/4 = '+frac(cnt,4)+'</td><td>各自相乘 = '+f(prod,4)+'</td><td>'+(ok?'<span class="ok">相等 ✓</span>':'<span class="bad">不等 ✗</span>')+'</td></tr>';
+  var tb=$('indTab');if(!tb.innerHTML)tb.innerHTML='<tr><th>检验</th><th>单个概率</th><th>P[同时]</th><th>乘积</th><th>结论</th></tr>';
+  tb.innerHTML+=row;
+  var msg='';
+  if(ks.length===2)msg=ok?'这一对是独立的。':'这一对不独立。';
+  else msg=ok?'三个一起也满足乘积。':'<b>三个一起不满足乘积：P[A∧B∧C]=1/4，而 P[A]P[B]P[C]=1/8。</b>所以 A、B、C <b>两两独立，但不是相互独立</b>——知道 A、B 发生就能推出 C 必然发生。';
+  $('indOut').innerHTML=msg+'（可以把三对两两检验都点一遍）';
+}
+function xyRun(){
+  var p=+$('xyP').value;$('xyPv').textContent=p.toFixed(2);var N=10000,sx=0,sy=0,sxy=0,tx=0,ty=0,txy=0;
+  for(var i=0;i<N;i++){var x=Math.random()<p?1:0;sx+=x;sy+=x;sxy+=x*x;
+    var x2=Math.random()<p?1:0,y2=Math.random()<p?1:0;tx+=x2;ty+=y2;txy+=x2*y2;}
+  $('xyOut').innerHTML='<b>同一枚硬币（X=Y）</b>：E[XY]≈'+f(sxy/N)+'，E[X]E[Y]≈'+f(sx/N*sy/N)+'　→ 理论 p='+f(p,3)+' vs p²='+f(p*p,3)+(Math.abs(p-p*p)>1e-9?' <span class="bad">不等</span>':'')+'<br><b>两枚独立硬币</b>：E[XY]≈'+f(txy/N)+'，E[X]E[Y]≈'+f(tx/N*ty/N)+'　→ 理论都是 p²='+f(p*p,3)+' <span class="ok">相等</span>';
+}
+
+/* ---------- 6 哈希 ---------- */
+var hashA=null,hashHits=0,hashTrials=0;
+function parity(x){var c=0;while(x){c^=x&1;x>>=1;}return c;}
+function hashInputs(){
+  var s1=$('hs1').value.trim(),s2=$('hs2').value.trim(),ok=/^[01]+$/.test(s1)&&/^[01]+$/.test(s2)&&s1.length===s2.length&&s1.length<=12&&s1!==s2;
+  return {s1:s1,s2:s2,ok:ok,u:s1.length,b:+$('hb').value};
+}
+function randMat(b,u){var A=[];for(var i=0;i<b;i++){var r=[];for(var j=0;j<u;j++)r.push(Math.random()<0.5?1:0);A.push(r);}return A;}
+function mulv(A,s){return A.map(function(r){var t=0;for(var j=0;j<r.length;j++)t+=r[j]*(+s[j]);return t%2;});}
+function bin2n(v){return v.reduce(function(a,x){return a*2+x;},0);}
+function hashNew(){var I=hashInputs();if(!I.ok){hashShow();return;}hashA=randMat(I.b,I.u);hashShow();}
+function hashAll(){$('hbv').textContent=$('hb').value;$('hM').textContent=Math.pow(2,+$('hb').value);hashSimReset(true);hashNew();}
+function hashShow(){
+  var I=hashInputs();
+  if(!I.ok){$('hashShow').innerHTML='';$('hashOut').innerHTML='<span class="bad">请输入两个<b>长度相同、不相等</b>、只含 0/1 的串（长度不超过 12）。</span>';return;}
+  if(!hashA||hashA.length!==I.b||hashA[0].length!==I.u)hashA=randMat(I.b,I.u);
+  var h1=mulv(hashA,I.s1),h2=mulv(hashA,I.s2),t='<table class="mat" style="width:auto"><tr><td colspan="'+I.u+'"><b>A（b×u）</b></td><td></td><td><b>s</b></td><td><b>s′</b></td></tr>';
+  for(var i=0;i<I.b;i++){t+='<tr>'+hashA[i].map(function(x){return '<td>'+x+'</td>';}).join('')+'<td>×</td><td>'+(i===0?I.s1:'')+'</td><td>'+(i===0?I.s2:'')+'</td></tr>';}
+  t+='</table>';
+  var coll=bin2n(h1)===bin2n(h2);
+  var detail=hashA.map(function(r,i){return '第'+(i+1)+'行：'+r.map(function(x,j){return x+'·'+I.s1[j];}).join('+')+' = '+(mulv([r],I.s1)[0]===1?'奇':'偶')+' → '+h1[i]+'；　s′：'+(mulv([r],I.s2)[0])+'';}).join('<br>');
+  $('hashShow').innerHTML=t+'<div class="leg">'+detail+'</div>';
+  $('hashOut').innerHTML='h(s)='+h1.join('')+'（'+bin2n(h1)+'），h(s′)='+h2.join('')+'（'+bin2n(h2)+'）→ '+(coll?'<span class="bad">撞车了！</span>':'<span class="ok">没撞。</span>')+'<br>统计：抽了 <b>'+hashTrials+'</b> 个随机矩阵，撞车 <b>'+hashHits+'</b> 次，频率 = <b>'+(hashTrials?f(hashHits/hashTrials,4):'—')+'</b>；理论 1/2ᵇ = <b>'+f(1/Math.pow(2,I.b),4)+'</b>';
+}
+function hashSimReset(silent){hashHits=0;hashTrials=0;if(!silent)hashShow();}
+function hashSim(k){var I=hashInputs();if(!I.ok){hashShow();return;}
+  for(var i=0;i<k;i++){var A=randMat(I.b,I.u);if(bin2n(mulv(A,I.s1))===bin2n(mulv(A,I.s2)))hashHits++;hashTrials++;}hashShow();}
+
+/* ---------- 7 二项 ---------- */
+var bs={cnt:null,n:0};
+function binDraw(reset){
+  var n=+$('bn').value,p=+$('bp').value,k=Math.min(+$('bk').value||0,n);
+  $('bnv').textContent=n;$('bpv').textContent=p.toFixed(2);$('bk').max=n;
+  if(reset||!bs.cnt||bs.cnt.length!==n+1){bs={cnt:new Array(n+1).fill(0),n:0};}
+  var lab=[],bars=[],marks=[],ymax=0;
+  for(var i=0;i<=n;i++){lab.push(String(i));var v=pmfBin(n,p,i);bars.push(v);ymax=Math.max(ymax,v);marks.push(bs.n?bs.cnt[i]/bs.n:null);if(bs.n)ymax=Math.max(ymax,bs.cnt[i]/bs.n);}
+  ymax=Math.min(1,Math.ceil(ymax*1.1*20)/20);
+  drawBars($('binSvg'),lab,bars,marks,ymax,{markDot:true,hl:k,xlab:'正面次数 k',vlines:[{x:n*p,c:'#222',dash:true}],x0:0,maxLab:21});
+  var sm=0;for(var j=0;j<=n;j++)sm+=pmfBin(n,p,j);
+  $('binOut').innerHTML='期望 np = <b>'+f(n*p,2)+'</b>（虚线）。P[Zₙ='+k+'] = C('+n+','+k+')·'+f(p,2)+'^'+k+'·'+f(1-p,2)+'^'+(n-k)+' = <b>'+f(pmfBin(n,p,k),4)+'</b>（C('+n+','+k+')≈'+(n<=60?binom(n,k).toPrecision(4):'')+'）；所有柱子加起来 = '+f(sm,4)+(bs.n?'<br>已模拟 '+bs.n+' 轮：平均正面数 = <b>'+f(bs.sum/bs.n,3)+'</b>，该 k 的频率 = '+f(bs.cnt[k]/bs.n,4):'');
+}
+function binSim(r){var n=+$('bn').value,p=+$('bp').value;if(!bs.cnt||bs.cnt.length!==n+1)bs={cnt:new Array(n+1).fill(0),n:0,sum:0};if(!bs.sum)bs.sum=0;
+  for(var i=0;i<r;i++){var z=0;for(var j=0;j<n;j++)if(Math.random()<p)z++;bs.cnt[z]++;bs.n++;bs.sum+=z;}binDraw(false);}
+
+/* ---------- 7 几何 ---------- */
+var gs={cnt:{},n:0,sum:0};
+function geoReset(){gs={cnt:{},n:0,sum:0};$('gpv').textContent=(+$('gp').value).toFixed(2);geoDraw();}
+function geoSim(r){var p=+$('gp').value;for(var i=0;i<r;i++){var y=1;while(Math.random()>=p)y++;gs.cnt[y]=(gs.cnt[y]||0)+1;gs.n++;gs.sum+=y;}geoDraw();}
+function geoDraw(){
+  var p=+$('gp').value,K=Math.max(8,Math.min(40,Math.ceil(4/p))),lab=[],bars=[],marks=[],ymax=p;
+  for(var i=1;i<=K;i++){lab.push(String(i));bars.push(Math.pow(1-p,i-1)*p);marks.push(gs.n?(gs.cnt[i]||0)/gs.n:null);if(gs.n)ymax=Math.max(ymax,(gs.cnt[i]||0)/gs.n);}
+  ymax=Math.min(1,Math.ceil(ymax*1.1*20)/20);
+  drawBars($('geoSvg'),lab,bars,marks,ymax,{markDot:true,xlab:'第一次成功时已抛的次数 i',vlines:[{x:1/p,c:'#222',dash:true}],x0:1,maxLab:20});
+  $('geoOut').innerHTML='蓝柱 = 理论 (1−p)^(i−1)·p，橙点 = 模拟频率，虚线 = 1/p='+f(1/p,2)+'。<br>已模拟 <b>'+gs.n+'</b> 轮，平均抛的次数 = <b>'+(gs.n?f(gs.sum/gs.n,3):'—')+'</b>；理论 E[Y]=1/p=<b>'+f(1/p,3)+'</b>。';
+}
+
+/* ---------- 例题2：股票 ---------- */
+var st={paths:[],n:0,sum:0,sq:0};
+function stReset(){$('stDv').textContent=$('stD').value;st={paths:[],n:0,sum:0,sq:0};stDraw();}
+function stPath(strat,days){
+  var m=20,price=10,profit=0,prevSh=0,lastUp=true,stopped=false,path=[0];
+  for(var d=0;d<days;d++){
+    var W=m+profit,afford=price>0?Math.floor(W/price):0,sh=0;
+    if(strat==='hold')sh=Math.min(5,afford);
+    else if(strat==='stop'){if(profit>=10)stopped=true;sh=stopped?0:Math.min(5,afford);}
+    else if(strat==='trend')sh=lastUp?afford:0;
+    else if(strat==='allin')sh=afford;
+    else if(strat==='rand')sh=Math.floor(Math.random()*(afford+1));
+    else if(strat==='mart')sh=lastUp?Math.min(1,afford):Math.min(2*prevSh+1,afford);
+    if(price===0)sh=0;
+    var step=Math.random()<0.5?1:-1,np=Math.max(0,price+step);if(price===0)np=0;
+    profit+=sh*(np-price);lastUp=np>price;prevSh=sh;price=np;path.push(profit);
+  }
+  return path;
+}
+function stRun(k){var strat=$('stS').value,days=+$('stD').value;
+  for(var i=0;i<k;i++){var p=stPath(strat,days),e=p[p.length-1];st.n++;st.sum+=e;st.sq+=e*e;st.paths.push(p);if(st.paths.length>25)st.paths.shift();}
+  stDraw();}
+function stDraw(){
+  var days=+$('stD').value,lo=-5,hi=5;
+  st.paths.forEach(function(p){p.forEach(function(v){if(v<lo)lo=v;if(v>hi)hi=v;});});
+  var W=600,H=250,L=48,R=10,Tp=10,B=26,pw=W-L-R,ph=H-Tp-B,s='';
+  function Y(v){return Tp+ph-ph*(v-lo)/(hi-lo);}
+  for(var t=0;t<=4;t++){var v=lo+(hi-lo)*t/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5e5dc"/>'+T(L-5,Y(v)+4,v.toFixed(0),{anchor:'end',size:11});}
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#e8590c" stroke-width="2" stroke-dasharray="6 4"/>';
+  st.paths.forEach(function(p,idx){var d='';for(var i=0;i<p.length;i++)d+=(i?'L':'M')+(L+pw*i/days).toFixed(1)+' '+Y(p[i]).toFixed(1);
+    var last=idx===st.paths.length-1;s+='<path d="'+d+'" fill="none" stroke="#2f6fed" stroke-width="'+(last?2.5:1)+'" opacity="'+(last?1:0.3)+'"/>';});
+  s+=T(W/2,H-4,'第几天 →（纵轴：累计收益 $，橙虚线=0）',{size:11,fill:'#666'});
+  $('stSvg').innerHTML=s;
+  var mean=st.n?st.sum/st.n:0,sd=st.n>1?Math.sqrt(Math.max(0,st.sq/st.n-mean*mean)):0;
+  $('stOut').innerHTML='已跑 <b>'+st.n+'</b> 年；年底平均收益 = <b>'+(st.n?f(mean,3):'—')+'</b>'+(st.n>1?'（标准误差 ± '+f(sd/Math.sqrt(st.n),3)+'，单次收益的标准差 '+f(sd,2)+'）':'')+'；理论期望 = <b>0</b>。<br>单次年底收益可能赚可能亏，但平均下来策略再花哨也是 0。';
+}
+
+/* ---------- 步骤组件 ---------- */
+function mkSteps(id,steps,note){
+  var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){
+    var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;
+  }
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};
+  $(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};
+  show();
+}
+function perms(n){if(n===1)return [[0]];var r=[];perms(n-1).forEach(function(p){for(var k=0;k<=p.length;k++){var q=p.slice();q.splice(k,0,n-1);r.push(q);}});return r;}
+function permTable(hl){
+  var ps=perms(3).sort(function(a,b){return a.join('')<b.join('')?-1:1;}),tot=0,cnt=[0,0,0],h='<div class="scroll"><table><tr><th>排列（位置1,2,3 放的牌）</th><th>X₁</th><th>X₂</th><th>X₃</th><th>X=不动点数</th></tr>';
+  ps.forEach(function(p){var xs=p.map(function(c,i){return c===i?1:0;}),x=xs[0]+xs[1]+xs[2];tot+=x;xs.forEach(function(v,i){cnt[i]+=v;});
+    h+='<tr><td>'+p.map(function(c){return c+1;}).join(' ')+'</td>'+xs.map(function(v){return '<td'+(v?' style="background:#d3f9d8"':'')+'>'+v+'</td>';}).join('')+'<td><b>'+x+'</b></td></tr>';});
+  h+='<tr><td><b>平均（6 种各 1/6）</b></td>'+cnt.map(function(c){return '<td>'+c+'/6 = '+f(c/6,3)+'</td>';}).join('')+'<td><b>'+tot+'/6 = '+f(tot/6,3)+'</b></td></tr></table></div>';
+  return h;
+}
+mkSteps('ex1',[
+ {t:'设 Xᵢ = 1 表示“第 i 张牌回到位置 i”，否则 0。那么不动点总数 X = X₁+X₂+…+Xₙ。（把“个数”拆成 n 个 0/1 的和）'},
+ {t:'以 n=3 为例，把 6 种排列全列出来（绿色=在原位）。看每一列 Xᵢ 的平均：',v:function(){return permTable();}},
+ {t:'每一列的平均都是 2/6=1/3=1/n，即 E[Xᵢ]=P[Xᵢ=1]=1/n。一般情况：洗得完全随机，第 i 张牌落在每个位置的可能性相同，所以是 1/n。'},
+ {t:'线性性：E[X]=E[X₁]+…+E[Xₙ]=n·(1/n)=<b>1</b>。表里最后一格 6 种排列的平均 = 1 就是证据。n=1 时唯一一张牌必在原位，期望 1 ✓；n=2：两种排列各 1/2，不动点分别 2 个和 0 个，期望 1/2·2+1/2·0=1 ✓。',v:function(){var h='<div class="scroll"><table><tr><th>n</th>';for(var n=1;n<=6;n++)h+='<th>'+n+'</th>';h+='</tr><tr><td>E[X]=n·(1/n)</td>';for(var n2=1;n2<=6;n2++)h+='<td>'+f(n2*(1/n2),2)+'</td>';return h+'</tr></table></div>';}},
+ {t:'细节：Xᵢ 之间<b>不独立</b>（例如 n=2 时 X₁=1 就推出 X₂=1）。但线性性不要求独立，所以照样算对。回到上面的滑块把 n 拉到 52 验证一下。'}
+],'无论 n 多大，平均不动点数都是 1；“拆成指示变量再用线性性”不需要独立。');
+
+mkSteps('ex2',[
+ {t:'设 Xₜ=第 t 天的收益，一年总收益 X=X₁+…+X₃₆₅。'},
+ {t:'线性性：E[X]=E[X₁]+…+E[X₃₆₅]。你的策略会让各天收益互相依赖（比如“赚了就全卖”），但线性性不在乎。只要证明每天的 E[Xₜ]=0。'},
+ {t:'算 E[Xₜ]：设 Aₜᵢ=“第 t 天开始时你持有 i 股”这个事件。已知持有 i 股，今天涨跌各一半，收益是 +i 或 −i，所以 E[Xₜ|Aₜᵢ]=½·i+½·(−i)=0（若股价是 0，收益本来就是 0）。',v:function(){var h='<div class="scroll"><table><tr><th>持有股数 i</th><th>涨（½）</th><th>跌（½）</th><th>E[Xₜ | 持有 i 股]</th></tr>';[0,1,3,5].forEach(function(i){h+='<tr><td>'+i+'</td><td>+'+i+'</td><td>−'+i+'</td><td><b>'+f(0.5*i+0.5*(-i),1)+'</b></td></tr>';});return h+'</table></div>';}},
+ {t:'全期望公式：E[Xₜ]=Σᵢ P[Aₜᵢ]·E[Xₜ|Aₜᵢ]=Σᵢ P[Aₜᵢ]·0=0。不管各个 P[Aₜᵢ] 是多少（策略决定），结果都是 0。',v:function(){var ps=[0.3,0.5,0.2],is=[0,1,3],e=0;ps.forEach(function(p,k){e+=p*0;});return '例：若某策略第 t 天持有 0/1/3 股的概率为 0.3/0.5/0.2，则 E[Xₜ]=0.3×0+0.5×0+0.2×0 = <b>'+f(e,1)+'</b>。';}},
+ {t:'所以 E[X]=0+0+…+0=0。上面的模拟就是在验证：任何策略平均都是 0。'}
+],'你每天的持股数是“提前决定”的，而涨跌是公平的，所以每天都是一场公平赌博；一连串公平赌博加起来，总期望还是 0。');
+
+mkSteps('ex3',[
+ {t:'设 Y=第一次出现正面时抛了几次，要算 E[Y]。看第一次抛的结果，分两种情况（全期望公式）。'},
+ {t:'以概率 p 第一次就是正面：只用了 1 次。',v:function(){return '<svg viewBox="0 0 400 70" style="border:0;background:none"><circle cx="40" cy="35" r="18" fill="#2b8a3e"/>'+T(40,40,'正',{fill:'#fff',size:14})+T(200,40,'→ 结束，用了 1 次（概率 p）',{size:14})+'</svg>';}},
+ {t:'以概率 1−p 是反面：已经花了 1 次，之后<b>问题完全重来</b>（独立性：过去的反面不影响未来），还需要平均 E[Y] 次，共 1+E[Y]。',v:function(){return '<svg viewBox="0 0 400 70" style="border:0;background:none"><circle cx="40" cy="35" r="18" fill="#c92a2a"/>'+T(40,40,'反',{fill:'#fff',size:14})+T(230,40,'→ 一切重来：共 1+E[Y]（概率 1−p）',{size:14})+'</svg>';}},
+ {t:'写成式子：E[Y] = p·1 + (1−p)(1+E[Y])　展开得 E[Y] = 1 + (1−p)E[Y]，移项 p·E[Y]=1，所以 <b>E[Y]=1/p</b>。',v:function(){var p=0.2,r=1/p;return '数值检验：p=0.2，E[Y]=5。右边 p·1+(1−p)(1+E[Y]) = '+f(p*1+(1-p)*(1+r),3)+'，等于左边 '+r+' ✓（拖上面几何分布的 p 滑块也能看到）。';}}
+],'“一步之后问题重新开始”的递推，是算期望的强力技巧，随机游走（L15–L16）还会反复用到。');
+
+function ex4v(){
+  var A=[[1,0,1],[0,1,1]],s=[1,1,0],h=mulv(A,s);
+  return {A:A,s:s,h:h};
+}
+mkSteps('ex4',[
+ {t:'输入是 u=3 位二进制，表大小 M=2ᵇ，取 b=2（M=4）。随机选 A 是 b×u=2×3 的 0/1 矩阵，设恰好抽到下面这个 A。',v:function(){return '<span class="m">A = [[1,0,1],[0,1,1]]</span>，输入 <span class="m">s = (1,1,0)ᵀ</span>。'; }},
+ {t:'第 1 行和 s 做“乘了再加”：1·1+0·1+1·0 = 1，mod 2 后还是 1。',v:function(){var o=ex4v();return '第 1 位 = '+(1*1+0*1+1*0)+' mod 2 = <b>'+o.h[0]+'</b>';}},
+ {t:'第 2 行：0·1+1·1+1·0 = 1，mod 2 后是 1。所以 A·s = (1,1)，对应哈希值二进制 11 = <b>3</b>。',v:function(){var o=ex4v();return '第 2 位 = '+(0*1+1*1+1*0)+' mod 2 = <b>'+o.h[1]+'</b>；h(s)=<b>'+bin2n(o.h)+'</b>';}},
+ {t:'Claim：对任意 s≠s′，P[h(s)=h(s′)]=1/2ᵇ=1/4。试试 s′=(0,1,0)：枚举所有 2⁶=64 个矩阵，真的数一数多少个让 h(s)=h(s′)：',v:function(){
+   var sA=[1,1,0],sB=[0,1,0],c=0,tot=0;
+   for(var m=0;m<64;m++){var A=[[0,1,2].map(function(j){return (m>>j)&1;}),[3,4,5].map(function(j){return (m>>j)&1;})];tot++;if(bin2n(mulv(A,sA))===bin2n(mulv(A,sB)))c++;}
+   return '64 个矩阵里撞车 <b>'+c+'</b> 个，占 '+c+'/'+tot+' = <b>'+f(c/tot,4)+'</b>（理论 1/4=0.25）✓。它们在第 1 位不同（s₁=1,s′₁=0），固定其他列后，第 1 列的 4 种取法恰好让 h(s′) 遍历 4 个值，只有 1 个撞。';}},
+],'随机矩阵 A·s（mod 2）是通用哈希：任意两个不同输入撞车概率都是 1/2ᵇ，所以期望碰撞数 ≤ |S|/M。');
+
+/* ---------- 自测 ---------- */
+var quiz=[
+ {q:'随机掷 n 个骰子，6 点的期望个数是多少？',o:['n/6','6/n','n·(5/6)','1/6'],a:0,e:'给每个骰子配指示变量 Xᵢ（是 6 点=1），E[Xᵢ]=1/6，线性性相加得 n/6。'},
+ {q:'一个班 n 个人，生日独立均匀分布在 365 天。期望有多少“对”人同一天生日？',o:['n/365','C(n,2)/365','C(n,2)/365²','n(n−1)'],a:1,e:'每一对撞生日的概率是 1/365，共 C(n,2) 对；给每对配指示变量，线性性相加。（各对之间不相互独立也没关系！）'},
+ {q:'抛一枚正面概率 0.2 的硬币，平均要抛多少次才第一次出现正面？（填数字）',num:true,a:5,e:'几何分布，E=1/p=1/0.2=5。'},
+ {q:'“X 与 Y 独立”和“E[XY]=E[X]E[Y]”哪个更强？例：X 取 −1,0,1 各 1/3，Y=X²。',o:['两者等价','“E[XY]=E[X]E[Y]”更强','“独立”更强：此例中后者成立但前者不成立','此例中两者都不成立'],a:2,e:'E[X]=0，E[Y]=2/3，E[XY]=E[X³]=0=E[X]E[Y]，所以乘积可拆；但 Y 完全由 X 决定，显然不独立。独立 ⇒ 乘积可拆，反过来不行。'}
+];
+(function(){
+  var h='';
+  quiz.forEach(function(q,i){
+    h+='<div style="margin:14px 0"><b>第 '+(i+1)+' 题：</b>'+q.q;
+    if(q.num)h+='<div class="ctl"><input type="number" step="any" id="qn'+i+'" style="width:100px"><button onclick="qNum('+i+')">提交</button></div>';
+    else q.o.forEach(function(o,j){h+='<button class="opt" id="q'+i+'_'+j+'" onclick="qPick('+i+','+j+')">'+String.fromCharCode(65+j)+'. '+o+'</button>';});
+    h+='<div class="fb" id="fb'+i+'"></div></div>';
+  });
+  $('quizBox').innerHTML=h;
+})();
+function qPick(i,j){var q=quiz[i],ok=j===q.a;
+  q.o.forEach(function(_,k){var b=$('q'+i+'_'+k);b.classList.remove('right','wrong');});
+  $('q'+i+'_'+j).classList.add(ok?'right':'wrong');if(!ok)$('q'+i+'_'+q.a).classList.add('right');
+  var fb=$('fb'+i);fb.style.display='block';fb.innerHTML=(ok?'<span class="ok">✔ 正确！</span> ':'<span class="bad">✘ 再想想。</span> ')+q.e;}
+function qNum(i){var v=parseFloat($('qn'+i).value),ok=Math.abs(v-quiz[i].a)<1e-9,fb=$('fb'+i);fb.style.display='block';fb.innerHTML=(ok?'<span class="ok">✔ 正确！</span> ':'<span class="bad">✘ 不对。</span> ')+quiz[i].e;}
+
+/* ---------- 初始化 ---------- */
+dieSet([2,4,6]);dice2draw();shReset();cPre('A','even');cPre('B','sum8');xyRun();hashAll();binDraw(true);geoReset();stReset();
+</script>
+</body>
+</html>

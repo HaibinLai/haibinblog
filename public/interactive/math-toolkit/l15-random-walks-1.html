@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L15 图上的随机游走（1）· 互动讲解</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf7;color:#222;font:17px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:26px;margin:.4em 0}
+h2{font-size:22px;margin:1.6em 0 .5em;border-left:6px solid #2f6fed;padding-left:10px}
+h3{font-size:18px;margin:1.2em 0 .3em;color:#2f6fed}
+.card{background:#fff;border:1px solid #e3e3dc;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);padding:14px 16px;margin:12px 0}
+.hero{background:#eaf1ff;border-color:#c5d8ff}
+.sec-intu{border-left:5px solid #f08c00}.sec-play{border-left:5px solid #2f6fed}.sec-math{border-left:5px solid #2b8a3e}
+.tag{font-weight:700;margin-bottom:4px;display:block}
+.key{background:#fff3bf;border:1px solid #f1d96b;border-radius:10px;padding:10px 14px;margin:12px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.alt{background:#e8590c}button.gray{background:#868e96}
+button:hover{opacity:.88}
+select,input[type=number]{font:inherit;font-size:15px;padding:4px 6px;border-radius:6px;border:1px solid #bbb}
+input[type=range]{vertical-align:middle;width:180px}
+svg{width:100%;height:auto;display:block}
+table{border-collapse:collapse;margin:8px 0;font-size:15px}
+td,th{border:1px solid #ddd;padding:4px 9px;text-align:center}
+th{background:#f1f3f5}
+.out{background:#f8f9fa;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.ok{color:#2b8a3e;font-weight:700}.bad{color:#c92a2a;font-weight:700}.o{color:#e8590c;font-weight:700}
+.step{padding:6px 10px;border-left:3px solid #2f6fed;margin:6px 0;background:#f6f9ff;border-radius:0 8px 8px 0}
+.step.last{background:#fff3bf;border-color:#e8590c}
+.q{margin:12px 0}.q button{display:block;width:100%;text-align:left;margin:4px 0;background:#f1f3f5;color:#222}
+.q button.right{background:#d3f9d8}.q button.wrong{background:#ffe3e3}
+.fb{font-size:15.5px;margin-top:4px}
+code,.mono{font-family:Consolas,monospace;background:#f1f3f5;padding:0 4px;border-radius:4px}
+.nav{display:flex;justify-content:space-between;margin-top:30px}
+.nav a{color:#2f6fed;text-decoration:none;font-weight:700}
+@media(max-width:600px){body{font-size:16px}input[type=range]{width:130px}}
+</style></head><body><div class="wrap">
+
+<h1>L15 图上的随机游走（1）</h1>
+<div class="card hero"><b>这一课一句话：</b>你在迷宫里迷路了，只会"随便挑一条路走"，平均要走多少步才能走出去（或把整个迷宫走遍）？我们用"击中时间 / 通勤时间 / 覆盖时间"来量化它，并且发现：这个问题居然和<b>电路里的电阻</b>有关！</div>
+
+<div class="card"><b>本课路线：</b>① 随机游走长什么样 → ② 三个"时间"怎么定义和算 → ③ 平稳分布（长期来看站在哪的概率最大）→ ④ 定理：走遍整张图不超过 2m(n−1) 步（证明 1）→ ⑤ 电路入门：电压、电流、电阻 → ⑥ 电压 = 概率；通勤时间 = 2m × 有效电阻 → ⑦ 定理的证明 2。</div>
+
+<!-- ============ 1 ============ -->
+<h2>1. 随机游走是什么</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+想象一张地图：圆圈是路口（点），线是马路（边）。你站在某个路口，<b>闭着眼睛等概率地选一条连着这个路口的马路</b>走过去，到了下一个路口再重复。这就是图上的随机游走（Random Walk）。<br>
+记号：n = 点的个数，m = 边的条数，<b>度数 deg(v)</b> = 和点 v 相连的边数。例如三角形里每个点度数是 2。一次从 v 走到某个邻居的概率是 1/deg(v)。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩：点"走一步"，看你走过哪些点（点击图上的点可把起点换到那里）</span>
+<div class="ctl">图：<select id="w1sel"></select>
+<button id="w1a">走 1 步</button><button id="w1b">走 10 步</button><button id="w1c" class="alt">走到走遍为止</button><button id="w1r" class="gray">重来</button></div>
+<svg id="w1svg" viewBox="0 0 420 230"></svg>
+<div class="out" id="w1info"></div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>度数求和：Σ deg(v) = 2m。</b>"Σ"就是把所有点的度数加起来。为什么是 2m？每条边有两个端点，被两个点各数一次。试试星形图：中心 3 + 三个叶子 1+1+1 = 6 = 2×3 ✓。<br>
+这个 2m 会在后面反复出现，请记住它。</div>
+
+<!-- ============ 2 ============ -->
+<h2>2. 三个"时间"：击中、通勤、覆盖</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+你想问三件事：<br>
+① <b>击中时间 H<sub>uv</sub>（Hitting time）</b>：从 u 出发，平均几步才<u>第一次</u>踩到 v？<br>
+② <b>通勤时间 C<sub>uv</sub>（Commute time）</b>：从 u 去 v、再回到 u，平均几步？ C<sub>uv</sub> = H<sub>uv</sub> + H<sub>vu</sub>。<br>
+③ <b>覆盖时间 Cov（Cover time）</b>：从 u 出发，平均几步才把<u>所有点</u>都踩过？图的覆盖时间 Cov<sub>G</sub> 取最倒霉的起点。<br>
+注意：H<sub>uv</sub> 和 H<sub>vu</sub> 不一定相等！从路径的端点走到中间很容易，反过来要多走。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩 A：选起点 u 和终点 v，让电脑真的走 2000 次取平均，和"精确解"对比</span>
+<div class="ctl">图：<select id="w2sel"></select> 从 u=<select id="w2u"></select> 到 v=<select id="w2v"></select>
+<button id="w2go" class="alt">模拟 2000 次</button></div>
+<svg id="w2svg" viewBox="0 0 420 230"></svg>
+<div class="out" id="w2out"></div>
+<div id="w2tab"></div></div>
+<div class="card sec-play"><span class="tag">🎮 动手玩 B：覆盖时间（每个起点各模拟 400 次）</span>
+<div class="ctl">图：<select id="w3sel"></select><button id="w3go" class="alt">开始模拟</button></div>
+<div class="out" id="w3out">点按钮开始。</div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>击中时间的"走一步再重来"方程</b>（和 L9 几何分布同一个套路）：<br>
+<div class="key" style="background:#f6f9ff;border-color:#c5d8ff">H<sub>xv</sub> = 1 + (1/deg(x)) · Σ<sub>w 是 x 的邻居</sub> H<sub>wv</sub>，　H<sub>vv</sub> = 0</div>
+逐符号：<b>1</b> = 你先走的这一步；<b>(1/deg(x))·Σ</b> = 对 x 的所有邻居 w 取平均，因为你等概率去其中任何一个；<b>H<sub>wv</sub></b> = 到了 w 之后"问题重新开始"还要多少步；<b>H<sub>vv</sub>=0</b> = 已经在终点了。<br>
+上面"动手玩 A"里的精确值就是解这个线性方程组得到的。<br>
+覆盖时间的上界 2m(n−1) 会在第 4 节证明；你在"动手玩 B"里看到的"最大值"应当不超过它。</div>
+
+<h3>课上例题 1：三角形里的 H<sub>AB</sub></h3>
+<div class="card" id="ex1"></div>
+<h3>课上例题 2：三点路径 A—B—C 的击中时间</h3>
+<div class="card" id="ex2"></div>
+
+<!-- ============ 3 ============ -->
+<h2>3. 平稳分布：长期来看，你更可能站在哪？</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+想象一个很长的游走。度数大的点"门多"，别人走进来的机会也多，所以你应该更常出现在度数大的点上。更精确：<b>站在点 v 的长期比例 = deg(v)/(2m)</b>。<br>
+换个更漂亮的看法：不看"站在哪个点"，而看"站在哪条<u>有向边</u>上"（刚刚从 u 走到 v，记作 u→v）。一共有 2m 条有向边，长期来看<b>每条有向边的比例都一样，都是 1/(2m)</b>。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩：真的走很多步，数一数每个点被踩的比例，对比 deg(v)/2m</span>
+<div class="ctl">图：<select id="w4sel"></select><button id="w4a">走 100 步</button><button id="w4b">走 10000 步</button><button id="w4c" class="alt">走 200000 步</button><button id="w4r" class="gray">清零</button></div>
+<svg id="w4svg" viewBox="0 0 420 200"></svg>
+<div class="out" id="w4out"></div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>π(v) = deg(v)/(2m)</b>　π 读作"派"，叫<b>平稳分布（stationary distribution）</b>：如果你一开始按这个概率随机放在各点，走一步以后，各点的概率还是这个，不变。<br>
+例：三点路径 A—B—C，m=2：π = (1/4, 1/2, 1/4)。检验：到 B 的概率 = 从 A（概率 1/4，必走向 B）+ 从 C（1/4）= 1/2 ✓；到 A 的概率 = 从 B（1/2）× 走向 A 的概率 1/2 = 1/4 ✓。你拖出来的柱子应该和理论值越来越接近（大数定律）。</div>
+
+<!-- ============ 4 ============ -->
+<h2>4. 主定理：走遍整张图不超过 2m(n−1) 步（证明 1）</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+<b>定理：连通图 G（n 个点 m 条边）满足 Cov<sub>G</sub> ≤ 2m(n−1)。</b>（"连通"= 任意两点之间有路。）<br>
+证明思路是搭积木：① <b>引理</b>：同一条有向边相继被踩两次，中间平均隔 2m 步；② 所以相邻两点的通勤时间 ≤ 2m；③ 取一棵"生成树"（用 n−1 条边把所有点连起来、不成圈），沿着它走一圈，每条边走来回各一次，总共 ≤ (n−1)×2m。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩：验证引理——一条有向边相继两次被踩，平均隔多少步？</span>
+<div class="ctl">图：<select id="w5sel"></select>有向边：<select id="w5e"></select><button id="w5go" class="alt">走 300000 步统计</button></div>
+<div class="out" id="w5out">选一个图和有向边，点按钮。<br>试试选"两个分开的三角形（不连通）"，看看没有连通会怎样。</div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>引理 2.1：同一有向边相继两次经过，期望间隔 = 2m。</b>它和 L9 的几何分布一个意思：如果每步"踩到这条边"的概率是 p = 1/(2m)，平均等 1/p = 2m 步。<br>
+<b>推论</b>：u、v 是邻居时 C<sub>uv</sub> ≤ 2m。（从 v 到 u 再回 v，不会比"等到真的走过 u→v"更久。）<br>
+<b>定理</b>：Cov<sub>G</sub> ≤ Σ<sub>树边</sub> C<sub>uv</sub> ≤ (n−1)·2m。</div>
+
+<h3>课上例题 3：证明引理 2.1（逐步看）</h3>
+<div class="card" id="ex3"></div>
+<h3>课上例题 4：用引理证明 Cov ≤ 2m(n−1)</h3>
+<div class="card" id="ex4"></div>
+
+<h3>这个界紧不紧？三种图亲自试</h3>
+<div class="card sec-play"><span class="tag">🎮 动手玩：拖 n，看实际覆盖时间 vs 上界 2m(n−1)</span>
+<div class="ctl">图族：<select id="w6f"><option value="path">路径（一条线）</option><option value="comp">完全图（人人相连）</option><option value="lol">棒棒糖（一半是团，一半是尾巴）</option></select>
+n = <input type="range" id="w6n" min="4" max="24" value="10"> <span id="w6nv">10</span>
+<button id="w6go" class="alt">模拟（200 次）</button></div>
+<div class="out" id="w6out">点按钮。路径从一端出发；棒棒糖从团里离尾巴最远的点出发。</div></div>
+<div class="card sec-math"><span class="tag">📐 说人话</span>
+• <b>路径</b>：实际 ≈ n²，界是 2(n−1)²，同一量级。顺便一个有用的小公式：路径 0,1,…,N，从 i 出发走到<u>任一端点</u>的期望步数 = <b>i(N−i)</b>（中点 ≈ N²/4）。<br>
+• <b>完全图</b>：m≈n²/2，界是 O(n³)，但实际只有 O(n log n)——每步都等概率跳到别的点，像"集卡片"：已集 k 张，再抽到新的概率 (n−k)/(n−1)，平均 (n−1)/(n−k) 步；加起来 ≈ n ln n。n=3 时：1+2=3。<br>
+• <b>棒棒糖</b>：实际 ≈ n³，界最紧。直觉：你一进到团里，团内的边太多，几乎总被"吸"回去，很难走到尾巴末端（第 6 节用 C=2mR 一眼看出：m≈n²/8，尾巴电阻≈n/2，C≈2·(n²/8)·(n/2)=n³/8）。</div>
+
+<!-- ============ 5 ============ -->
+<h2>5. 电路入门：电压、电流、电阻</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+<b>把电路想成水渠。</b>每个点有一个"<b>高度</b>"（电压 voltage）；每条边是一条水管，水从高处流向低处，这个流量就是<b>电流（current）</b>；水管里有个"<b>水车 / 滤网</b>"，阻碍水流，阻力叫<b>电阻（resistance）R</b>。电池就是"强行把某两个点的高度钉在两个值上"（比如一点钉在 1，另一点钉在 0）。<br>
+只需要两条规则：<br>
+<b>① 基尔霍夫（Kirchhoff）：</b>水不会凭空出现或消失——没接电池的点，流进多少就流出多少。<br>
+<b>② 欧姆（Ohm）：V = I·R。</b>管子两头的高度差 = 流量 × 阻力。<br>
+<b>有效电阻 R<sub>uv</sub>：</b>在 u、v 之间接电池，量总流量 I，R<sub>uv</sub> = 电池电压 / I。就是"把整张复杂的图当成一个大电阻"。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩 A：串联和并联（每个电阻都可调）</span>
+<div class="ctl">R1 = <input type="range" id="w7a" min="1" max="10" value="2"> <b id="w7av">2</b>　R2 = <input type="range" id="w7b" min="1" max="10" value="3"> <b id="w7bv">3</b></div>
+<svg id="w7svg" viewBox="0 0 420 200"></svg>
+<div class="out" id="w7out"></div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>串联（一条路上接两个）：R = R1 + R2。</b>两个水车一前一后，阻力叠加。推导：电流 I 相同，V0−V1 = I·R1，V1−V2 = I·R2，相加得 V0−V2 = I(R1+R2)。<br>
+<b>并联（两条路并排）：1/R = 1/R1 + 1/R2。</b>路变多了，总流量变大，等效阻力变小。推导：两路电流分别是 ΔV/R1 与 ΔV/R2，总电流 = ΔV(1/R1+1/R2) = ΔV/R。<br>
+数字：R1=R2=1 并联得 1/2；R1=1，R2=2 并联：1/R = 1+1/2 = 3/2，R=2/3。<br>
+以后所有边都是 1 欧姆。N 条边串成一条路径：R = N。</div>
+
+<div class="card sec-play"><span class="tag">🎮 动手玩 B：任意小图，一块 1 伏电池接在 A、B 之间</span>
+<div class="ctl">图：<select id="w8sel"></select> 正极 A=<select id="w8a"></select> 负极 B=<select id="w8b"></select></div>
+<svg id="w8svg" viewBox="0 0 420 230"></svg>
+<div class="out" id="w8out"></div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+图上蓝越深电压越高，箭头 ▶ 指水流方向，旁边的小数是电流大小（每条边电阻 1，所以<b>电流 = 两端电压差</b>）。点 B 钉在 0，点 A 钉在 1。<br>
+看总电流 I（从 A 流出的总和），有效电阻 R<sub>AB</sub> = 1/I。例：三角形接在两个顶点：直接那条边电流 1，绕道 A→C→B 的电流 ½，总电流 3/2，R = 2/3，和上面的并联公式一致（1 与 2 并联）。</div>
+
+<!-- ============ 6 ============ -->
+<h2>6. 电网络 ⇄ 随机游走：两个惊人的对应</h2>
+<div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
+<b>对应 1：电压 = 概率。</b>把电池正极接到点集 S（电压 1），负极接到点集 T（电压 0）。没接电池的点 v：基尔霍夫 + 欧姆告诉我们 <b>V<sub>v</sub> = 邻居电压的平均</b>（水流进流出平衡，管子都是 1 欧姆）。<br>
+另一边，从 v 出发做随机游走，问"先到 S 还是先到 T"，设先到 S 的概率为 p<sub>v</sub>。走第一步，等概率去各邻居，所以 <b>p<sub>v</sub> = 邻居 p 的平均</b>，且 S 里 p=1，T 里 p=0。<br>
+<u>两个问题方程完全一样！</u>所以 V<sub>v</sub> = p<sub>v</sub>。<br>
+<b>对应 2：通勤时间 = 2m × 有效电阻。</b>C<sub>uv</sub> = 2m·R<sub>uv</sub>。</div>
+<div class="card sec-play"><span class="tag">🎮 动手玩：回到上面的"动手玩 B"图，点下面按钮——电脑从每个点真的随机游走，数"先到 A 的比例"，和电压比较</span>
+<div class="ctl"><button id="w9go" class="alt">模拟（每点 3000 次）</button></div>
+<div class="out" id="w9out">先在上面的小图里选好 A、B，再点这里。</div>
+<div class="ctl">（比较通勤时间与电阻）<span class="out" id="w9c" style="margin:0"></span></div></div>
+<div class="card sec-math"><span class="tag">📐 公式说人话</span>
+<b>V<sub>v</sub> = (1/deg v)·Σ<sub>u∼v</sub> V<sub>u</sub></b>　和　<b>p<sub>v</sub> = (1/deg v)·Σ<sub>u∼v</sub> p<sub>u</sub></b>　是同一个公式，边界条件也相同（S 上为 1，T 上为 0），所以答案相同。<br>
+<b>小例子</b>：四点路径 A—x—y—B：x=(1+y)/2，y=x/2，解得 x=2/3，y=1/3。含义：从 x 出发先到 A 的概率是 2/3（离 A 近一格）；这就是"赌徒破产"。<br>
+<b>定理 3.1：C<sub>uv</sub> = 2m·R<sub>uv</sub>。</b>验证：三角形 m=3，R=2/3，C=2·3·2/3 = 4，和例题 1（H=2，来回 4）一致；三点路径：相邻 R=1，C=2·2·1=4，端点 R=2，C=8 ✓。n 点路径的两端：R=n−1，C=2(n−1)²。<br>
+<b>推论</b>：邻居 u、v 间那条边（1 欧姆）与"图的其余部分"并联，并联只会让电阻变小，所以 R ≤ 1，C ≤ 2m——引理 2.1 的推论又得到一遍，于是<b>定理 1.1 有了第二种证明</b>（再沿生成树走一圈）。</div>
+
+<h3>课上例题 5：证明 C<sub>uv</sub> = 2m·R<sub>uv</sub>（两个思想实验相加）</h3>
+<div class="card sec-play"><span class="tag">🎮 先验证引理 3.2：把每个点 x 的电压设为 H<sub>xv</sub>，v 接地，每个点净流出的电流是多少？</span>
+<div class="ctl">图：<select id="w10sel"></select> v=<select id="w10v"></select></div>
+<div id="w10out"></div></div>
+<div class="card" id="ex5"></div>
+
+<!-- ============ 自测 ============ -->
+<h2>7. 自测（点选项，立刻有反馈）</h2>
+<div class="card" id="quiz"></div>
+
+<h2>8. 本课小结</h2>
+<div class="card"><table style="width:100%">
+<tr><th>概念</th><th>一句话</th></tr>
+<tr><td>H<sub>uv</sub></td><td>从 u 到 v 的平均步数；方程 H<sub>xv</sub> = 1 + 邻居 H 的平均</td></tr>
+<tr><td>C<sub>uv</sub></td><td>H<sub>uv</sub>+H<sub>vu</sub>，来回，对称</td></tr>
+<tr><td>Cov<sub>G</sub></td><td>走遍所有点的平均步数（最坏起点）</td></tr>
+<tr><td>平稳分布</td><td>π(v) = deg(v)/2m；有向边上均匀 1/(2m)</td></tr>
+<tr><td>引理 2.1</td><td>同一有向边相继两次经过，平均隔 2m</td></tr>
+<tr><td>Cov ≤ 2m(n−1)</td><td>沿生成树环游：n−1 条边 × 每条 C ≤ 2m</td></tr>
+<tr><td>路径 / 完全图 / 棒棒糖</td><td>n² / n log n / n³</td></tr>
+<tr><td>V = IR；串联、并联</td><td>R=R1+R2；1/R=1/R1+1/R2</td></tr>
+<tr><td>电压 = 概率</td><td>两者都是"邻居的平均"</td></tr>
+<tr><td><b>C<sub>uv</sub> = 2m·R<sub>uv</sub></b></td><td>通勤时间 = 边数×2×有效电阻</td></tr>
+</table></div>
+<div class="nav"><a href="l14-continuous-probability-jl.html">← 上一课 L14</a><a href="l16-random-walks-2.html">下一课 L16 →</a></div>
+</div>
+
+<script>
+/* ======== 通用工具 ======== */
+const $=id=>document.getElementById(id);
+const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const PRESETS={
+ path3:{name:'三点路径 A—B—C',n:3,pos:[[70,115],[210,115],[350,115]],edges:[[0,1],[1,2]]},
+ path4:{name:'四点路径 A—B—C—D',n:4,pos:[[50,115],[165,115],[280,115],[380,115]],edges:[[0,1],[1,2],[2,3]]},
+ triangle:{name:'三角形',n:3,pos:[[210,40],[90,185],[330,185]],edges:[[0,1],[1,2],[0,2]]},
+ star:{name:'星形（A 是中心）',n:4,pos:[[210,115],[210,30],[80,190],[340,190]],edges:[[0,1],[0,2],[0,3]]},
+ square:{name:'正方形（4 点圈）',n:4,pos:[[120,45],[300,45],[300,185],[120,185]],edges:[[0,1],[1,2],[2,3],[3,0]]},
+ K4:{name:'完全图 K4',n:4,pos:[[120,45],[300,45],[300,185],[120,185]],edges:[[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]]},
+ lollipop:{name:'小棒棒糖（三角形+尾巴）',n:5,pos:[[70,60],[70,180],[170,120],[280,120],[380,120]],edges:[[0,1],[1,2],[0,2],[2,3],[3,4]]},
+ diamond:{name:'菱形桥（A,B 在两端）',n:4,pos:[[50,115],[190,40],[190,190],[350,115]],edges:[[0,1],[0,2],[1,2],[1,3],[2,3]]},
+ twotri:{name:'两个分开的三角形（不连通）',n:6,pos:[[60,50],[40,180],[140,115],[280,50],[260,180],[380,115]],edges:[[0,1],[1,2],[0,2],[3,4],[4,5],[3,5]]}
+};
+function fillSel(sel,keys){sel.innerHTML=keys.map(k=>'<option value="'+k+'">'+PRESETS[k].name+'</option>').join('');}
+function mk(key){const p=PRESETS[key];return mkG(p.n,p.edges,p.pos,key);}
+function mkG(n,edges,pos,key){const adj=[];for(let i=0;i<n;i++)adj.push([]);edges.forEach(e=>{adj[e[0]].push(e[1]);adj[e[1]].push(e[0]);});
+ return {key:key,n:n,pos:pos,edges:edges,adj:adj,m:edges.length,deg:adj.map(a=>a.length),names:LET.split('').slice(0,n)};}
+function fillNodes(sel,g,def){sel.innerHTML=g.names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');sel.value=def;}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function gauss(A,b){const n=b.length;A=A.map(r=>r.slice());b=b.slice();
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+  let t=A[c];A[c]=A[p];A[p]=t;t=b[c];b[c]=b[p];b[p]=t;
+  for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];if(f){for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c];}}}
+ return b.map((x,i)=>x/A[i][i]);}
+function hitTo(g,v){const n=g.n,A=[],b=[];for(let x=0;x<n;x++){const r=new Array(n).fill(0);
+  if(x===v){r[x]=1;b.push(0);}else{r[x]=g.deg[x];g.adj[x].forEach(w=>{r[w]-=1;});b.push(g.deg[x]);}A.push(r);}
+ return gauss(A,b);}
+function volt(g,a,bb){const n=g.n,A=[],b=[];for(let x=0;x<n;x++){const r=new Array(n).fill(0);
+  if(x===a){r[x]=1;b.push(1);}else if(x===bb){r[x]=1;b.push(0);}else{r[x]=g.deg[x];g.adj[x].forEach(w=>{r[w]-=1;});b.push(0);}A.push(r);}
+ return gauss(A,b);}
+function f3(x){return (Math.round(x*1000)/1000).toString();}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function hitSim(g,u,v){let c=u,t=0;while(c!==v){c=rnd(g.adj[c]);t++;}return t;}
+function coverSim(g,s){const seen=new Array(g.n).fill(false);seen[s]=true;let k=1,c=s,t=0;while(k<g.n){c=rnd(g.adj[c]);t++;if(!seen[c]){seen[c]=true;k++;}}return t;}
+function mix(v){const a=[231,240,255],b=[70,120,235];const c=a.map((x,i)=>Math.round(x+(b[i]-x)*v));return 'rgb('+c.join(',')+')';}
+
+function drawGraph(svg,g,o){o=o||{};let s='';
+ g.edges.forEach((e,k)=>{const p=g.pos[e[0]],q=g.pos[e[1]];
+  s+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+(o.edgeColor?o.edgeColor(k):'#999')+'" stroke-width="3"/>';
+  if(o.flow){const f=o.flow(k);if(f!==null&&Math.abs(f)>1e-9){let a=p,b=q,val=f;if(f<0){a=q;b=p;val=-f;}
+   const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+   const d=7,pts=[[mx+d*Math.cos(ang),my+d*Math.sin(ang)],[mx+d*Math.cos(ang+2.5),my+d*Math.sin(ang+2.5)],[mx+d*Math.cos(ang-2.5),my+d*Math.sin(ang-2.5)]];
+   s+='<polygon points="'+pts.map(x=>x.join(',')).join(' ')+'" fill="#e8590c"/>';
+   s+='<text x="'+(mx-12*Math.sin(ang))+'" y="'+(my+14*Math.cos(ang)+4)+'" font-size="12" fill="#c2410c" text-anchor="middle">'+f3(val)+'</text>';}}
+  else if(o.edgeText){const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;s+='<text x="'+mx+'" y="'+(my-6)+'" font-size="12" fill="#555" text-anchor="middle">'+o.edgeText(k)+'</text>';}});
+ g.pos.forEach((p,i)=>{
+  s+='<g data-i="'+i+'" style="cursor:'+(o.onclick?'pointer':'default')+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="21" fill="'+(o.fill?o.fill(i):'#fff')+'" stroke="'+(o.ring&&o.ring(i)?'#e8590c':'#2f6fed')+'" stroke-width="'+(o.ring&&o.ring(i)?4:2)+'"/>'
+   +'<text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#222">'+g.names[i]+'</text></g>';
+  if(o.sub){s+='<text x="'+p[0]+'" y="'+(p[1]+38)+'" text-anchor="middle" font-size="12.5" fill="#2b8a3e">'+o.sub(i)+'</text>';}});
+ svg.innerHTML=s;
+ svg.onclick=o.onclick?function(e){let t=e.target;while(t&&t!==svg){if(t.dataset&&t.dataset.i!==undefined){o.onclick(+t.dataset.i);return;}t=t.parentNode;}}:null;}
+
+function barChart(svg,labels,series,ymax){const W=420,H=200,L=34,B=32,T=10,k=series.length,n=labels.length;
+ let s='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-6)+'" y2="'+(H-B)+'" stroke="#888"/>';
+ for(let t=0;t<=4;t++){const y=H-B-(H-B-T)*t/4;s+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-6)+'" y2="'+y+'" stroke="#eee"/><text x="'+(L-3)+'" y="'+(y+4)+'" font-size="10" text-anchor="end" fill="#666">'+f2(ymax*t/4)+'</text>';}
+ const gw=(W-L-10)/n,bw=Math.min(28,gw*0.8/k);
+ for(let i=0;i<n;i++){const x0=L+gw*i+(gw-bw*k)/2;
+  series.forEach((se,j)=>{const h=(H-B-T)*Math.min(1,se.values[i]/ymax);s+='<rect x="'+(x0+bw*j)+'" y="'+(H-B-h)+'" width="'+(bw-1)+'" height="'+h+'" fill="'+se.color+'"/>';});
+  s+='<text x="'+(L+gw*i+gw/2)+'" y="'+(H-B+14)+'" font-size="12" text-anchor="middle">'+labels[i]+'</text>';}
+ series.forEach((se,j)=>{s+='<rect x="'+(L+10+j*130)+'" y="'+(H-12)+'" width="10" height="10" fill="'+se.color+'"/><text x="'+(L+24+j*130)+'" y="'+(H-3)+'" font-size="11">'+se.name+'</text>';});
+ svg.innerHTML=s;}
+
+function stepper(id,steps){const box=$(id);let k=0;
+ function render(){let h='';for(let i=0;i<=k;i++){h+='<div class="step'+(steps[i].last?' last':'')+'">'+(steps[i].last?'':'<b>第 '+(i+1)+' 步　</b>')+steps[i].t+'</div>';}
+  h+='<div class="ctl">'+(k<steps.length-1?'<button id="'+id+'n">下一步 ▶</button>':'')+(k>0?'<button class="gray" id="'+id+'p">◀ 上一步</button>':'')+'<button class="gray" id="'+id+'r">重来</button><span style="font-size:14px;color:#666">'+(k+1)+' / '+steps.length+'</span></div>';
+  box.innerHTML=h;if($(id+'n'))$(id+'n').onclick=()=>{k++;render();};if($(id+'p'))$(id+'p').onclick=()=>{k--;render();};$(id+'r').onclick=()=>{k=0;render();};}
+ render();}
+
+function quiz(id,qs){const box=$(id);let h='';qs.forEach((q,i)=>{h+='<div class="q"><b>'+(i+1)+'. '+q.q+'</b>';q.o.forEach((o,j)=>{h+='<button data-q="'+i+'" data-o="'+j+'">'+o+'</button>';});h+='<div class="fb" id="fb'+i+'"></div></div>';});
+ box.innerHTML=h;box.onclick=function(e){const b=e.target;if(b.tagName!=='BUTTON'||b.dataset.q===undefined)return;const i=+b.dataset.q,j=+b.dataset.o,q=qs[i];
+  const bs=box.querySelectorAll('button[data-q="'+i+'"]');bs.forEach(x=>{x.classList.remove('right','wrong');});
+  b.classList.add(j===q.a?'right':'wrong');$('fb'+i).innerHTML=(j===q.a?'<span class="ok">✔ 答对了。</span> ':'<span class="bad">✘ 再想想。</span> ')+q.e;};}
+
+/* ======== 1 走一步 ======== */
+(function(){let g,cur,vis,steps;const sel=$('w1sel');fillSel(sel,['path3','triangle','star','square','lollipop','K4','path4']);
+ function reset(s){g=mk(sel.value);cur=(s===undefined?0:s);vis=new Set([cur]);steps=0;draw();}
+ function draw(){drawGraph($('w1svg'),g,{fill:i=>i===cur?'#ffd8a8':(vis.has(i)?'#d0e1ff':'#fff'),ring:i=>i===cur,onclick:i=>reset(i),sub:i=>i===cur?'你在这':''});
+  $('w1info').innerHTML='已走 <b>'+steps+'</b> 步；当前在 <b>'+g.names[cur]+'</b>（度数 '+g.deg[cur]+'，下一步每个邻居概率 '+f3(1/g.deg[cur])+'）；已访问 <b>'+vis.size+' / '+g.n+'</b> 个点'+(vis.size===g.n?' —— <span class="ok">走遍了！</span>':'')+'<br>橙色=现在的位置，浅蓝=踩过的点。';}
+ function go(k){for(let i=0;i<k;i++){cur=rnd(g.adj[cur]);vis.add(cur);steps++;}draw();}
+ sel.onchange=()=>reset(0);$('w1a').onclick=()=>go(1);$('w1b').onclick=()=>go(10);
+ $('w1c').onclick=()=>{let c=0;while(vis.size<g.n&&c<100000){go0();c++;}draw();function go0(){cur=rnd(g.adj[cur]);vis.add(cur);steps++;}};
+ $('w1r').onclick=()=>reset(0);reset(0);})();
+
+/* ======== 2 击中/通勤 ======== */
+(function(){let g,H;const sel=$('w2sel');fillSel(sel,['path3','triangle','star','square','lollipop','K4','path4']);
+ function setup(){g=mk(sel.value);fillNodes($('w2u'),g,0);fillNodes($('w2v'),g,g.n-1);H=[];for(let v=0;v<g.n;v++)H.push(hitTo(g,v));show(null);}
+ function show(sim){const u=+$('w2u').value,v=+$('w2v').value;
+  drawGraph($('w2svg'),g,{fill:i=>i===u?'#ffd8a8':(i===v?'#c3fae8':'#fff'),sub:i=>i===u?'u 出发':(i===v?'v 目标':'')});
+  let h='精确值：H<sub>'+g.names[u]+g.names[v]+'</sub> = <b>'+f3(H[v][u])+'</b>，H<sub>'+g.names[v]+g.names[u]+'</sub> = <b>'+f3(H[u][v])+'</b>，通勤时间 C = <b class="o">'+f3(H[v][u]+H[u][v])+'</b>';
+  if(sim)h+='<br>模拟 2000 次平均：u→v = <b>'+f2(sim[0])+'</b>，v→u = <b>'+f2(sim[1])+'</b>，来回 = <b class="o">'+f2(sim[0]+sim[1])+'</b>';
+  $('w2out').innerHTML=h;
+  let t='<table><tr><th>H(行→列)</th>'+g.names.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+  for(let x=0;x<g.n;x++){t+='<tr><th>'+g.names[x]+'</th>';for(let y=0;y<g.n;y++)t+='<td>'+(x===y?'0':f2(H[y][x]))+'</td>';t+='</tr>';}$('w2tab').innerHTML='<div style="overflow-x:auto">'+t+'</table>（第 x 行第 y 列 = 从 x 走到 y 的击中时间。注意表不对称！）</div>';}
+ sel.onchange=setup;$('w2u').onchange=()=>show(null);$('w2v').onchange=()=>show(null);
+ $('w2go').onclick=()=>{const u=+$('w2u').value,v=+$('w2v').value;if(u===v){$('w2out').innerHTML='u 和 v 要不同。';return;}let a=0,b=0;for(let i=0;i<2000;i++){a+=hitSim(g,u,v);b+=hitSim(g,v,u);}show([a/2000,b/2000]);};
+ setup();})();
+(function(){const sel=$('w3sel');fillSel(sel,['path3','triangle','star','square','lollipop','K4','path4']);
+ $('w3go').onclick=()=>{const g=mk(sel.value);let h='<table><tr><th>起点</th>'+g.names.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr><td>平均覆盖步数</td>';let mx=0;
+  for(let s=0;s<g.n;s++){let t=0;for(let i=0;i<400;i++)t+=coverSim(g,s);t/=400;mx=Math.max(mx,t);h+='<td>'+f2(t)+'</td>';}
+  h+='</tr></table>Cov<sub>G</sub> ≈ 最大值 = <b>'+f2(mx)+'</b>；上界 2m(n−1) = 2·'+g.m+'·'+(g.n-1)+' = <b class="o">'+(2*g.m*(g.n-1))+'</b>　'+(mx<=2*g.m*(g.n-1)?'<span class="ok">✔ 没超过</span>':'<span class="bad">超过</span>')+'<br>参考：三点路径精确值 Cov_B=5、Cov_A=4；三角形精确值 3。';
+  $('w3out').innerHTML=h;};
+ $('w3sel').onchange=()=>{$('w3out').innerHTML='点按钮开始。';};})();
+
+/* ======== 3 例题 1,2 ======== */
+stepper('ex1',[
+ {t:'<b>问题：</b>三角形 A、B、C，从 A 出发，平均几步第一次到 B？设 h = H<sub>AB</sub>。'},
+ {t:'走第一步，A 有两个邻居 B、C：1/2 概率直接到 B（结束），1/2 概率到 C。'},
+ {t:'到了 C 之后，问题"重来"：从 C 到 B 的平均步数，由对称性也是 h（C 和 A 的处境一模一样）。'},
+ {t:'写方程：h = 1 + ½·0 + ½·h。（1 是第一步；到 B 后还要 0 步；到 C 后还要 h 步。）'},
+ {t:'解：h/2 = 1，<b>h = 2</b>。所以 H<sub>AB</sub> = H<sub>BA</sub> = 2，C<sub>AB</sub> = 4。上面"动手玩 A"选三角形可以验证。'},
+ {last:1,t:'✨ 要记住的是：算击中时间 = "走一步 + 邻居的平均"，利用对称性可以少写方程。'}]);
+stepper('ex2',[
+ {t:'<b>问题：</b>路径 A—B—C。求 H<sub>AB</sub>、H<sub>BA</sub>、H<sub>AC</sub>。'},
+ {t:'H<sub>AB</sub>：A 只有一个邻居 B，一步就到：<b>H<sub>AB</sub> = 1</b>。'},
+ {t:'H<sub>BA</sub>：从 B 走第一步，1/2 到 A（结束），1/2 到 C。从 C 只能走回 B，所以 H<sub>CA</sub> = 1 + H<sub>BA</sub>。'},
+ {t:'设 h = H<sub>BA</sub>：h = 1 + ½·0 + ½·(1+h) = 3/2 + h/2，所以 h/2 = 3/2，<b>H<sub>BA</sub> = 3</b>。'},
+ {t:'对比：H<sub>AB</sub>=1 而 H<sub>BA</sub>=3，<b>不对称</b>。通勤 C<sub>AB</sub> = 4。'},
+ {t:'端点到端点：H<sub>AC</sub> = 1 + H<sub>BC</sub> = 1 + 3 = 4（由对称 H<sub>BC</sub>=H<sub>BA</sub>=3），C<sub>AC</sub> = 8。'},
+ {t:'顺手算覆盖时间：从 B 出发，先一步到某个端点，再走到另一端平均 4 步，Cov<sub>B</sub> = 5；从 A 出发，到 C 必经过 B，Cov<sub>A</sub> = H<sub>AC</sub> = 4；所以 Cov<sub>G</sub> = 5 ≤ 2m(n−1) = 8。'},
+ {last:1,t:'✨ 要记住的是：端点走向中间容易、中间走向端点难（有"错误的邻居"），所以 H 不对称，但 C 对称。'}]);
+
+/* ======== 4 平稳分布 ======== */
+(function(){let g,cnt,ecnt,tot,cur,prev;const sel=$('w4sel');fillSel(sel,['path3','triangle','star','square','lollipop','K4','path4']);
+ function reset(){g=mk(sel.value);cnt=new Array(g.n).fill(0);ecnt={};tot=0;cur=0;prev=-1;cnt[0]=1;tot=1;draw();}
+ function run(k){for(let i=0;i<k;i++){prev=cur;cur=rnd(g.adj[cur]);cnt[cur]++;tot++;const key=prev*g.n+cur;ecnt[key]=(ecnt[key]||0)+1;}draw();}
+ function draw(){const obs=cnt.map(x=>x/tot),th=g.deg.map(d=>d/(2*g.m));
+  barChart($('w4svg'),g.names,[{name:'实际频率',values:obs,color:'#2f6fed'},{name:'理论 deg/2m',values:th,color:'#e8590c'}],Math.max(0.5,Math.max.apply(null,th)*1.1));
+  let mn=1,mx=0,k=0;for(const key in ecnt){k++;const f=ecnt[key]/(tot-1);mn=Math.min(mn,f);mx=Math.max(mx,f);}
+  $('w4out').innerHTML='已走 '+(tot-1)+' 步。各点频率 vs deg/2m：'+g.names.map((s,i)=>s+' '+f3(obs[i])+'/'+f3(th[i])).join('；')+'<br>有向边（共 '+(2*g.m)+' 条，应各占 1/(2m) = '+f3(1/(2*g.m))+'）：已见到 '+k+' 条，频率范围 '+(k?f3(mn)+' ~ '+f3(mx):'-')+'。';}
+ sel.onchange=reset;$('w4a').onclick=()=>run(100);$('w4b').onclick=()=>run(10000);$('w4c').onclick=()=>run(200000);$('w4r').onclick=reset;reset();})();
+
+/* ======== 5 间隔 ======== */
+(function(){let g;const sel=$('w5sel');fillSel(sel,['triangle','path3','star','lollipop','K4','twotri']);
+ function setup(){g=mk(sel.value);let h='';g.edges.forEach(e=>{h+='<option value="'+e[0]+','+e[1]+'">'+g.names[e[0]]+'→'+g.names[e[1]]+'</option><option value="'+e[1]+','+e[0]+'">'+g.names[e[1]]+'→'+g.names[e[0]]+'</option>';});$('w5e').innerHTML=h;}
+ sel.onchange=()=>{setup();$('w5out').innerHTML='点按钮。';};setup();
+ $('w5go').onclick=()=>{const ab=$('w5e').value.split(',').map(Number),u=ab[0],v=ab[1];let cur=u,prev=-1,last=-1,sum=0,k=0;
+  for(let t=1;t<=300000;t++){prev=cur;cur=rnd(g.adj[cur]);if(prev===u&&cur===v){if(last>=0){sum+=t-last;k++;}last=t;}}
+  $('w5out').innerHTML='共经过 '+(k+1)+' 次这条有向边，平均间隔 = <b class="o">'+f2(sum/k)+'</b> 步；理论 2m = <b>'+(2*g.m)+'</b>。'+(sel.value==='twotri'?'<br>不连通：游走被困在自己的那个三角形里，间隔其实是 6（该块的 2m），不是 12——这就是为什么引理需要"连通"。':'');};})();
+
+/* ======== 例题 3 引理 2.1 ======== */
+stepper('ex3',[
+ {t:'<b>问题：</b>为什么同一条有向边 (u→v) 相继两次被踩，平均间隔恰好是 2m？'},
+ {t:'<b>换状态。</b>不看"站在哪个点"，改看"站在哪条有向边上"。图有 m 条边，每条两个方向，一共 2m 个状态。从 (u→v) 出发，下一步在 v 的邻居里等概率选 w，进入 (v→w)，概率 1/deg(v)。'},
+ {t:'<b>找不动点。</b>假设一开始 2m 个状态各占 1/(2m)。一步后到达 (v→w) 的概率：能走进 (v→w) 的只有"以 v 为终点的有向边"，共 deg(v) 条，每条占 1/(2m)，各以 1/deg(v) 概率走向 w。合计：deg(v)·(1/2m)·(1/deg v) = <b>1/(2m)</b>。分布没变，这就是<b>平稳分布</b>。'},
+ {t:'小例子：路径 A—B—C 有 4 个状态 A→B, B→A, B→C, C→B，各 1/4。一步后在 B→A：来自 A→B（到 B 后选 A，概率 ½）与 C→B（½）：¼·½+¼·½ = ¼ ✓；在 A→B：来自 B→A（到 A 后只能去 B，概率 1）：¼ ✓。'},
+ {t:'<b>期望次数。</b>从平稳分布出发，每个时刻"正好在 (u→v)"的概率都是 1/(2m)。T 步内的期望次数 = T/(2m)（线性性：每个时刻一个指示变量，加起来）。'},
+ {t:'<b>倒过来：次数 → 间隔。</b>如果各时刻互相独立，直接用几何分布 E=1/p = 2m。但它们<b>不独立</b>，要小心：设 X₁ 是第一次踩到的时间，X₂ 是第一次到第二次的间隔……（每次踩到后过程重新开始，所以 X₂,X₃,… 独立同分布；连通保证每次都踩得到，方差有限）。N 个间隔的平均 X̄ 的方差 ≤ σ²/N，由切比雪夫（L11/L12），N 大时 X̄ 以高概率贴近自己的期望。于是"踩到的时间比例" = 1/X̄ ≈ 1/E[X]；而这个比例的期望是 1/(2m)。令 N→∞ 得 E[间隔] = 2m。'},
+ {t:'<b>警告（为什么要连通）：</b>如果图分成两块、各 m/2 条边，同块内相继两次的间隔平均只有 m；而从均匀分布出发，一半概率永远走不到另一块，"第一次到达"的期望是无穷。你可以在上面"动手玩"里选"两个分开的三角形"亲眼看到。'},
+ {last:1,t:'✨ 要记住的是：平稳（每步占比 1/2m）⟹ 平均间隔 2m，和几何分布 E=1/p 同一直觉；推论：相邻两点 C ≤ 2m。'}]);
+stepper('ex4',[
+ {t:'<b>问题：</b>证明连通图 Cov<sub>G</sub> ≤ 2m(n−1)。'},
+ {t:'取一棵<b>生成树</b> T：用恰好 <b>n−1</b> 条边把所有点连起来、不成圈。（三角形的一棵生成树：A—B、B—C。）'},
+ {t:'沿树走一个固定的环游（像深搜那样绕树一圈回到出发点）：<b>每条树边恰好走两次，来回各一次</b>。三角形：A→B→C→B→A。'},
+ {t:'随机游走只要<b>按这个顺序依次访问各点</b>，就一定访问完所有点。所以 E[走遍的时间] ≤ E[按顺序访问的时间]。'},
+ {t:'按顺序访问 = 一段段"从当前点走到下一个点"，每段期望是击中时间 H（到达后重新开始）。线性性相加，每条树边 {u,v} 贡献 H<sub>uv</sub>+H<sub>vu</sub> = C<sub>uv</sub>。'},
+ {t:'每条树边的两端是邻居，由引理 C<sub>uv</sub> ≤ 2m；共 n−1 条：总和 ≤ (n−1)·2m。'},
+ {t:'数字检查：三角形 C<sub>AB</sub>+C<sub>BC</sub> = 4+4 = 8 ≤ 2m(n−1) = 12 ✓（实际 Cov=3，界很松但正确）。'},
+ {last:1,t:'✨ 要记住的是：Cov ≤ （n−1 条树边）×（每条来回 ≤ 2m）= 2m(n−1) = O(mn)。迷宫里瞎走，O(mn) 步一定能走遍。'}]);
+
+/* ======== 6 族 ======== */
+(function(){function fam(f,n){let e=[],i;
+  if(f==='path'){for(i=0;i<n-1;i++)e.push([i,i+1]);return {g:mkG(n,e,[],'x'),s:0};}
+  if(f==='comp'){for(i=0;i<n;i++)for(let j=i+1;j<n;j++)e.push([i,j]);return {g:mkG(n,e,[],'x'),s:0};}
+  const k=Math.floor(n/2);for(i=0;i<k;i++)for(let j=i+1;j<k;j++)e.push([i,j]);e.push([k-1,k]);for(i=k;i<n-1;i++)e.push([i,i+1]);return {g:mkG(n,e,[],'x'),s:0};}
+ function upd(){$('w6nv').textContent=$('w6n').value;}
+ $('w6n').oninput=upd;
+ $('w6go').onclick=()=>{const n=+$('w6n').value,r=fam($('w6f').value,n),g=r.g;let t=0;for(let i=0;i<200;i++)t+=coverSim(g,r.s);t/=200;const b=2*g.m*(n-1);
+  $('w6out').innerHTML='n='+n+'，m='+g.m+'。实际平均覆盖时间 ≈ <b>'+f2(t)+'</b>；上界 2m(n−1) = <b class="o">'+b+'</b>；实际/上界 = '+f2(t/b)+'<br>参考：n² = '+n*n+'，n·ln n = '+f2(n*Math.log(n))+'，n³ = '+n*n*n+'。';};})();
+
+/* ======== 7 电路 ======== */
+(function(){function upd(){const a=+$('w7a').value,b=+$('w7b').value;$('w7av').textContent=a;$('w7bv').textContent=b;
+  const ser=a+b,par=1/(1/a+1/b);
+  $('w7svg').innerHTML='<text x="10" y="22" font-size="14" fill="#2f6fed">串联</text><line x1="30" y1="50" x2="100" y2="50" stroke="#555" stroke-width="3"/><rect x="100" y="38" width="'+(10+a*8)+'" height="24" fill="#ffd8a8" stroke="#e8590c"/><text x="'+(105+a*4)+'" y="55" font-size="12" text-anchor="middle">'+a+'Ω</text>'
+  +'<line x1="'+(110+a*8)+'" y1="50" x2="'+(130+a*8)+'" y2="50" stroke="#555" stroke-width="3"/><rect x="'+(130+a*8)+'" y="38" width="'+(10+b*8)+'" height="24" fill="#ffd8a8" stroke="#e8590c"/><text x="'+(135+a*8+b*4)+'" y="55" font-size="12" text-anchor="middle">'+b+'Ω</text>'
+  +'<line x1="'+(140+a*8+b*8)+'" y1="50" x2="'+(170+a*8+b*8)+'" y2="50" stroke="#555" stroke-width="3"/>'
+  +'<text x="10" y="112" font-size="14" fill="#2f6fed">并联</text><line x1="30" y1="150" x2="100" y2="150" stroke="#555" stroke-width="3"/><line x1="100" y1="120" x2="100" y2="180" stroke="#555" stroke-width="3"/>'
+  +'<rect x="110" y="108" width="'+(20+a*10)+'" height="24" fill="#d0e1ff" stroke="#2f6fed"/><text x="'+(120+a*5)+'" y="125" font-size="12" text-anchor="middle">'+a+'Ω</text>'
+  +'<rect x="110" y="168" width="'+(20+b*10)+'" height="24" fill="#d0e1ff" stroke="#2f6fed"/><text x="'+(120+b*5)+'" y="185" font-size="12" text-anchor="middle">'+b+'Ω</text>'
+  +'<line x1="'+(130+a*10)+'" y1="120" x2="260" y2="120" stroke="#555" stroke-width="3"/><line x1="'+(130+b*10)+'" y1="180" x2="260" y2="180" stroke="#555" stroke-width="3"/><line x1="260" y1="120" x2="260" y2="180" stroke="#555" stroke-width="3"/><line x1="260" y1="150" x2="300" y2="150" stroke="#555" stroke-width="3"/>';
+  $('w7out').innerHTML='串联：R = '+a+' + '+b+' = <b>'+ser+'</b>　　并联：1/R = 1/'+a+' + 1/'+b+'，R = <b>'+f3(par)+'</b>（总是比较小的那个还小）。<br>验证 R1=1,R2=2：串联 3，并联 2/3 ≈ 0.667。';}
+ $('w7a').oninput=upd;$('w7b').oninput=upd;upd();})();
+
+/* ======== 8 电压/电流 ======== */
+let w8state={};
+(function(){let g;const sel=$('w8sel');fillSel(sel,['triangle','path3','path4','diamond','square','star','K4','lollipop']);
+ function setup(){g=mk(sel.value);fillNodes($('w8a'),g,0);fillNodes($('w8b'),g,g.n-1);draw();}
+ function draw(){let a=+$('w8a').value,b=+$('w8b').value;if(a===b){$('w8out').innerHTML='A、B 要不同。';return;}
+  const V=volt(g,a,b);let I=0;g.adj[a].forEach(w=>{I+=V[a]-V[w];});let bad=0;
+  for(let x=0;x<g.n;x++){if(x===a||x===b)continue;let s=0;g.adj[x].forEach(w=>{s+=V[x]-V[w];});bad=Math.max(bad,Math.abs(s));}
+  drawGraph($('w8svg'),g,{fill:i=>mix(Math.max(0,Math.min(1,V[i]))),sub:i=>'V='+f3(V[i]),flow:k=>{const e=g.edges[k];return V[e[0]]-V[e[1]];}});
+  const R=1/I;const Hb=hitTo(g,b),Ha=hitTo(g,a);const C=Hb[a]+Ha[b];
+  w8state={g:g,a:a,b:b,V:V};
+  $('w8out').innerHTML='总电流 I = <b>'+f3(I)+'</b>；有效电阻 R<sub>'+g.names[a]+g.names[b]+'</sub> = 1/I = <b class="o">'+f3(R)+'</b>；基尔霍夫检查（中间点流入−流出的最大偏差）= '+bad.toExponential(1)+'<br>'
+  +'通勤时间 C = H<sub>AB</sub>+H<sub>BA</sub> = '+f3(Hb[a])+' + '+f3(Ha[b])+' = <b>'+f3(C)+'</b>；2m·R = 2·'+g.m+'·'+f3(R)+' = <b class="o">'+f3(2*g.m*R)+'</b>　<span class="ok">一致！</span>';
+  $('w9c').innerHTML='C = '+f3(C)+' ＝ 2m·R = '+f3(2*g.m*R);$('w9out').innerHTML='图和 A、B 已更新，点上面的按钮模拟。';}
+ sel.onchange=setup;$('w8a').onchange=draw;$('w8b').onchange=draw;setup();})();
+(function(){$('w9go').onclick=()=>{const s=w8state;if(!s.g)return;const g=s.g;let h='<table><tr><th>点</th>'+g.names.map(x=>'<th>'+x+'</th>').join('')+'</tr><tr><td>电压 V</td>'+s.V.map(x=>'<td>'+f3(x)+'</td>').join('')+'</tr><tr><td>模拟：先到 '+g.names[s.a]+' 的比例</td>';let mx=0;
+  for(let x=0;x<g.n;x++){let c=0;for(let i=0;i<3000;i++){let y=x;while(y!==s.a&&y!==s.b)y=rnd(g.adj[y]);if(y===s.a)c++;}const p=c/3000;mx=Math.max(mx,Math.abs(p-s.V[x]));h+='<td>'+f3(p)+'</td>';}
+  $('w9out').innerHTML=h+'</tr></table>最大差距 '+f3(mx)+'（随机误差，约 ±0.01）。电压 ≈ 概率。';};})();
+
+/* ======== 例题 5 引理 3.2 ======== */
+(function(){let g;const sel=$('w10sel');fillSel(sel,['path3','triangle','star','square','lollipop','K4','path4']);
+ function setup(){g=mk(sel.value);fillNodes($('w10v'),g,g.n-1);show();}
+ function show(){const v=+$('w10v').value,H=hitTo(g,v);let t='<table><tr><th>点 x</th><th>电压 H<sub>xv</sub></th><th>净流出 Σ(V<sub>x</sub>−V<sub>w</sub>)</th><th>deg(x)</th></tr>';let tot=0;
+  for(let x=0;x<g.n;x++){if(x===v)continue;let s=0;g.adj[x].forEach(w=>{s+=H[x]-H[w];});tot+=s;t+='<tr><td>'+g.names[x]+'</td><td>'+f3(H[x])+'</td><td>'+f3(s)+'</td><td>'+g.deg[x]+'</td></tr>';}
+  t+='</table>流入 '+g.names[v]+' 的总电流 = '+f3(tot)+'，2m − deg(v) = '+(2*g.m-g.deg[v])+'。<span class="ok">净流出恰好等于度数！</span>';$('w10out').innerHTML=t;}
+ sel.onchange=setup;$('w10v').onchange=show;setup();})();
+stepper('ex5',[
+ {t:'<b>问题：</b>证明在每条边都是 1 欧姆的连通图里，C<sub>uv</sub> = 2m·R<sub>uv</sub>。'},
+ {t:'<b>准备：击中时间的方程。</b>对 x≠v：H<sub>xv</sub> = 1 + (1/deg x)Σ<sub>w∼x</sub>H<sub>wv</sub>。两边乘 deg(x)：<br><b>deg(x)·H<sub>xv</sub> = deg(x) + Σ<sub>w∼x</sub>H<sub>wv</sub></b>　(★)'},
+ {t:'<b>思想实验 1（引理 3.2）：</b>把 v 接地（电压 0），把每个 x≠v 的电压用电池强行撑在 H<sub>xv</sub>。边 (x,w) 的电流 = V<sub>x</sub>−V<sub>w</sub>（电阻 1）。x 的净流出 = Σ(H<sub>xv</sub>−H<sub>wv</sub>) = deg(x)·H<sub>xv</sub> − ΣH<sub>wv</sub> = <b>deg(x)</b>（用 ★）。'},
+ {t:'电流守恒：流入 v 的 = Σ<sub>x≠v</sub> deg(x) = <b>2m − deg(v)</b>。（上面"动手玩"里的表格就是在验证这一步：净流出 = 度数。）'},
+ {t:'<b>思想实验 2（引理 3.3）：</b>对 u 做同样的事，但所有电池反接。电流全部反向：每个 x≠u 净<u>流入</u> deg(x)，u 净<u>流出</u> 2m − deg(u)。'},
+ {t:'<b>叠加。</b>电阻定律 V=IR 是线性的：两个实验的电压逐点相加，电流也逐边相加。'},
+ {t:'<b>看电压：</b>u 比 v 高出 H<sub>uv</sub>+H<sub>vu</sub> = <b>C<sub>uv</sub></b>。（一般点 x 的电压 = H<sub>xv</sub> − H<sub>xu</sub> + H<sub>vu</sub>。）'},
+ {t:'<b>看电流：</b>中间点 x（≠u,v）：一个实验流出 deg(x)，另一个流入 deg(x)，<b>抵消为 0</b>；u：流出 deg(u) + (2m−deg(u)) = <b>2m</b>；v：流入 (2m−deg v) + deg v = <b>2m</b>。'},
+ {t:'所以叠加后等价于"在 u、v 之间接一块电压 C<sub>uv</sub> 的电池，流过 2m 电流"。由 V = I·R：C<sub>uv</sub> = 2m·R<sub>uv</sub>。'},
+ {t:'<b>数字检查：</b>路径 A—B—C，u=A，v=C：H<sub>BC</sub>=3，H<sub>BA</sub>=3，H<sub>CA</sub>=4。B 的电压 = 3−3+4 = 4，A 的电压 = C = 8，C 点 0。边 A→B 电流 8−4 = 4，B→C 电流 4，流过 4 = 2m ✓，R = 8/4 = 2 ✓（两条边串联）。'},
+ {last:1,t:'✨ 要记住的是：击中时间满足的方程恰好让"以 H 为电压"的网络每点净流出 deg(x)；两个反向的实验相加，中间点全部抵消，只剩 u、v 两端——一块简单的电池。'}]);
+
+/* ======== 自测 ======== */
+quiz('quiz',[
+ {q:'星形图：中心 c 连 3 个叶子（m=3）。从叶子走到 c 的击中时间是？',o:['1','2','3','6'],a:0,e:'叶子只有一个邻居 c，一步就到。（反过来 H(c→指定叶子)=5，通勤 C=6=2·3·1。）'},
+ {q:'三点路径 A—B—C 的平稳分布 π 是？',o:['(1/3,1/3,1/3)','(1/4,1/2,1/4)','(1/2,1/4,1/4)','(1/2,0,1/2)'],a:1,e:'π(v)=deg(v)/2m，度数 (1,2,1)，2m=4，所以 (1/4,1/2,1/4)。'},
+ {q:'4 点正方形圈，每边 1 欧姆。相邻两点的有效电阻和通勤时间是？',o:['R=1，C=8','R=3/4，C=6','R=2，C=16','R=3/4，C=3'],a:1,e:'直接边(1)与另一侧三条串联(3)并联：1/R=1+1/3=4/3，R=3/4。m=4，C=2·4·3/4=6。'},
+ {q:'为什么引理 2.1 里不能直接说"期望次数 T/2m，所以间隔期望是 2m"？',o:['因为 m 太大','因为各时刻"是否踩到"并不独立，且图不连通时结论会错','因为几何分布期望不是 1/p','因为 T 必须是偶数'],a:1,e:'几何分布的 1/p 要求独立。这里要借助"间隔独立同分布 + 切比雪夫"，并需要连通。两块分开的图就是反例。'}]);
+</script></body></html>

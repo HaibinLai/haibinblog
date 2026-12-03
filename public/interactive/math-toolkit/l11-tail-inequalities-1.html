@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L11 尾部不等式（一）：Markov、Chebyshev 与随机图阈值</title>
+<style>
+:root{--blue:#2f6fed;--orange:#e8590c;--green:#2b8a3e;--red:#c92a2a;--bg:#fafaf7;--line:#e3e1d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#222;font:17px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:28px;margin:10px 0 6px}
+h2{font-size:23px;margin:38px 0 10px;padding-top:6px;border-top:2px solid var(--line)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;box-shadow:0 2px 6px rgba(0,0,0,.05);margin:10px 0}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.box>.tag{font-weight:700;margin-bottom:4px}
+.intuition>.tag{color:#7048e8}.play>.tag{color:var(--blue)}.formula>.tag{color:var(--green)}
+.play{border-left:5px solid var(--blue)}
+.key{background:#fff3bf;border:1px solid #f1d96a;border-radius:10px;padding:10px 14px;margin:12px 0}
+.key b.k{color:var(--orange)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0}
+.row label{font-size:15px}
+input[type=range]{width:200px;vertical-align:middle}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:15px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button:disabled{opacity:.4;cursor:default}
+select{font-size:15px;padding:3px}
+svg{width:100%;height:auto;display:block}
+.num{background:#f1f3f5;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.num b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f3f5}
+.sym li{margin:3px 0}
+code{background:#f1f3f5;padding:1px 5px;border-radius:4px;font-size:15px}
+.ex{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:14px 0}
+.ex .q{font-weight:700}
+.stepbar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.steptext{min-height:3.4em;background:#f8f9fa;border-radius:8px;padding:8px 12px}
+.q-item{margin:14px 0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.q-item .opt{display:block;width:100%;text-align:left;margin:5px 0;background:#f8f9fa;color:#222;border:1px solid var(--line)}
+.q-item .opt.right{background:#d3f9d8;border-color:var(--green)}
+.q-item .opt.wrong{background:#ffe3e3;border-color:var(--red)}
+.fb{margin-top:6px;font-size:15.5px}
+.nav{display:flex;justify-content:space-between;margin-top:30px}
+.nav a{color:var(--blue);text-decoration:none;font-weight:700}
+.small{font-size:14px;color:#555}
+@media(max-width:600px){body{font-size:16px}input[type=range]{width:140px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>L11　尾部不等式（一）</h1>
+<div class="small">Markov · 方差 · Chebyshev · 随机图里的 4-团阈值</div>
+
+<div class="hero">
+<b>这一课一句话：</b>你抛了 1000 次硬币，"正面数离 500 很远"的可能性到底有多大？只知道"平均值"的时候能说多少？再知道"波动幅度（方差）"又能多说多少？这一课学两个工具——<b>Markov</b>（只用平均数）和 <b>Chebyshev</b>（再加上方差），最后拿它们去证明一个很酷的事实：随机图里"出现 4 人互相认识的小团体"会在某个 p 处<b>突然</b>从几乎不可能变成几乎必然。
+</div>
+
+<div class="box">
+<div class="tag">路线图</div>
+<div class="small">只知道平均数 → Markov ｜ 再知道方差 → Chebyshev ｜ 拿它们比一比（抛硬币） ｜ 用它们证明随机图阈值 ｜ 总结：什么时候用哪个</div>
+</div>
+
+<!-- ================= 1 Markov ================= -->
+<h2>1　Markov 不等式：只知道平均数时能说什么</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+一座城市人均月收入 5000 元。月入 50000 以上的人最多占多少？想想看：如果有 20% 的人月入 50000，光这些人就把平均数拉到 10000 了，超过 5000。所以最多 <b>10%</b>。这就是 Markov：<b>"不可能有很多人比平均数高很多倍"</b>。前提：收入不能是负的。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+选一个分布，拖动倍数 a，看"真实的尾部概率 P[X ≥ a·平均数]"（橙色柱子之和）和 Markov 的上界 1/a 差多少。
+<div class="row">
+<label>分布：<select id="m_dist"><option value="bin">100 次公平硬币的正面数</option><option value="geo">几何分布（成功率 0.1，等第一次成功）</option><option value="worst">"最坏情形"：要么 0、要么 a·平均数</option></select></label>
+<label>倍数 a = <b id="m_av"></b> <input type="range" id="m_a" min="1" max="5" step="0.1" value="1.5"></label>
+</div>
+<svg id="m_svg" viewBox="0 0 640 260"></svg>
+<div class="num" id="m_out"></div>
+<div class="small">试试：硬币分布下，a=1.5 时真实概率极小，Markov 却给 0.67，很松；选"最坏情形"时两者恰好相等——说明只凭"期望+非负"，Markov 已经没法再改进了。</div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<b>Markov：X ≥ 0 时，P[X ≥ t] ≤ E[X] / t</b>　等价于　P[X ≥ a·E[X]] ≤ 1/a
+<ul class="sym">
+<li>X：随机变量（给每个结果打一个数，比如"收入"）；必须 ≥ 0。</li>
+<li>E[X]：期望 Expectation，平均值（你选的分布的"重心"）。</li>
+<li>t：门槛。你图里的竖线位置 t = a·E[X]，a 就是滑块。</li>
+<li>P[X ≥ t]：橙色柱子的总高度（"超过门槛"的占比）。</li>
+</ul>
+<b>为什么成立（一张"天平"）：</b>E[X] = P[X≥t]·E[X | X≥t] + P[X&lt;t]·E[X | X&lt;t]。第一项里 X 至少是 t，所以第一项 ≥ t·P[X≥t]；第二项里 X ≥ 0，所以 ≥ 0。于是 E[X] ≥ t·P[X≥t]，除以 t 即得。
+<div class="key">✨ <b class="k">记住这一句：</b>Markov 条件最少（只要 X≥0 和期望），所以最弱；但它是后面所有不等式的"发动机"——Chebyshev、Chernoff 都是"先把事件改写成某个非负量很大，再套 Markov"。</div>
+</div>
+
+<!-- ================= 2 方差 ================= -->
+<h2>2　方差：衡量"波动有多大"</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+两个班平均分都是 75。A 班人人都在 70–80 之间，B 班有人 100、有人 50。平均数一样，但 B 班"摇摆"大得多。方差 Variance 就是把"每个人离平均数多远"先平方、再取平均，用一个数记录摇摆幅度。标准差 σ = √方差，大致就是"典型偏离多远"。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ①：二项分布 Bin(n,p)</div>
+拖 n 和 p，看分布形状、方差、标准差；阴影区是 μ±σ 范围。
+<div class="row">
+<label>n = <b id="v_nv"></b> <input type="range" id="v_n" min="2" max="200" value="40"></label>
+<label>p = <b id="v_pv"></b> <input type="range" id="v_p" min="0.02" max="0.98" step="0.01" value="0.5"></label>
+</div>
+<svg id="v_svg" viewBox="0 0 640 240"></svg>
+<div class="num" id="v_out"></div>
+<div class="small">发现：p=0.5 时摇摆最大（p(1−p)=0.25 最大）；p 越接近 0 或 1，越稳定。n 变 4 倍，标准差只变 2 倍（σ 正比于 √n）。</div>
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ②：为什么"独立"才能让方差相加？</div>
+两种方式造出"n 个 0/1 之和"：(甲) n 枚硬币各抛各的（独立）；(乙) 只抛 1 枚，把结果复制 n 份（完全相同，当然不独立）。各做 5000 次实验，看方差。
+<div class="row"><label>n = <b id="a_nv"></b> <input type="range" id="a_n" min="2" max="60" value="20"></label>
+<button id="a_run">做 5000 次实验</button></div>
+<div class="num" id="a_out">点按钮开始。</div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<b>Var[X] = E[(X − E[X])²] = E[X²] − E[X]²</b>　（后一个式子好算）
+<ul class="sym">
+<li>X − E[X]：这一次比平均数多（或少）多少；平方让"多""少"都变正，并放大大偏差。</li>
+<li>推导只用线性性：E[X²−2μX+μ²] = E[X²] − 2μ·μ + μ² = E[X²] − μ²（μ=E[X] 是个常数）。</li>
+</ul>
+<b>例：Bernoulli(p)</b> 的 X² = X（0 和 1 平方不变），所以 Var = p − p² = <b>p(1−p)</b>。公平硬币 = 1/4。（对应你拖的 p）
+<br><b>协方差 Covariance：</b>Cov[X,Y] = E[XY] − E[X]E[Y]。衡量"X、Y 是否一起偏大/偏小"。独立 ⇒ E[XY]=E[X]E[Y] ⇒ Cov=0。（反过来不成立）
+<br><b>和的方差：</b>X = X₁+…+Xₙ，则 Var[X] = ΣVar[Xᵢ] + Σ_{i≠j} Cov[Xᵢ,Xⱼ]。
+<b>只要 Xᵢ 两两独立，所有 Cov 都是 0，方差就可以直接相加：Var[X] = Var[X₁]+…+Var[Xₙ]。</b>
+<br>对应实验：甲（独立）= n·(1/4) = n/4；乙（完全复制）= n²·(1/4)，大得多——因为所有 Cov 都是正的，"一起偏"。二项分布 Var = np(1−p)。
+<div class="key">✨ <b class="k">记住这一句：</b>期望的线性性永远成立，方差的可加性却需要（至少两两）独立。而且这里<b>只要"两两"独立</b>，因为展开只出现 E[XᵢXⱼ]（一次两个变量）。</div>
+</div>
+
+<!-- ================= 3 Chebyshev ================= -->
+<h2>3　Chebyshev 不等式：知道了方差，界立刻变强</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+方差小说明大家都挤在平均数附近，那么"跑得很远的人"就不会多。Chebyshev 把这个想法量化：偏离超过 k 个标准差的概率至多 1/k²。偏离 2σ 的 ≤ 25%，偏离 5σ 的 ≤ 4%，偏离 10σ 的 ≤ 1%。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+n 次公平硬币。拖 k（偏离多少个标准差），看真实的"|X−n/2| ≥ kσ"概率（橙色）与 Chebyshev 的 1/k²。还可以真的抛硬币验证。
+<div class="row">
+<label>n = <b id="c_nv"></b> <input type="range" id="c_n" min="10" max="2000" step="10" value="100"></label>
+<label>k = <b id="c_kv"></b> <input type="range" id="c_k" min="0.5" max="5" step="0.1" value="2"></label>
+</div>
+<div class="row"><button id="c_s1" class="alt">再抛 n 次（1 轮）</button><button id="c_s100" class="alt">100 轮</button><button id="c_s10k">10000 轮</button><button id="c_clr" class="alt">清零</button></div>
+<svg id="c_svg" viewBox="0 0 640 250"></svg>
+<div class="num" id="c_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<b>Chebyshev：设 μ=E[X]，则 P[|X − μ| ≥ t] ≤ Var[X] / t²</b>
+<ul class="sym">
+<li>|X−μ| ≥ t：X 离平均数至少 t（图里两侧橙色柱子）。你的 t = k·σ，k 是滑块。</li>
+<li>Var[X]/t²：方差越小、门槛越远，界越小。用 t=kσ 代入就是 1/k²。</li>
+</ul>
+<b>证明只有一行：</b>"|X−μ| ≥ t" 和 "(X−μ)² ≥ t²" 是同一个事件；(X−μ)² 是非负的，对它用 Markov：P ≤ E[(X−μ)²]/t² = Var[X]/t²。
+<div class="key">✨ <b class="k">记住这一句：</b>Chebyshev = 对"偏差的平方"用 Markov。当 X 是<b>两两独立</b>变量之和时，先用第 2 节算出 Var[X]=ΣVar[Xᵢ]，再套它。偏差小于一个标准差时它什么也说不出来（界 ≥ 1）。</div>
+</div>
+
+<!-- ================= 4 对比 ================= -->
+<h2>4　例题：抛硬币，Markov 和 Chebyshev 差多少</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+公平硬币抛 n 次，正面数 X，期望 n/2。问：X ≥ 3n/4（正面多出一半）的概率？直觉上 n=1000 时几乎不可能。看看两个工具各给出什么。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+拖 n。横轴 c：问的是 P[X ≥ (1/2 + c)·n]；纵轴是概率（对数刻度）。三条线：Markov、Chebyshev、真实值（精确二项计算）。
+<div class="row"><label>n = <b id="d_nv"></b> <input type="range" id="d_n" min="10" max="2000" step="10" value="200"></label>
+<label>c = <b id="d_cv"></b> <input type="range" id="d_c" min="0.02" max="0.5" step="0.01" value="0.25"></label></div>
+<svg id="d_svg" viewBox="0 0 640 320"></svg>
+<div class="num" id="d_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li><b>Markov：</b>P[X ≥ (1/2+c)n] ≤ (n/2)/((1/2+c)n) = (1/2)/(1/2+c)。c=1/4 时 = 2/3。<b>n 不出现</b>——n 再大也不变，所以图里它是一条几乎平的线。</li>
+<li><b>Chebyshev：</b>Var[X]=n/4，t=cn，界 = (n/4)/(cn)² = 1/(4nc²)。c=1/4 时 = 4/n。n 越大越小（多项式速度 1/n）。</li>
+<li><b>真实值：</b>下降得比 1/n 快得多，是"e 的负 n 次方"的速度（下一课的主角）。</li>
+</ul>
+</div>
+<div class="ex"><div class="q">课上例题 1：n 次公平硬币，P[X ≥ 3n/4] 的两个上界</div>
+<div class="steptext" id="e1_t"></div>
+<svg id="e1_svg" viewBox="0 0 640 140"></svg>
+<div class="stepbar"><button class="alt" id="e1_p">◀ 上一步</button><button id="e1_n">下一步 ▶</button><span class="small" id="e1_c"></span></div>
+</div>
+
+<!-- ================= 5 随机图 ================= -->
+<h2>5　随机图的"阈值现象"：4 人小团体何时出现</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+一个班 n 个人，每两个人独立地以概率 p "成为朋友"。这叫随机图 G(n,p)（Erdős–Rényi 模型）。"4-团" = 4 个人两两都是朋友（共 6 对）。p 很小时几乎没有这样的小团体，p 稍微大一点，突然到处都是——像水突然结冰。临界点在 p ≈ n^(−2/3)。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ①：抽一张随机图</div>
+<div class="row">
+<label>n = <b id="g_nv"></b> <input type="range" id="g_n" min="6" max="14" value="12"></label>
+<label>p = <b id="g_pv"></b> <input type="range" id="g_p" min="0.05" max="0.95" step="0.01" value="0.4"></label>
+<button id="g_s">抽一张图</button>
+</div>
+<svg id="g_svg" viewBox="0 0 640 330"></svg>
+<div class="num" id="g_out"></div>
+<div class="row"><button id="g_sweep" class="alt">扫描 p（每个 p 抽 150 张图）</button></div>
+<svg id="g_svg2" viewBox="0 0 640 260"></svg>
+<div class="small">橙色粗边 = 4-团里的边。扫描图中蓝线是"含 4-团的图所占比例"（模拟），橙色虚线是 min(1, E[X])，灰色竖线是 n^(−2/3)。你会看到：蓝线在竖线附近"拐头向上"。n 越大越陡（n 只能到 14，因为在网页里逐个检查）。</div>
+</div>
+<div class="box play"><div class="tag">🎮 动手玩 ②：重叠的两个 4 人组，方差里谁说了算？</div>
+证明 p ≫ n^(−2/3) 时一定有团，要比较"重叠项"和 E[X]²。设 p = n^(−2/3+e)（e>0 表示比阈值大一点点的指数）。下表算出各项除以 E[X]² 的比值，应当随 n 增大而趋于 0。
+<div class="row"><label>e = <b id="o_ev"></b> <input type="range" id="o_e" min="0.02" max="0.3" step="0.01" value="0.1"></label></div>
+<div id="o_tab"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<ul class="sym">
+<li><b>X_S：</b>对每个 4 点集 S（共 C(n,4) 个）的指示变量，"S 是不是团"。6 条边都要在，E[X_S]=p⁶。</li>
+<li><b>X = Σ_S X_S：</b>4-团总数。线性性：<b>E[X] = C(n,4)p⁶ = Θ(n⁴p⁶)</b>。（你抽图时下方显示的"理论平均"就是它）</li>
+<li><b>方向 (1) p ≪ n^(−2/3)：</b>此时 n⁴p⁶→0，E[X]=o(1)。"有团"即 X≥1，Markov：P[X≥1] ≤ E[X] → 0。</li>
+<li><b>方向 (2) p ≫ n^(−2/3)：</b>E[X]→∞，但"期望大"不够（反例：99% 是 0，1% 是 10⁶）。"X=0"意味着 |X−E[X]|=E[X]，Chebyshev 取 t=E[X]：<b>P[X=0] ≤ Var[X]/E[X]²</b>。只需证 Var[X]=o(E[X]²)。这叫<b>二阶矩方法</b>。</li>
+<li><b>算方差：</b>Var[X] = E[X²]−E[X]² = Σ_{S,S′}E[X_S X_S′] − E[X]²。按 S、S′ 共享几个顶点分类：</li>
+</ul>
+<table>
+<tr><th>共享顶点</th><th>情况</th><th>对数</th><th>每对 E[X_S X_S′]</th><th>贡献</th></tr>
+<tr><td>0 或 1</td><td>没有公共的边 ⇒ 独立</td><td>—</td><td>E[X_S]E[X_S′]</td><td>总和 ≤ E[X]²，被 −E[X]² 抵消</td></tr>
+<tr><td>2</td><td>共享 1 条边，需要 6+6−1=11 条边</td><td>≤ O(n⁶)</td><td>p¹¹</td><td>O(n⁶p¹¹)</td></tr>
+<tr><td>3</td><td>共享 3 条边，需要 6+6−3=9 条边</td><td>≤ O(n⁵)</td><td>p⁹</td><td>O(n⁵p⁹)</td></tr>
+<tr><td>4</td><td>S=S′</td><td>C(n,4)</td><td>p⁶</td><td>E[X]</td></tr>
+</table>
+和 E[X]² = Θ(n⁸p¹²) 比：n⁶p¹¹/(n⁸p¹²) = 1/(n²p) → 0；n⁵p⁹/(n⁸p¹²) = 1/(np)³ → 0；E[X]/E[X]² = 1/E[X] → 0（都用到 p ≫ n^(−2/3)）。上面第二个互动里的表格就是这三个比值。
+<div class="key">✨ <b class="k">记住这一句：</b>同一个定理两个方向用了两个工具：证"没有"用 Markov（期望小就够）；证"一定有"用 Chebyshev + 方差（期望大不够）。算方差时，<b>独立的配对不产生额外贡献，只需数清"重叠"的配对</b>。</div>
+</div>
+<div class="ex"><div class="q">课上例题 2：4-团的阈值（两个方向，逐步）</div>
+<div class="steptext" id="e2_t"></div>
+<svg id="e2_svg" viewBox="0 0 640 150"></svg>
+<div class="stepbar"><button class="alt" id="e2_p">◀ 上一步</button><button id="e2_n">下一步 ▶</button><span class="small" id="e2_c"></span></div>
+</div>
+
+<!-- ================= 6 选择 ================= -->
+<h2>6　什么时候用哪个不等式？</h2>
+<div class="box intuition"><div class="tag">🧠 先看直觉</div>
+就像选工具：螺丝刀（Markov）什么螺丝都能拧但拧不紧；扳手（Chebyshev）需要你知道螺母大小（方差）；到了下一课还有"电动扳手"（Chernoff）。信息越多，界越强。
+</div>
+<div class="box play"><div class="tag">🎮 动手玩</div>
+选择你手头的信息，看推荐。
+<div class="row"><label><input type="radio" name="sel" value="a" checked> 只知道 E[X]，X ≥ 0</label></div>
+<div class="row"><label><input type="radio" name="sel" value="b"> X 是两两独立变量之和（能算方差）</label></div>
+<div class="row"><label><input type="radio" name="sel" value="c"> 想证"X 几乎必然 = 0"（X 是非负计数，期望→0）</label></div>
+<div class="row"><label><input type="radio" name="sel" value="d"> 想证"X 几乎必然 &gt; 0"（期望→∞）</label></div>
+<div class="row"><label><input type="radio" name="sel" value="e"> X 是相互独立变量之和，要极强的界</label></div>
+<div class="num" id="s_out"></div>
+</div>
+<div class="box formula"><div class="tag">📐 公式说人话</div>
+<table>
+<tr><th>已知信息</th><th>不等式</th><th>界的样子</th></tr>
+<tr><td>E[X]，X≥0</td><td>Markov：P[X≥t]≤E[X]/t</td><td>常数级（最弱）</td></tr>
+<tr><td>E[X] 和 Var[X]（两两独立和）</td><td>Chebyshev：P[|X−μ|≥t]≤Var/t²</td><td>多项式级，如 1/n、1/k²</td></tr>
+<tr><td>相互独立的和</td><td>Chernoff–Hoeffding（L12）</td><td>指数级，如 e^(−cn)</td></tr>
+<tr><td>证 X=0 不可能</td><td>Chebyshev 取 t=E[X]：P[X=0]≤Var/E²</td><td>需 Var=o(E²)</td></tr>
+</table>
+<div class="key">✨ <b class="k">强弱排序：</b>Markov（常数）&lt; Chebyshev（多项式）&lt; Chernoff（指数）。代价是需要的假设依次变多：均值 → 均值+两两独立 → 相互独立。</div>
+</div>
+
+<!-- ================= 自测 ================= -->
+<h2>自测</h2>
+<div id="quiz"></div>
+
+<h2>本课小结</h2>
+<div class="box">
+<table>
+<tr><th>内容</th><th>一句话速查</th></tr>
+<tr><td>Markov</td><td>X≥0：P[X≥t] ≤ E[X]/t；P[X≥aE[X]] ≤ 1/a。只用期望，最弱但最通用</td></tr>
+<tr><td>方差</td><td>Var[X]=E[X²]−E[X]²；Bernoulli(p) 为 p(1−p)；Bin(n,p) 为 np(1−p)</td></tr>
+<tr><td>协方差</td><td>Cov=E[XY]−E[X]E[Y]；独立⇒0</td></tr>
+<tr><td>和的方差</td><td>两两独立 ⇒ Var[ΣXᵢ]=ΣVar[Xᵢ]</td></tr>
+<tr><td>Chebyshev</td><td>P[|X−μ|≥t] ≤ Var/t²；偏离 kσ 的概率 ≤ 1/k²</td></tr>
+<tr><td>二阶矩方法</td><td>P[X=0] ≤ Var[X]/E[X]²</td></tr>
+<tr><td>抛硬币</td><td>P[X≥3n/4]：Markov 2/3，Chebyshev 4/n，真实指数小</td></tr>
+<tr><td>4-团阈值</td><td>E[X]=C(n,4)p⁶，阈值 p≈n^(−2/3)；前用 Markov，后用 Chebyshev</td></tr>
+</table>
+<div class="nav"><a href="l10-probabilistic-method.html">◀ 上一课：L10 概率方法</a><a href="l12-tail-inequalities-2.html">下一课：L12 尾部不等式（二）▶</a></div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const lf=[0];function lnf(n){while(lf.length<=n)lf.push(lf[lf.length-1]+Math.log(lf.length));return lf[n];}
+function binPmf(n,p,k){if(k<0||k>n)return 0;if(p<=0)return k===0?1:0;if(p>=1)return k===n?1:0;return Math.exp(lnf(n)-lnf(k)-lnf(n-k)+k*Math.log(p)+(n-k)*Math.log(1-p));}
+function binTailGE(n,p,k){let s=0;for(let i=Math.max(0,Math.ceil(k-1e-9));i<=n;i++)s+=binPmf(n,p,i);return Math.min(1,s);}
+function fmt(x){if(x===0)return "0";if(x>=0.01)return x.toFixed(4).replace(/0+$/,'').replace(/\.$/,'');return x.toExponential(2);}
+function bind(ids,f){ids.forEach(i=>$(i).addEventListener('input',f));}
+const W=640;
+/* generic bar chart */
+function bars(el,o){
+ const ml=44,mr=10,mt=14,mb=34,H=o.H,pw=W-ml-mr,ph=H-mt-mb;
+ const ymax=Math.max(...o.ys)*1.1||1;
+ const X=x=>ml+(x-o.xmin+0.5)/(o.xmax-o.xmin+1)*pw, Y=y=>mt+ph-y/ymax*ph;
+ const bw=Math.max(1.5,pw/(o.xmax-o.xmin+1)*0.8);
+ let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+ for(let i=0;i<=4;i++){const v=ymax*i/4;s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${ml-4}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#666">${v.toFixed(2)}</text>`;}
+ o.xs.forEach((x,i)=>{if(x<o.xmin||x>o.xmax)return;s+=`<rect x="${X(x)-bw/2}" y="${Y(o.ys[i])}" width="${bw}" height="${ph+mt-Y(o.ys[i])}" fill="${o.col(x)}"/>`;});
+ const nt=6;for(let i=0;i<=nt;i++){const x=o.xmin+(o.xmax-o.xmin)*i/nt;s+=`<text x="${X(x)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="#666">${+x.toFixed(1)}</text>`;}
+ (o.vl||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${mt}" y2="${mt+ph}" stroke="${v.c}" stroke-width="2" stroke-dasharray="5 3"/><text x="${X(v.x)+3}" y="${mt+11}" font-size="11" fill="${v.c}">${v.l}</text>`;});
+ s+=`<text x="${W/2}" y="${H-4}" font-size="12" text-anchor="middle" fill="#444">${o.xl||''}</text>`;
+ el.innerHTML=s;
+}
+/* generic line chart, log y optional */
+function lines(el,o){
+ const ml=52,mr=10,mt=16,mb=38,H=o.H,pw=W-ml-mr,ph=H-mt-mb;
+ const ly=o.log;const lo=ly?Math.log10(o.ymin):o.ymin,hi=ly?Math.log10(o.ymax):o.ymax;
+ const X=x=>ml+(x-o.x0)/(o.x1-o.x0)*pw;
+ const Y=y=>{let v=ly?Math.log10(Math.max(y,o.ymin*0.001)):y;v=Math.max(lo-0.3,Math.min(hi,v));return mt+ph-(v-lo)/(hi-lo)*ph;};
+ let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+ if(ly){for(let e=Math.ceil(lo);e<=hi;e+=Math.max(1,Math.round((hi-lo)/6))){const y=mt+ph-(e-lo)/(hi-lo)*ph;s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${ml-4}" y="${y+4}" font-size="11" text-anchor="end" fill="#666">1e${e}</text>`;}}
+ else for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${ml-4}" y="${y+4}" font-size="11" text-anchor="end" fill="#666">${+v.toFixed(2)}</text>`;}
+ for(let i=0;i<=5;i++){const x=o.x0+(o.x1-o.x0)*i/5;s+=`<text x="${X(x)}" y="${H-mb+16}" font-size="11" text-anchor="middle" fill="#666">${+x.toFixed(2)}</text>`;}
+ o.series.forEach(se=>{let d="";se.pts.forEach((p,i)=>{d+=(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1);});s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2.4" ${se.dash?'stroke-dasharray="6 4"':''}/>`;});
+ (o.vl||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${mt}" y2="${mt+ph}" stroke="${v.c}" stroke-width="1.5" stroke-dasharray="4 3"/>`;if(v.l)s+=`<text x="${X(v.x)+3}" y="${mt+ph-4}" font-size="11" fill="${v.c}">${v.l}</text>`;});
+ let lx=ml+8;o.series.forEach((se,i)=>{s+=`<rect x="${lx}" y="${mt+4}" width="14" height="4" fill="${se.c}"/><text x="${lx+18}" y="${mt+10}" font-size="12" fill="#333">${se.n}</text>`;lx+=18+se.n.length*13+14;});
+ s+=`<text x="${W/2}" y="${H-4}" font-size="12" text-anchor="middle" fill="#444">${o.xl||''}</text>`;
+ el.innerHTML=s;
+}
+function stepper(id,steps){
+ let i=0;const T=$(id+'_t'),S=$(id+'_svg'),C=$(id+'_c'),P=$(id+'_p'),N=$(id+'_n');
+ function r(){T.innerHTML=steps[i].t;S.innerHTML=steps[i].d||'';C.textContent=`第 ${i+1} / ${steps.length} 步`;P.disabled=i===0;N.disabled=i===steps.length-1;}
+ P.onclick=()=>{i--;r();};N.onclick=()=>{i++;r();};r();
+}
+function quiz(items){
+ const Q=$('quiz');items.forEach((it,qi)=>{const d=document.createElement('div');d.className='q-item';
+ d.innerHTML=`<div><b>${qi+1}.</b> ${it.q}</div>`;const fb=document.createElement('div');fb.className='fb';
+ it.o.forEach((t,oi)=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{[...d.querySelectorAll('.opt')].forEach(x=>x.classList.remove('right','wrong'));b.classList.add(oi===it.a?'right':'wrong');fb.innerHTML=(oi===it.a?'✅ 答对了。':'❌ 再想想。')+' '+it.e;};d.appendChild(b);});
+ d.appendChild(fb);Q.appendChild(d);});
+}
+
+/* ---- 1 Markov ---- */
+function markov(){
+ const a=+$('m_a').value;$('m_av').textContent=a.toFixed(1);const kind=$('m_dist').value;
+ let xs=[],ps=[],mu,xmin,xmax;
+ if(kind==='bin'){mu=50;for(let k=0;k<=100;k++){xs.push(k);ps.push(binPmf(100,.5,k));}xmin=0;xmax=100;}
+ else if(kind==='geo'){mu=10;for(let k=1;k<=60;k++){xs.push(k);ps.push(Math.pow(.9,k-1)*.1);}xmin=0;xmax=60;}
+ else{mu=10;xs=[0,a*mu];ps=a===1?[0,1]:[1-1/a,1/a];if(a===1){xs=[10];ps=[1];}xmin=0;xmax=52;}
+ const t=a*mu;let tail=0;
+ if(kind==='geo'){const k0=Math.max(1,Math.ceil(t-1e-9));tail=Math.pow(.9,k0-1);}
+ else xs.forEach((x,i)=>{if(x>=t-1e-9)tail+=ps[i];});
+ bars($('m_svg'),{H:260,xs,ys:ps,xmin,xmax,col:x=>x>=t-1e-9?'#e8590c':'#2f6fed',vl:[{x:mu,c:'#2b8a3e',l:'平均 '+mu},{x:t,c:'#c92a2a',l:'门槛 t='+t.toFixed(1)}],xl:'X 的取值（蓝=没超门槛，橙=超过门槛）'});
+ $('m_out').innerHTML=`平均数 E[X]=<b>${mu}</b>，门槛 t=a·E[X]=<b>${t.toFixed(1)}</b>。真实 P[X≥t] = <b>${fmt(tail)}</b>；Markov 上界 1/a = <b>${(1/a).toFixed(3)}</b>。`+(tail>1/a+1e-9?' （出错了？）':'');
+}
+bind(['m_a','m_dist'],markov);$('m_dist').addEventListener('change',markov);markov();
+
+/* ---- 2 Variance ---- */
+function varw(){
+ const n=+$('v_n').value,p=+$('v_p').value;$('v_nv').textContent=n;$('v_pv').textContent=p.toFixed(2);
+ const mu=n*p,v=n*p*(1-p),sg=Math.sqrt(v);const xs=[],ys=[];for(let k=0;k<=n;k++){xs.push(k);ys.push(binPmf(n,p,k));}
+ bars($('v_svg'),{H:240,xs,ys,xmin:0,xmax:n,col:x=>Math.abs(x-mu)<=sg?'#2f6fed':'#adc4f7',vl:[{x:mu,c:'#e8590c',l:'μ'}],xl:'正面数 X（深蓝 = 在 μ±σ 内）'});
+ $('v_out').innerHTML=`E[X]=np=<b>${mu.toFixed(2)}</b>　Var[X]=np(1−p)=<b>${v.toFixed(2)}</b>　σ=√Var=<b>${sg.toFixed(2)}</b>　每枚硬币 Var=p(1−p)=<b>${(p*(1-p)).toFixed(3)}</b>`;
+}
+bind(['v_n','v_p'],varw);varw();
+function addw(){$('a_nv').textContent=$('a_n').value;}
+bind(['a_n'],addw);addw();
+$('a_run').onclick=()=>{const n=+$('a_n').value,T=5000;let s1=0,s2=0,t1=0,t2=0;
+ for(let i=0;i<T;i++){let x=0;for(let j=0;j<n;j++)x+=Math.random()<.5?1:0;s1+=x;s2+=x*x;const y=Math.random()<.5?n:0;t1+=y;t2+=y*y;}
+ const v1=s2/T-(s1/T)**2,v2=t2/T-(t1/T)**2;
+ $('a_out').innerHTML=`甲（独立）：实测方差 <b>${v1.toFixed(2)}</b>，理论 n/4=${(n/4).toFixed(2)}（= 各个方差相加）<br>乙（复制）：实测方差 <b>${v2.toFixed(2)}</b>，理论 n²/4=${(n*n/4).toFixed(2)}（相加会严重低估）`;};
+
+/* ---- 3 Chebyshev ---- */
+let cSim={n:0,tot:0,hits:0,k:0};
+function cheb(){
+ const n=+$('c_n').value,k=+$('c_k').value;$('c_nv').textContent=n;$('c_kv').textContent=k.toFixed(1);
+ const mu=n/2,sg=Math.sqrt(n)/2,t=k*sg;let tail=0;for(let x=0;x<=n;x++)if(Math.abs(x-mu)>=t-1e-9)tail+=binPmf(n,.5,x);
+ const lo=Math.max(0,Math.floor(mu-5*sg)),hi=Math.min(n,Math.ceil(mu+5*sg));const xs=[],ys=[];for(let x=lo;x<=hi;x++){xs.push(x);ys.push(binPmf(n,.5,x));}
+ bars($('c_svg'),{H:250,xs,ys,xmin:lo,xmax:hi,col:x=>Math.abs(x-mu)>=t-1e-9?'#e8590c':'#2f6fed',vl:[{x:mu-t,c:'#c92a2a',l:''},{x:mu+t,c:'#c92a2a',l:'μ±kσ'}],xl:'正面数 X'});
+ let sim='';if(cSim.n===n&&cSim.tot>0){let h=cSim.hits;sim=`<br>模拟 ${cSim.tot} 轮：|X−μ|≥kσ 的频率 = <b>${(h/cSim.tot).toFixed(4)}</b>（对应当时的 k）`;}
+ $('c_out').innerHTML=`μ=${mu}，σ=√n/2=<b>${sg.toFixed(2)}</b>，t=kσ=${t.toFixed(2)}。真实 P[|X−μ|≥t]=<b>${fmt(tail)}</b>；Chebyshev 1/k² = <b>${Math.min(1,1/(k*k)).toFixed(4)}</b>（实际算 Var/t²=${Math.min(1,(n/4)/(t*t)).toFixed(4)}）。`+sim;
+}
+function csim(r){const n=+$('c_n').value,k=+$('c_k').value;if(cSim.n!==n||cSim.k!==k)cSim={n,tot:0,hits:0,k};
+ const mu=n/2,t=k*Math.sqrt(n)/2;for(let i=0;i<r;i++){let x=0;for(let j=0;j<n;j++)x+=Math.random()<.5?1:0;if(Math.abs(x-mu)>=t-1e-9)cSim.hits++;cSim.tot++;}cheb();}
+bind(['c_n','c_k'],()=>{cSim.tot=0;cheb();});$('c_s1').onclick=()=>csim(1);$('c_s100').onclick=()=>csim(100);$('c_s10k').onclick=()=>csim(10000);$('c_clr').onclick=()=>{cSim.tot=0;cheb();};cheb();
+
+/* ---- 4 compare ---- */
+function cmp(){
+ const n=+$('d_n').value,c0=+$('d_c').value;$('d_nv').textContent=n;$('d_cv').textContent=c0.toFixed(2);
+ const m=[],ch=[],tr=[];for(let c=0.02;c<=0.5001;c+=0.01){m.push([c,0.5/(0.5+c)]);ch.push([c,Math.min(1,1/(4*n*c*c))]);tr.push([c,binTailGE(n,.5,(0.5+c)*n)]);}
+ lines($('d_svg'),{H:320,x0:0.02,x1:0.5,log:true,ymin:1e-12,ymax:1,series:[{n:'Markov',c:'#c92a2a',pts:m},{n:'Chebyshev',c:'#2f6fed',pts:ch},{n:'真实值',c:'#e8590c',pts:tr}],vl:[{x:c0,c:'#888'}],xl:'c（问的是 X ≥ (1/2+c)n；对数纵轴，下限 1e-12）'});
+ $('d_out').innerHTML=`n=${n}，c=${c0.toFixed(2)}：Markov ≤ <b>${(0.5/(0.5+c0)).toFixed(4)}</b>；Chebyshev ≤ <b>${fmt(Math.min(1,1/(4*n*c0*c0)))}</b>（这里是对两侧偏离的界）；真实 P[X≥(1/2+c)n] = <b>${fmt(binTailGE(n,.5,(0.5+c0)*n))}</b>`;
+}
+bind(['d_n','d_c'],cmp);cmp();
+function box(x,y,w,h,t,c){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c}" opacity=".9"/><text x="${x+w/2}" y="${y+h/2+5}" font-size="14" fill="#fff" text-anchor="middle">${t}</text>`;}
+stepper('e1',[
+ {t:'<b>问题：</b>n 次公平硬币，Xᵢ=第 i 次是否正面，X=ΣXᵢ。E[X]=n/2（线性性）。求 P[X ≥ 3n/4] 的上界。',d:box(20,40,600,50,'X = X₁+…+Xₙ，E[X]=n/2，要问 X ≥ 3n/4','#2f6fed')},
+ {t:'<b>Markov：</b>X≥0，P[X ≥ 3n/4] ≤ E[X]/(3n/4) = (n/2)/(3n/4) = <b>2/3</b>。无论 n 多大都是 2/3，几乎没用。',d:box(20,40,600,50,'界 = 2/3　（不随 n 变化）','#c92a2a')},
+ {t:'<b>算方差：</b>每个 Xᵢ：E[Xᵢ²]=1/2，E[Xᵢ]²=1/4，Var[Xᵢ]=1/4。独立⇒两两独立⇒Var[X]=n/4。',d:box(20,40,600,50,'Var[Xᵢ]=1/2−1/4=1/4　⇒　Var[X]=n/4','#2f6fed')},
+ {t:'<b>Chebyshev：</b>P[|X−n/2|≥t] ≤ (n/4)/t²。取 t=n/4（"X≥3n/4"包含在"偏离≥n/4"里）：界 = (n/4)/(n²/16) = <b>4/n</b>。取 t=√n：界 = <b>1/4</b>。',d:box(20,40,600,50,'t=n/4 → 4/n　；　t=√n → 1/4','#2f6fed')},
+ {t:'<b>要记住的是：</b>Markov 只用均值，界是常数；Chebyshev 多用了方差，界随 n 以 1/n 下降，并且能处理小到 √n（一个标准差）的偏差。（课件里把 t 写成 n 是笔误，应为 √n。）下一课用"相互独立"还能降到指数级。',d:box(20,40,600,50,'信息越多，界越强','#2b8a3e')}
+]);
+
+/* ---- 5 random graph ---- */
+let G=null;
+function cliques(n,adj){const res=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(adj[a][b])for(let c=b+1;c<n;c++)if(adj[a][c]&&adj[b][c])for(let d=c+1;d<n;d++)if(adj[a][d]&&adj[b][d]&&adj[c][d])res.push([a,b,c,d]);return res;}
+function sample(n,p){const adj=Array.from({length:n},()=>Array(n).fill(false));for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Math.random()<p)adj[i][j]=adj[j][i]=true;return adj;}
+function C4(n){return n*(n-1)*(n-2)*(n-3)/24;}
+function drawG(){
+ const n=+$('g_n').value,p=+$('g_p').value;$('g_nv').textContent=n;$('g_pv').textContent=p.toFixed(2);
+ if(!G||G.n!==n)G=null;
+ if(!G){$('g_svg').innerHTML='<text x="320" y="165" text-anchor="middle" fill="#888">点"抽一张图"</text>';}
+ else{const adj=G.adj,cl=cliques(n,adj);const cx=320,cy=165,r=140;const pos=[...Array(n)].map((_,i)=>[cx+r*Math.cos(2*Math.PI*i/n-Math.PI/2),cy+r*Math.sin(2*Math.PI*i/n-Math.PI/2)]);
+  const hot=new Set();cl.forEach(c=>{for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)hot.add(Math.min(c[i],c[j])*100+Math.max(c[i],c[j]));});
+  let s='<rect width="640" height="330" fill="#fff"/>';
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(adj[i][j]){const h=hot.has(i*100+j);s+=`<line x1="${pos[i][0]}" y1="${pos[i][1]}" x2="${pos[j][0]}" y2="${pos[j][1]}" stroke="${h?'#e8590c':'#b8c2d6'}" stroke-width="${h?3:1.2}"/>`;}
+  pos.forEach((q,i)=>{s+=`<circle cx="${q[0]}" cy="${q[1]}" r="9" fill="#2f6fed"/><text x="${q[0]}" y="${q[1]+4}" font-size="10" fill="#fff" text-anchor="middle">${i+1}</text>`;});
+  $('g_svg').innerHTML=s;G.cl=cl.length;}
+ $('g_out').innerHTML=`E[X]=C(n,4)p⁶=<b>${fmt(C4(n)*Math.pow(p,6))}</b>（理论平均 4-团个数）；阈值 n^(−2/3)=<b>${Math.pow(n,-2/3).toFixed(3)}</b>。`+(G?` 这张图实际有 <b>${G.cl}</b> 个 4-团。`:'');
+}
+$('g_s').onclick=()=>{const n=+$('g_n').value,p=+$('g_p').value;G={n,adj:sample(n,p)};drawG();};
+bind(['g_n','g_p'],drawG);drawG();
+$('g_sweep').onclick=()=>{const n=+$('g_n').value;const emp=[],ex=[];
+ for(let p=0.05;p<=0.951;p+=0.05){let h=0;for(let t=0;t<150;t++){if(cliques(n,sample(n,p)).length>0)h++;}emp.push([p,h/150]);ex.push([p,Math.min(1,C4(n)*Math.pow(p,6))]);}
+ lines($('g_svg2'),{H:260,x0:0.05,x1:0.95,log:false,ymin:0,ymax:1,series:[{n:'模拟：有 4-团的比例',c:'#2f6fed',pts:emp},{n:'min(1,E[X])',c:'#e8590c',pts:ex,dash:true}],vl:[{x:Math.pow(n,-2/3),c:'#888',l:'n^(-2/3)'}],xl:'p'});};
+function ovl(){const e=+$('o_e').value;$('o_ev').textContent=e.toFixed(2);
+ let h='<table><tr><th>n</th><th>p=n^(−2/3+e)</th><th>E[X]≈n⁴p⁶/24</th><th>共享2点：1/(n²p)</th><th>共享3点：1/(np)³</th><th>共享4点：1/E[X]</th></tr>';
+ [1e2,1e3,1e4,1e6,1e9].forEach(n=>{const p=Math.pow(n,-2/3+e),EX=Math.pow(n,4)*Math.pow(p,6)/24;h+=`<tr><td>${n.toExponential(0)}</td><td>${p.toExponential(2)}</td><td>${EX.toExponential(2)}</td><td>${(1/(n*n*p)).toExponential(2)}</td><td>${(1/Math.pow(n*p,3)).toExponential(2)}</td><td>${(1/EX).toExponential(2)}</td></tr>`;});
+ $('o_tab').innerHTML=h+'</table><div class="small">三列比值随 n 增大都在变小 ⇒ Var[X]=o(E[X]²) ⇒ P[X=0]→0。把 e 调到很小（接近阈值），要 n 非常大才能看到下降——这正是"≫"的含义。</div>';}
+bind(['o_e'],ovl);ovl();
+const bx=(t,c)=>box(20,40,600,50,t,c);
+stepper('e2',[
+ {t:'<b>设定：</b>对每个 4 点集 S（C(n,4) 个）令 X_S=1 若 S 是团。6 条边独立都在：E[X_S]=p⁶。X=ΣX_S 为 4-团总数。',d:bx('G(n,p)：每对点独立以概率 p 连边','#2f6fed')},
+ {t:'<b>期望：</b>线性性（不要求独立）⇒ E[X]=C(n,4)p⁶=Θ(n⁴p⁶)。',d:bx('E[X] = Θ(n⁴p⁶)','#2f6fed')},
+ {t:'<b>方向(1) p≪n^(−2/3)：</b>p⁶≪n⁻⁴，所以 E[X]=o(1)。"有团"=X≥1，Markov：P[X≥1] ≤ E[X]/1 = o(1)。证毕。',d:bx('期望→0 ⇒ P[有团] ≤ E[X] → 0','#c92a2a')},
+ {t:'<b>方向(2) p≫n^(−2/3)：</b>E[X]→∞，但这不够（反例：99% 为 0、1% 为 10⁶）。"X=0"⇒|X−E[X]|=E[X]，Chebyshev(t=E[X])：P[X=0] ≤ Var[X]/E[X]²。目标：Var[X]=o(E[X]²)。',d:bx('P[X=0] ≤ Var[X] / E[X]²','#2f6fed')},
+ {t:'<b>展开方差：</b>Var[X]=Σ_{S,S′}E[X_S X_S′] − E[X]²。按 S、S′ 的公共顶点数分 4 类。',d:bx('Var[X] = Σ_{S,S′} E[X_S X_S′] − E[X]²','#2f6fed')},
+ {t:'<b>公共顶点 0 或 1：</b>没有公共边，X_S、X_S′ 独立，E[X_S X_S′]=E[X_S]E[X_S′]；这些项的总和 ≤ E[X]²，被减号抵消。',d:bx('独立的配对：被 −E[X]² 抵消','#2b8a3e')},
+ {t:'<b>公共 2 个顶点：</b>需 11 条边，≤O(n⁶) 对：O(n⁶p¹¹)，除以 n⁸p¹² 得 1/(n²p)→0。<br><b>公共 3 个顶点：</b>需 9 条边，≤O(n⁵) 对：O(n⁵p⁹)，比值 1/(np)³→0。<br><b>S=S′：</b>总和 E[X]，比值 1/E[X]→0。',d:bx('三类重叠都是 o(E[X]²)','#e8590c')},
+ {t:'<b>要记住的是：</b>证"没有"靠 Markov（期望小）；证"一定有"靠 Chebyshev（期望大 + 方差相对很小）——即二阶矩方法。所以 4-团阈值是 p≈n^(−2/3)。',d:bx('阈值 p ≈ n^(−2/3)','#2b8a3e')}
+]);
+
+/* ---- 6 select ---- */
+const sel={a:'用 <b>Markov</b>：P[X≥t]≤E[X]/t。界很弱（常数级），但条件最少。别忘了 X 必须 ≥ 0。',b:'用 <b>Chebyshev</b>：先 Var[ΣXᵢ]=ΣVar[Xᵢ]（只需两两独立），再 P[|X−μ|≥t]≤Var/t²。界是多项式级（1/n、1/k²）。',c:'用 <b>Markov</b>：X 取非负整数时，P[X≥1] ≤ E[X] → 0。（随机图 4-团的方向 (1)。）',d:'用 <b>Chebyshev（二阶矩方法）</b>：P[X=0] ≤ Var[X]/E[X]²，证 Var=o(E²)。光有 E[X]→∞ 不够。',e:'用 <b>Chernoff–Hoeffding</b>（下一课 L12）：界是指数级 e^(−cn)，还能对大量事件做并集界。需要相互独立。'};
+function selup(){const v=document.querySelector('input[name=sel]:checked').value;$('s_out').innerHTML=sel[v];}
+document.querySelectorAll('input[name=sel]').forEach(r=>r.addEventListener('change',selup));selup();
+
+quiz([
+ {q:'非负随机变量 E[X]=20。Markov 给 P[X≥100] 的上界是？',o:['0.2','0.8','5','0.02'],a:0,e:'20/100=0.2。'},
+ {q:'n=400 次公平硬币，用 Chebyshev 估计 P[|X−200| ≥ 40]：Var=n/4=100，界是？',o:['100/40=2.5','100/1600=0.0625','1/400','0.25'],a:1,e:'Var/t²=100/1600=1/16。'},
+ {q:'随机图里证明 p≫n^(−2/3) 时一定有 4-团，为什么不能只说"E[X]→∞"？',o:['因为 E[X] 其实不会→∞','期望大不代表几乎一定 >0（可能集中在少数极端情形），还需 Var[X]=o(E[X]²)','因为 Markov 不能用','因为 X 不是整数'],a:1,e:'反例：99% 为 0、1% 为 10⁶；用 Chebyshev (t=E[X])：P[X=0]≤Var/E²。'},
+ {q:'X₁,…,Xₙ 两两独立时，Var[ΣXᵢ]=ΣVar[Xᵢ]。如果 X₁=…=Xₙ（完全复制），Var[ΣXᵢ] 是？',o:['nVar[X₁]','n²Var[X₁]','Var[X₁]','0'],a:1,e:'ΣXᵢ=nX₁，Var[nX₁]=n²Var[X₁]；协方差项全是正的。'}
+]);
+</script>
+</body>
+</html>

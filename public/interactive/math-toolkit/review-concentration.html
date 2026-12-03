@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复习：浓度与反浓度（Concentration and anticoncentration）</title>
+<style>
+:root{--blue:#2f6fed;--orange:#e8590c;--green:#2b8a3e;--red:#c92a2a;--bg:#fafaf7;--line:#e3e1d8;--gray:#868e96}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#222;font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:26px;margin:10px 0 6px}
+h2{font-size:21px;margin:0 0 8px;color:var(--blue)}
+h3{font-size:17px;margin:14px 0 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);padding:14px 18px;margin:16px 0}
+.hero{background:#eef3ff;border-color:#c9d8fb}
+.sec>h2 .n{display:inline-block;background:var(--blue);color:#fff;border-radius:50%;width:30px;height:30px;line-height:30px;text-align:center;font-size:16px;margin-right:8px}
+.seg{margin:10px 0;padding:8px 12px;border-left:4px solid var(--line);border-radius:4px}
+.seg>b.t{display:block;margin-bottom:4px}
+.intu{border-color:#ffd8a8;background:#fff9f0}
+.play{border-color:#a5c3ff;background:#f4f8ff}
+.math{border-color:#b2dfb8;background:#f6fcf6}
+.key{background:#fff3bf;border-radius:8px;padding:8px 12px;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 0}
+.ctl label{white-space:nowrap}
+.ctl input[type=range]{width:200px;vertical-align:middle}
+button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:15px;cursor:pointer;font-family:inherit}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button:disabled{opacity:.4;cursor:default}
+select,input[type=text],textarea{font-size:15px;padding:4px 6px;border:1px solid #bbb;border-radius:6px;font-family:inherit}
+textarea{width:100%}
+svg.chart{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;display:block}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+th{background:#f1f3f5}
+td.l,th.l{text-align:left}
+.best{background:#d3f9d8;font-weight:bold}
+.out{background:#fff;border:1px dashed #adb5bd;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15px}
+.step{border-left:4px solid var(--blue);padding:4px 10px;margin:8px 0;background:#fff}
+.q{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.q .opt{display:block;width:100%;text-align:left;margin:4px 0;background:#f1f3f5;color:#222;border:1px solid #ddd}
+.q .opt.ok{background:#d3f9d8;border-color:var(--green)}
+.q .opt.bad{background:#ffe3e3;border-color:var(--red)}
+.fb{margin-top:6px;font-size:15px}
+.small{font-size:14px;color:#555}
+.toc a{margin-right:10px;white-space:nowrap;font-size:14px}
+code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
+@media(max-width:600px){body{font-size:16px}.ctl input[type=range]{width:150px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>复习：浓度与反浓度</h1>
+<div class="small">Concentration and anticoncentration · 拓展复习 L11–L13 · TTIC 31150 Mathematical Toolkit</div>
+
+<div class="card hero">
+<b>这一课一句话</b><br>
+抛 100 枚硬币，"差不多 50 个正面"几乎是肯定的——但<b>"几乎"到底是多肯定？</b>第一部分（<b>浓度 Concentration</b>）学会给"跑得太远"的概率画一条<b>上限</b>；第二部分（<b>反浓度 Anticoncentration</b>）反过来证明：这条上限已经没法再本质改进，而且结果<b>也不会挤在某一个点上</b>。最后你要学会：拿到一道题，<b>该选哪个不等式</b>。
+<div class="small" style="margin-top:6px">先决条件：Markov、Chebyshev、Chernoff（见 L11/L12 笔记）。下面的页面里数字全是浏览器现场计算的，可以随便拖。</div>
+</div>
+
+<div class="card toc"><b>目录：</b>
+<a href="#s1">1 热身与界限对比</a><a href="#s2">2 √n 窗口</a><a href="#s3">3 统一思想</a><a href="#s4">4 Chernoff 方法</a><a href="#s5">5 Hoeffding 引理</a><a href="#s6">6 Hoeffding 不等式</a><a href="#s7">7 Bernstein</a><a href="#s8">8 McDiarmid</a><a href="#s9">9 Paley–Zygmund</a><a href="#s10">10 反向 Chernoff</a><a href="#s11">11 Berry–Esseen</a><a href="#s12">12 Littlewood–Offord</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+</div>
+
+<!-- ============ 1 ============ -->
+<div class="card sec" id="s1">
+<h2><span class="n">1</span>热身：100 枚公平硬币，各种"上限"有多准？</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+抛 100 枚公平硬币，X = 正面个数。平均 50 个，"典型波动"（标准差）= √(100×¼) = 5。60 个正面 = 比平均多 2 个标准差，大概 3% 的可能。我们手里有一堆不等式，都能给"≥60 个正面"的概率画一条上限，但<b>有的松得离谱，有的几乎贴着真实值</b>。哪条更准？看图。</div>
+<div class="seg play"><b class="t">🎮 动手玩：把所有界与精确尾概率画在同一张图上</b>
+<div class="ctl">
+<label>硬币数 n = <b id="c1nv">100</b> <input type="range" id="c1n" min="20" max="1000" step="2" value="100"></label>
+<label>偏离 t = <b id="c1tv">10</b> <input type="range" id="c1t" min="1" max="50" step="1" value="10"></label>
+</div>
+<div class="ctl small" id="c1leg"></div>
+<svg class="chart" id="c1svg" viewBox="0 0 640 340"></svg>
+<div class="small">横轴：比平均 n/2 多出 t 个正面；纵轴：P[X ≥ n/2 + t]（对数刻度，每格是 10 倍）。竖线是你选的 t。</div>
+<div class="out" id="c1tab"></div>
+<b>怎么读这张表？</b>
+<ul>
+<li>每个"界"都必须<b>≥ 精确值</b>（否则它就是错的）。比精确值大得越多，说明它越浪费。</li>
+<li><b>Markov</b> 只用了均值，t=10 时说"概率 ≤ 83%"，几乎没说话。</li>
+<li><b>Chebyshev</b> 是 1/t² 这种<b>多项式</b>下降：t 翻倍只缩小 4 倍，而真实概率掉了几百倍。<b>尺度 √n 对，形状不对。</b></li>
+<li><b>Chernoff（L12 课上版）</b>在 t=10 时 0.51，竟比 Chebyshev（0.25）还差！因为课上那个"÷3"对 p=½ 太松；但它是<b>指数</b>下降，t 大了就赢。</li>
+<li><b>Hoeffding（今天）</b>：形状 e^(−2t²/n) 和 Chernoff 一样，常数更好，t=10 时已经明显好于 Chebyshev。</li>
+<li>橙色虚线（"下界"）：同样形状的<b>下限</b>。真实曲线被夹在两条 e^(−Θ(t²/n)) 之间，所以这个"形状"已经不能再改进（第 10 节）。</li>
+</ul>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+X ~ Bin(n, ½) 表示 n 枚公平硬币的正面数；µ = E[X] = n/2；Var[X] = n/4。五个公式都在估计 P[X ≥ µ + t]：
+<ul>
+<li>Markov：E[X]/(µ+t) —— 只知道"非负 + 均值"。</li>
+<li>Chebyshev：Var[X]/t² —— 再多知道方差。</li>
+<li>Chernoff：e^(−δ²µ/3)，δ = t/µ（δ≤1）—— 独立 0/1 之和。</li>
+<li>Hoeffding：e^(−2t²/n) —— 独立、每个变量范围宽度 1。</li>
+<li>下界：(1/15)·e^(−16t²/n)，只对 t ≤ n/8。</li>
+</ul>
+你拖的"n、t"就是公式里的 n、t。<div class="key">✨ 记住这一句：Markov → Chebyshev → Chernoff/Hoeffding，是在用越来越多的信息（均值 → 方差 → 全部矩），换越来越快的衰减：从 1/t 到 1/t² 再到 e^(−t²/n)。</div></div>
+</div>
+
+<!-- ============ 2 ============ -->
+<div class="card sec" id="s2">
+<h2><span class="n">2</span>"正面数减反面数"的 √n 窗口</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+令 D = 正面数 − 反面数 = 2X − n。猜猜：100 次抛币里"恰好 50 正 50 反"的概率有多大？50%？8%？答案是 <b>8%</b>——看起来很小，但这是 D=0 这<b>单个点</b>的概率。D 的值大致散落在 −10 ~ +10（即 ±√n）之间，所以每个点分到几个百分点。</div>
+<div class="seg play"><b class="t">🎮 动手玩</b>
+<div class="ctl"><label>n = <b id="c2nv">100</b> <input type="range" id="c2n" min="10" max="1000" step="2" value="100"></label></div>
+<svg class="chart" id="c2svg" viewBox="0 0 640 300"></svg>
+<div class="small">橙色柱：落在窗口 |d| ≤ √n 内的取值；蓝色：窗口外。</div>
+<div class="out" id="c2out"></div>
+<table id="c2tab"></table>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+P[D = d] ≈ √(2/(πn)) · e^(−d²/(2n))。<br>
+• 前面的 √(2/(πn)) 就是"窗口中心一个点的概率"，≈ 0.8/√n（n=100 时 0.080）；换成 n=10 是 0.25，n=1000 是 0.025——<b>按 1/√n 缩小</b>。（因为 D 与 n 同奇偶，相邻取值差 2，所以前面是 √(2/(πn))。）<br>
+• 后面的 e^(−d²/(2n))：|d| ≤ √n 时它在 0.61~1 之间，所以窗口内<b>所有取值差不多一样可能</b>；超出窗口后以 e^(−Θ(d²/n)) 急速衰减。<br>
+这一页给全课定了两个问题：<b>第一部分</b>问"窗口外为什么这么小"；<b>第二部分</b>问"窗口里为什么没有哪个点比 1/√n 大很多（即使给硬币加权）"。
+<div class="key">✨ 记住这一句：硬币和 D 的波动尺度是 √n，窗口内的每个点概率约 1/√n。</div></div>
+</div>
+
+<!-- ============ 3 ============ -->
+<div class="card sec" id="s3">
+<h2><span class="n">3</span>统一思想：对一个"递增函数"用 Markov</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+要证明"X 很难比平均大 t"，想办法把"大"放大：令 φ 是一个越来越陡的递增函数，X−µ 一旦 ≥ t，φ(X−µ) 就 ≥ φ(t)，再用 Markov。φ 越陡，"放大"越狠，上限越小。</div>
+<div class="seg play"><b class="t">🎮 动手玩：乘法随机游走</b>
+从 Y₀ = 1 出发，抛正面乘 (1+ε)，抛反面乘 (1−ε)，100 步。每步期望乘 ½(1+ε)+½(1−ε) = 1，所以 E[Y₁₀₀] = 1。若出现 k 个正面，Y 就 ≥ 某个很大的数，Markov 给 P ≤ 1/Y。
+<div class="ctl">
+<label>ε = <b id="c3ev">0.20</b> <input type="range" id="c3e" min="0.05" max="0.6" step="0.01" value="0.2"></label>
+<label>想估 P[X ≥ k]，k = <b id="c3kv">60</b> <input type="range" id="c3k" min="52" max="90" step="1" value="60"></label>
+</div>
+<div class="out" id="c3out"></div>
+<div class="ctl"><button id="c3b1">抛一批：画 15 条游走 + 20000 次模拟</button></div>
+<svg class="chart" id="c3svg" viewBox="0 0 640 300"></svg>
+<div class="out" id="c3sim">点按钮开始。</div>
+<div class="small">试试：k=60 时，ε 调到 0.20 左右上限最小（0.133），再偏离就变差。因为最优的 ε 对应最优的 λ（下一节）。</div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+对任意<b>递增、非负</b>的 φ：<b>P[X−µ ≥ t] ≤ E[φ(X−µ)] / φ(t)</b>。
+<table>
+<tr><th>φ(x)</th><th>需要知道</th><th>得到</th></tr>
+<tr><td>x</td><td>均值</td><td>Markov</td></tr>
+<tr><td>x²</td><td>方差（二阶矩）</td><td>Chebyshev</td></tr>
+<tr><td>e^(λx)</td><td>全部矩（指数矩）</td><td>Chernoff</td></tr>
+</table>
+乘法游走正是 φ = e^(λx) 的"化装版"：Yₙ = e^(λX)/E[e^(λX)]，其中 e^λ = (1+ε)/(1−ε)。<b>独立性只用在一处</b>：E[∏Yᵢ] = ∏E[Yᵢ]。
+注意模拟里的"典型值"：Y₁₀₀ 的中位数约 0.96⁵⁰ ≈ 0.13，<b>远小于均值 1</b>——均值 1 全靠极少数连续出现正面的路径撑着，所以对 Y 用 Markov 效果好。
+<div class="key">✨ 记住这一句：Chernoff = 对 e^(λX) 用 Markov；独立性让期望可以拆成乘积。</div></div>
+</div>
+
+<!-- ============ 4 ============ -->
+<div class="card sec" id="s4">
+<h2><span class="n">4</span>Chernoff 方法的一般形式</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+上一节的 ε（或 λ）是我们自己挑的"放大倍率"。每个 λ 都给出一个有效的上限，所以我们当然选<b>让上限最小的那个</b>。就像调收音机旋钮，找最清晰的那一点。</div>
+<div class="seg play"><b class="t">🎮 动手玩：拖 λ，找最低点</b>
+n 枚公平硬币，估 P[X ≥ n/2 + t]。界 f(λ) = e^(−λt) · E[e^(λ(X−µ))]，对公平硬币 E[e^(λ(X−µ))] = cosh(λ/2)ⁿ。
+<div class="ctl">
+<label>n = <b id="c4nv">100</b> <input type="range" id="c4n" min="20" max="400" step="2" value="100"></label>
+<label>t = <b id="c4tv">10</b> <input type="range" id="c4t" min="1" max="30" step="1" value="10"></label>
+<label>λ = <b id="c4lv">0.20</b> <input type="range" id="c4l" min="0.01" max="1.5" step="0.01" value="0.2"></label>
+</div>
+<svg class="chart" id="c4svg" viewBox="0 0 640 300"></svg>
+<div class="out" id="c4out"></div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>P[X−µ ≥ t] = P[e^(λ(X−µ)) ≥ e^(λt)] ≤ e^(−λt) · E[e^(λ(X−µ))]</b>
+<ul>
+<li>第一个等号：两边取指数，事件没变（λ>0）。</li>
+<li>不等号：Markov。</li>
+<li>E[e^(λZ)] 叫<b>矩母函数 MGF</b>（moment generating function）：把 e^(λZ) = 1 + λZ + λ²Z²/2 + … 展开，它把 Z 的各阶矩打包在一起。</li>
+<li>记 ψ(λ) = ln E[e^(λ(X−µ))]（累积量母函数），则界 = exp(−(λt − ψ(λ)))，最优 λ 就是让 λt − ψ(λ) 最大：<b>P ≤ exp(−sup_{λ>0}(λt − ψ(λ)))</b>（sup = 取最大）。</li>
+<li><b>独立使 ψ 可加</b>：X = ΣXᵢ 独立 ⇒ E[e^(λ(X−µ))] = ∏E[e^(λ(Xᵢ−µᵢ))] ⇒ ψ_X = Σψ_Xᵢ。</li>
+</ul>
+<b>三步配方：</b>① 给<b>单个</b>变量的 MGF 找上界；② 乘起来（独立）；③ 选最优 λ。下面几节的区别，只在第 ① 步用什么条件：只知道有界 → Hoeffding；再知道方差小 → Bernstein；0/1 变量 → L12 的 Chernoff（ψ ≤ p(e^λ−1) − λp，λ = ln(1+δ)）。
+<div class="key">✨ 记住这一句：配方 = 界住单个 MGF → 独立相乘 → 选最优 λ。</div></div>
+</div>
+
+<!-- ============ 5 ============ -->
+<div class="card sec" id="s5">
+<h2><span class="n">5</span>Hoeffding 引理：有界变量的 MGF</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+一个变量"被关在一个小盒子 [a,b] 里、平均为 0"，它的尾巴不可能比一个宽度同量级的<b>高斯（钟形）分布</b>更重。这就是配方第 ① 步的答案：有界 ⇒ MGF 被一个高斯的 MGF 控制。</div>
+<div class="seg play"><b class="t">🎮 动手玩：两点分布的 MGF 对比高斯</b>
+取宽度为 1 的变量 Y：以概率 p 取 1−p，以概率 1−p 取 −p（均值 0，范围 [−p, 1−p]）。画 ln E[e^(λY)]（蓝）与引理的上界 λ²/8（橙）。
+<div class="ctl">
+<label>p = <b id="c5pv">0.50</b> <input type="range" id="c5p" min="0.02" max="0.98" step="0.01" value="0.5"></label>
+<label>λ = <b id="c5lv">3.0</b> <input type="range" id="c5l" min="-8" max="8" step="0.1" value="3"></label>
+</div>
+<svg class="chart" id="c5svg" viewBox="0 0 640 300"></svg>
+<div class="out" id="c5out"></div>
+<div class="small">p=½ 是公平硬币（Y = ±½），蓝线几乎贴着橙线（它是"最坏情形"）；p 偏离 ½ 时蓝线更低（方差更小）。无论 p 取多少，蓝线都不会越过橙线。</div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>引理</b>：Y ∈ [a,b]，E[Y]=0 ⇒ 对所有 λ：<b>E[e^(λY)] ≤ exp(λ²(b−a)²/8)</b>。<br>
+右边正是"标准差 (b−a)/2 的高斯"的 MGF。公平硬币 Y = ±½：E[e^(λY)] = cosh(λ/2) ≤ e^(λ²/8)，宽度 b−a = 1。你拖的 p 决定 Y 的取值，λ 就是公式里的 λ。
+<h3>证明思路（点击逐步看）</h3>
+<div id="st5"></div>
+<div class="key">✨ 记住这一句：均值为 0、宽度为 L 的变量，MGF ≤ e^(λ²L²/8)——"有界就像高斯"。</div></div>
+</div>
+
+<!-- ============ 6 ============ -->
+<div class="card sec" id="s6">
+<h2><span class="n">6</span>Hoeffding 不等式</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+把引理里的单个变量按配方乘起来，再选最优 λ，就得到对所有"独立、有范围"的变量之和都有效的指数界。它的优点是通用（只要知道范围）；缺点是<b>只看范围，不看方差</b>——对"几乎总是 0"的稀有事件会很浪费。</div>
+<div class="seg play"><b class="t">🎮 动手玩：各种界的擂台（稀有事件）</b>
+n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：1000 枚，p=0.01（µ=10），k=15。
+<div id="lab6"></div>
+<div class="small">绿色 = 最小（最紧）的有效上界。试试把 p 改成 0.5：Hoeffding 就变成优胜者之一了。</div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>Hoeffding</b>：X₁…Xₙ 独立，Xᵢ ∈ [aᵢ,bᵢ]，S = ΣXᵢ，则 <b>P[S−E[S] ≥ t] ≤ exp(−2t²/Σ(bᵢ−aᵢ)²)</b>，下尾同理。
+<ul>
+<li>(bᵢ−aᵢ) 是第 i 个变量的"范围宽度"；硬币宽度 1，Σ(b−a)² = n，得 e^(−2t²/n)。</li>
+<li>证明两行：令 R = Σ(bᵢ−aᵢ)²；引理 + 独立 ⇒ E[e^(λ(S−E[S]))] ≤ e^(λ²R/8)；于是界 = e^(−λt+λ²R/8)，取 λ = 4t/R（二次函数最低点）得 e^(−2t²/R)。（第 4 节的图里那个"Hoeffding 的 λ"就是它。）</li>
+<li>弱点：稀有事件。例：1000 枚、p=0.01、k=15：精确 0.082，Hoeffding 0.95（n=1000，t=5：e^(−2·25/1000)=0.95，等于没说），课上 Chernoff 0.43。因为它不知道这些变量方差只有 ≈ np = 10。</li>
+</ul>
+<div class="key">✨ 记住这一句：Hoeffding 看范围不看方差；方差小（稀有）时改用 Chernoff 或 Bernstein。</div></div>
+</div>
+
+<!-- ============ 7 ============ -->
+<div class="card sec" id="s7">
+<h2><span class="n">7</span>Bernstein 不等式：把方差用上</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+一万个用户，每人 0.1% 概率点击，平均 10 次。你说"有 20 次以上"有多罕见？每个用户只有"点/不点"，但绝大多数不点——总方差只有 ≈10，不是 10000。Bernstein 让你把这个<b>真实方差</b>填进公式。</div>
+<div class="seg play"><b class="t">🎮 动手玩</b>
+同一个擂台，默认换成：10000 用户，p=0.001，k=20。下面再画 Bernstein 的两个"区域"。
+<div id="lab7"></div>
+<svg class="chart" id="c7svg" viewBox="0 0 640 300"></svg>
+<div class="small">横轴：偏离 t = k − µ；曲线：Bernstein 界（蓝）、"高斯段"简化式 e^(−t²/(4σ²))（橙）、"指数段"简化式 e^(−3t/(4b))（绿）、精确值（灰）。竖线是 t = 3σ²/b，左边用橙、右边用绿。</div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>Bernstein</b>：Xᵢ 独立，E[Xᵢ]=0，|Xᵢ| ≤ b，σ² = ΣE[Xᵢ²]（总方差）。则 <b>P[ΣXᵢ ≥ t] ≤ exp(−t²/(2(σ² + bt/3)))</b>。
+<ul>
+<li>分母两项谁大谁说了算：<b>t ≤ 3σ²/b</b>（偏离小）时 bt/3 ≤ σ²，界 ≤ e^(−t²/(4σ²))——<b>高斯型，用真实方差</b>；<b>t ≥ 3σ²/b</b>（偏离大）时界 ≤ e^(−3t/(4b))——<b>指数型</b>（比高斯重的尾巴：有界变量单个力量有限，但大偏离可由很多变量合力造成）。</li>
+<li>对比 Hoeffding：Hoeffding 的"方差"相当于 n·(范围)²/4，Bernstein 用真实 σ²，稀有事件时好得多。</li>
+<li>证明思路：|Xᵢ|≤b ⇒ E[Xᵢᵏ] ≤ b^(k−2)E[Xᵢ²]，所以 E[e^(λXᵢ)] = 1 + Σ_{k≥2}λᵏE[Xᵢᵏ]/k! ≤ exp((E[Xᵢ²]/b²)(e^(λb)−1−λb))；乘起来、用 Markov，再用 eˣ−1−x ≤ x²/(2(1−x/3))，取 λ = t/(σ²+bt/3)。——还是第 4 节的三步配方，只是第 ① 步用了"有界 + 方差"。</li>
+</ul>
+<div class="key">✨ 记住这一句：Bernstein = Hoeffding 的升级版，偏离小时像高斯（用真实方差），偏离大时是指数尾。</div></div>
+</div>
+
+<!-- ============ 8 ============ -->
+<div class="card sec" id="s8">
+<h2><span class="n">8</span>McDiarmid 不等式：对"独立输入的函数"</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+不是所有量都是"独立变量之和"。比如：把 m 个球随机扔进 n 个箱子，数<b>空箱子</b>的个数 Z——各箱是否为空彼此相关。但球的落点是独立的，而且<b>挪一个球最多让 Z 变 1</b>。McDiarmid 说：只要"改一个输入，结果变化有限"，结果就集中在均值附近。</div>
+<div class="seg play"><b class="t">🎮 动手玩：球扔箱子，数空箱</b>
+<div class="ctl">
+<label>箱子数 n = <b id="c8nv">100</b> <input type="range" id="c8n" min="10" max="400" step="10" value="100"></label>
+<label>球数 m = <b id="c8mv">100</b> <input type="range" id="c8m" min="10" max="800" step="10" value="100"></label>
+</div>
+<div class="ctl"><button id="c8b1">做 1 次</button><button id="c8b2">做 200 次</button><button class="alt" id="c8b0">清空</button></div>
+<svg class="chart" id="c8svg" viewBox="0 0 640 280"></svg>
+<div class="out" id="c8out"></div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>McDiarmid</b>：X₁…Xₙ 独立（取值空间随便），f 满足"只改第 i 个输入，f 最多变 cᵢ"，则 <b>P[f(X)−E[f(X)] ≥ t] ≤ exp(−2t²/Σcᵢ²)</b>，下尾同理。
+<ul>
+<li>Hoeffding 是特例：f = Σxᵢ，cᵢ = bᵢ − aᵢ。</li>
+<li>不需要知道 E[f] 是多少，也能说 f 集中在它附近。</li>
+<li>空箱子：cⱼ = 1（共 m 个球），所以 P[|Z−E[Z]| ≥ t] ≤ 2e^(−2t²/m)；E[Z] = n(1−1/n)^m（m=n 时 ≈ n/e）。你图里橙色区间就是"该界保证 ≥95% 的运行落在其中"的范围。</li>
+<li>你会看到真实波动比这个区间窄不少——McDiarmid 是最坏情形的保证，不追求常数最优；但量级（√n）是对的。</li>
+</ul>
+<div class="key">✨ 记住这一句：函数 f 对每个独立输入"敏感度有限"（≤cᵢ），就集中。</div></div>
+</div>
+
+<!-- ============ 9 ============ -->
+<div class="card sec" id="s9" style="border-top:4px solid var(--orange)">
+<h2><span class="n">9</span>第二部分开始：Paley–Zygmund（和不会太小）</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+前面都在说"不会太大"。现在反过来问：给硬币加权（有的重、有的轻），S = Σaᵢεᵢ（εᵢ 是独立随机 ±1）会不会<b>几乎总是接近 0</b>？Paley–Zygmund 说：不会。只要二阶矩/均值² 不太大，X 就有不小的概率超过它均值的一部分。</div>
+<div class="seg play"><b class="t">🎮 动手玩：加权硬币 S 的分布</b>
+权重：第 1 枚是 a₁，其余 99 枚都是 1。a₁=1 就是 100 枚普通硬币。
+<div class="ctl">
+<label>a₁ = <b id="c9av">30</b> <input type="range" id="c9a" min="1" max="100" step="1" value="30"></label>
+<label>θ = <b id="c9tv">0.25</b> <input type="range" id="c9t" min="0.05" max="0.95" step="0.05" value="0.25"></label>
+</div>
+<svg class="chart" id="c9svg" viewBox="0 0 640 280"></svg>
+<div class="out" id="c9out"></div>
+<div class="small">橙色：满足 S² > θ‖a‖² 的取值。θ=¼ 时即 |S| > ½‖a‖。试 a₁=1：普通硬币约 0.62；a₁=30：约 0.92。</div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>Paley–Zygmund</b>：X ≥ 0，E[X²]<∞，θ∈[0,1]。则 <b>P[X > θE[X]] ≥ (1−θ)² (E[X])²/E[X²]</b>。
+<ul>
+<li>(E[X])²/E[X²] 越接近 1，说明 X 越"稳"，下界越大。θ=0 时是 L11 的 P[X>0] ≥ (E[X])²/E[X²]。</li>
+<li><b>数字例子</b>：E[X]=10，E[X²]=200：P[X>0] ≥ 100/200 = ½；θ=½：P[X>5] ≥ ¼·½ = ⅛。</li>
+<li><b>加权硬币</b>：取 X = S²。E[S²] = ‖a‖² = Σaᵢ²（交叉项期望 0）；E[S⁴] = 3‖a‖⁴ − 2Σaᵢ⁴ ≤ 3‖a‖⁴。θ=¼ 代入：P[|S| > ½‖a‖] ≥ (¾)²/3 = <b>3/16</b>，<b>对任何权重都成立</b>。（‖a‖ 就是 S 的标准差；上图的"Paley–Zygmund 下界"一行就是这个公式，用精确的 E[S⁴]。）</li>
+</ul>
+<h3>证明思路（逐步）</h3>
+<div id="st9"></div>
+<div class="key">✨ 记住这一句：E[X] 和 E[X²] 就足够说"X 有不小概率不太小"。</div></div>
+</div>
+
+<!-- ============ 10 ============ -->
+<div class="card sec" id="s10">
+<h2><span class="n">10</span>反向 Chernoff：尾巴不会更薄</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+第 1 节的图里有一条橙色虚线在真实曲线下方。它说明：Hoeffding/Chernoff 虽然是上界，但<b>真实尾概率也确实那么小，不会小得多</b>——所以这个指数形状 e^(−t²/n) 就是真相，不是我们分析得不够好。</div>
+<div class="seg play"><b class="t">🎮 动手玩：夹逼</b>
+<div class="ctl"><label>n = <b id="c10nv">100</b> <input type="range" id="c10n" min="40" max="1000" step="2" value="100"></label></div>
+<svg class="chart" id="c10svg" viewBox="0 0 640 300"></svg>
+<div class="out" id="c10out"></div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>定理</b>：X ~ Bin(n,½)。存在绝对常数 c,C>0，使对所有整数 0≤t≤n/8：<b>P[X ≥ n/2+t] ≥ c·e^(−Ct²/n)</b>；可取 c=1/15，C=16（Matoušek–Vondrák）。<br>
+合起来：e^(−Ct²/n)/15 ≤ P[X≥n/2+t] ≤ e^(−2t²/n)，真实尾概率是 <b>e^(−Θ(t²/n))</b>——Chernoff 在"指数里差一个常数"的意义下是紧的。
+<ul>
+<li>为什么（n=2m 的想法）：① 中间一点 P[X=m] ≥ 1/√(2n)；② 每往外走一步，概率至多缩小 e^(−4j/m) 倍，所以每个点的概率都在虚线 0.08e^(−8k²/n) 之上；③ 把 t 个以上的点加起来就是尾概率。</li>
+</ul>
+<div class="key">✨ 记住这一句：硬币的尾概率就是 e^(−Θ(t²/n))，上下界只差指数里的常数。</div></div>
+</div>
+
+<!-- ============ 11 ============ -->
+<div class="card sec" id="s11">
+<h2><span class="n">11</span>Berry–Esseen：中心极限定理有多快</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+中心极限定理（CLT）说：很多独立小量加起来，标准化后趋近钟形（正态分布）。Berry–Esseen 追问：<b>n=100 时，离钟形到底还差多少？</b>答案是一个明确的数：约 ρ/(σ³√n)。</div>
+<div class="seg play"><b class="t">🎮 动手玩：阶梯 vs 钟形</b>
+蓝色阶梯：S/标准差 的累积分布（"≤x 的概率"）；橙色光滑线：标准正态 Φ(x)。
+<div class="ctl">
+<label>硬币数 n = <b id="c11nv">100</b> <input type="range" id="c11n" min="4" max="400" step="2" value="100"></label>
+<label>权重 <select id="c11m"><option value="plain">全是 1（普通硬币）</option><option value="heavy">a₁=30，其余全是 1</option></select></label>
+</div>
+<svg class="chart" id="c11svg" viewBox="0 0 640 300"></svg>
+<div class="out" id="c11out"></div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>CLT</b>：Xᵢ i.i.d.，均值 0，方差 σ²，Sₙ=ΣXᵢ ⇒ P[Sₙ ≤ xσ√n] → Φ(x)。<br>
+<b>Berry–Esseen</b>：若 ρ = E[|X₁|³] < ∞，则对所有 n,x：<b>|P[Sₙ ≤ xσ√n] − Φ(x)| ≤ C·ρ/(σ³√n)</b>，C < 0.48。
+<ul>
+<li>硬币：Xᵢ=±1，σ=1，ρ=1，所以误差 ≤ 0.48/√n；n=100 时 ≤ 0.048。</li>
+<li>真实最大误差约 0.04 = "S=0 处那个跳跃 0.080 的一半"，<b>与上界同量级</b>，所以 1/√n 的速率不可改进。</li>
+<li><b>作为反浓度工具</b>：任一区间的概率 = 高斯份额 ± 2×误差（区间有两个端点），n=100 时 ±0.096。对一个区间够用，但<b>对单个点太弱</b>（单点概率才 0.08，比误差还小）——单点要用下一节。</li>
+<li>权重不等（a₁=30）：不是 i.i.d.，定理不适用，图上也能看出离钟形差很远（距离约 0.17）。</li>
+</ul>
+<div class="key">✨ 记住这一句：CLT 的误差是 1/√n 量级，而且这个速率是紧的。</div></div>
+</div>
+
+<!-- ============ 12 ============ -->
+<div class="card sec" id="s12">
+<h2><span class="n">12</span>Littlewood–Offord：加权也不会堆在一个点上</h2>
+<div class="seg intu"><b class="t">🧠 先看直觉</b>
+S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所有 aᵢ=1）时 P[S=0] ≈ 8%。能不能靠挑聪明的权重，让 S 更容易恰好等于某个数？比如 20%？<b>不能。普通硬币就是最坏情形。</b></div>
+<div class="seg play"><b class="t">🎮 动手玩：自己挑权重去"挑战"8%</b>
+在框里写权重（逗号分隔；"1*100" 表示 100 个 1），或点预设。绝对值必须 ≥ 1，用整数以便精确计算。
+<textarea id="c12w" rows="2">1*100</textarea>
+<div class="ctl">
+<button id="c12go">计算</button>
+<button class="alt" data-w="1*100">100 个 1</button>
+<button class="alt" data-w="30,1*99">30 和 99 个 1</button>
+<button class="alt" data-w="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30">1,2,…,30</button>
+<button class="alt" data-w="2*50">50 个 2</button>
+<button class="alt" id="c12r">随机整数 1–5（n=40）</button>
+</div>
+<svg class="chart" id="c12svg" viewBox="0 0 640 280"></svg>
+<div class="out" id="c12out"></div>
+</div>
+<div class="seg math"><b class="t">📐 公式说人话</b>
+<b>定理</b>（Erdős 1945；Littlewood–Offord 1943 差一个 log 因子）：a₁…aₙ ∈ ℝ，|aᵢ| ≥ 1，S=Σεᵢaᵢ。则对任意<b>长度为 2 的开区间 I</b>：<b>P[S∈I] ≤ C(n,⌊n/2⌋)/2ⁿ ≈ √(2/(πn))</b>。
+<ul>
+<li>C(n,⌊n/2⌋)/2ⁿ 恰好是普通硬币"S=0"的概率（最大的二项系数/总数）：n=100 时 ≈ 8%。</li>
+<li>为什么是长度 2：普通硬币相邻取值差 2，长度 2 的开区间刚好装一个值。上面"窗口概率"一行就是在用这个区间。</li>
+<li>用途：随机 ±1 矩阵（奇异吗？）、平滑分析、学习理论。</li>
+</ul>
+<h3>证明（四步，借用组合数学的 Sperner 定理）</h3>
+<div class="small">证明稍抽象，放在本页下面的"例题 4、5"里一步一步展开；这里先看关键图：</div>
+<div class="key">✨ 记住这一句：|aᵢ| ≥ 1 的随机符号和，撞到任何长度 2 区间的概率 ≤ 普通硬币的 ≈√(2/(πn))。</div></div>
+</div>
+
+<!-- ============ EXAMPLES ============ -->
+<div class="card sec" id="ex">
+<h2>课上例题（一步一步展开）</h2>
+
+<h3>例题 1：100 枚硬币，P[≥60 个正面] 的各种上限</h3>
+<div id="ex1"></div>
+
+<h3>例题 2：近正交随机向量（用 Hoeffding 重做）</h3>
+<div class="small">命题（L12）：随机取 v₁…v_m ∈ {−1,1}ⁿ（坐标独立均匀 ±1），则高概率对所有 i≠j：|⟨vᵢ,vⱼ⟩| = O(√n·log m)。⟨u,v⟩=Σuₖvₖ 是内积，小说明"几乎垂直"。</div>
+<div class="ctl"><label>n = <b id="e2nv">1000</b> <input type="range" id="e2n" min="100" max="2000" step="100" value="1000"></label>
+<label>m = <b id="e2mv">100</b> <input type="range" id="e2m" min="2" max="150" step="1" value="100"></label>
+<button id="e2go">随机生成一次并检验</button></div>
+<div id="ex2"></div>
+<svg class="chart" id="e2svg" viewBox="0 0 640 260"></svg>
+<div class="out" id="e2out">点"随机生成一次并检验"。</div>
+
+<h3>例题 3：空箱子（McDiarmid）</h3>
+<div id="ex3"></div>
+
+<h3>例题 4：Littlewood–Offord 的证明（符号 → 集合 → 反链 → Sperner）</h3>
+<div id="ex4"></div>
+
+<h3>例题 5：用随机链证明 Sperner（LYM 不等式）</h3>
+<div id="ex5"></div>
+<div class="seg play"><b class="t">🎮 动手玩：随机链撞反链（n=5）</b>
+选一个反链（其中没有集合包含另一个）。每次随机排一个排列，造链 ∅ ⊂ {π(1)} ⊂ {π(1),π(2)} ⊂ …，看链碰到反链的频率是否 = Σ1/C(5,|A|)。
+<div class="ctl">
+<label>反链 <select id="c13a">
+<option value="A">所有 2 元子集（10 个）</option>
+<option value="B">{1}, {2,3}, {2,4}, {3,4}</option>
+<option value="C">{1,2}, {1,3,4}, {2,3,5}, {4,5}</option></select></label>
+<button id="c13b1">随机链 1 次</button><button id="c13b2">来 1000 次</button><button class="alt" id="c13b0">清空</button>
+</div>
+<div class="out" id="c13out"></div>
+</div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="card sec" id="quiz">
+<h2>自测</h2>
+<div id="quizbox"></div>
+</div>
+
+<!-- ============ SUMMARY ============ -->
+<div class="card sec" id="sum">
+<h2>本课小结：该用哪个不等式？</h2>
+<div class="seg play"><b class="t">🎮 判断题（课上）</b>
+<div id="judge"></div></div>
+<table>
+<tr><th class="l">你知道什么</th><th>用哪个</th><th class="l">结论（一句话速查）</th></tr>
+<tr><th colspan="3">浓度（上界：为什么不会太远）</th></tr>
+<tr><td class="l">X ≥ 0 和 E[X]</td><td>Markov</td><td class="l">P[X ≥ t] ≤ E[X]/t</td></tr>
+<tr><td class="l">方差（两两独立即可）</td><td>Chebyshev</td><td class="l">P[|X−E[X]| ≥ t] ≤ Var[X]/t²</td></tr>
+<tr><td class="l">独立 0/1 之和，均值 µ</td><td>Chernoff</td><td class="l">P[X ≥ (1+δ)µ] ≤ e^(−δ²µ/3)，δ ≤ 1</td></tr>
+<tr><td class="l">独立和，Xᵢ ∈ [aᵢ,bᵢ]</td><td>Hoeffding</td><td class="l">P[X−E[X] ≥ t] ≤ exp(−2t²/Σ(bᵢ−aᵢ)²)</td></tr>
+<tr><td class="l">独立有界和，方差 σ² 小</td><td>Bernstein</td><td class="l">P[X−E[X] ≥ t] ≤ exp(−t²/(2(σ²+bt/3)))</td></tr>
+<tr><td class="l">独立输入的函数 f，改一个坐标变 ≤ cᵢ</td><td>McDiarmid</td><td class="l">P[f−E[f] ≥ t] ≤ exp(−2t²/Σcᵢ²)</td></tr>
+<tr><th colspan="3">反浓度（下界：为什么不会更小/更集中）</th></tr>
+<tr><td class="l">E[X] 和 E[X²]</td><td>Paley–Zygmund</td><td class="l">P[X>θE[X]] ≥ (1−θ)²(E[X])²/E[X²]</td></tr>
+<tr><td class="l">二项尾</td><td>反向 Chernoff</td><td class="l">P[X ≥ n/2+t] ≥ c·e^(−Ct²/n)（t ≤ n/8）</td></tr>
+<tr><td class="l">i.i.d. 和，三阶矩 ρ</td><td>Berry–Esseen</td><td class="l">|P[Sₙ≤xσ√n] − Φ(x)| ≤ 0.48ρ/(σ³√n)</td></tr>
+<tr><td class="l">随机符号，|aᵢ| ≥ 1</td><td>Littlewood–Offord</td><td class="l">P[Σεᵢaᵢ ∈ I] ≤ C(n,⌊n/2⌋)/2ⁿ</td></tr>
+</table>
+<div class="key">✨ 做题第一步：我知道这些变量的什么？（范围？均值？方差？独立吗？）再对表。稀有事件 → 看 µ 或 σ² 的（Chernoff/Bernstein）；"函数而非和" → McDiarmid；"不会太小/太集中" → 第二部分四件套。</div>
+<p style="text-align:center;margin-top:18px">
+<a href="l13-randomized-routing.html">← 上一课：L13</a> &nbsp;|&nbsp; <a href="index.html">目录</a> &nbsp;|&nbsp; </p>
+</div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const LFN=20100; const lf=[0]; for(let i=1;i<=LFN;i++)lf[i]=lf[i-1]+Math.log(i);
+const logC=(n,k)=>lf[n]-lf[k]-lf[n-k];
+function pmfArr(n,p){const a=[];for(let k=0;k<=n;k++){a[k]=(p===0?(k===0?1:0):(p===1?(k===n?1:0):Math.exp(logC(n,k)+k*Math.log(p)+(n-k)*Math.log(1-p))));}return a;}
+function tailArr(pm){const t=new Array(pm.length+1).fill(0);for(let k=pm.length-1;k>=0;k--)t[k]=t[k+1]+pm[k];return t;}
+function fmt(x){if(x===null||x===undefined||isNaN(x))return'—';if(x===0)return'0';if(x>=0.01){let s=x.toFixed(x>=0.1?3:4);return s.replace(/0+$/,'').replace(/\.$/,'');}return x.toExponential(1).replace('e-','e−');}
+function Phi(x){const s=x<0?-1:1;x=Math.abs(x)/Math.SQRT2;const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return 0.5*(1+s*y);}
+function niceStep(r){const e=Math.pow(10,Math.floor(Math.log10(r)));const f=r/e;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*e;}
+
+/* generic line plot */
+function plot(svg,o){
+ const W=640,H=o.H||300,L=58,R=14,T=14,B=42;
+ const X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R);
+ const lo=o.log?Math.log10(o.y0):0,hi=o.log?Math.log10(o.y1):0;
+ const Y=o.log?(y=>{y=Math.min(Math.max(y,o.y0),o.y1);return T+(hi-Math.log10(y))/(hi-lo)*(H-T-B);}):(y=>{y=Math.min(Math.max(y,o.y0),o.y1);return T+(o.y1-y)/(o.y1-o.y0)*(H-T-B);});
+ let s='';
+ const xs=niceStep((o.x1-o.x0)/6);
+ for(let x=Math.ceil(o.x0/xs)*xs;x<=o.x1+1e-9;x+=xs){s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${H-B}" stroke="#eee"/><text x="${X(x)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#555">${+x.toPrecision(6)}</text>`;}
+ if(o.log){const step=Math.max(1,Math.ceil((hi-lo)/7));for(let e=Math.ceil(lo);e<=hi;e+=step){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(Math.pow(10,e))}" y2="${Y(Math.pow(10,e))}" stroke="#eee"/><text x="${L-5}" y="${Y(Math.pow(10,e))+4}" font-size="11" text-anchor="end" fill="#555">1e${e<0?'−'+(-e):e}</text>`;}}
+ else{const ys=niceStep((o.y1-o.y0)/5);for(let y=Math.ceil(o.y0/ys)*ys;y<=o.y1+1e-9;y+=ys){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#eee"/><text x="${L-5}" y="${Y(y)+4}" font-size="11" text-anchor="end" fill="#555">${+y.toPrecision(4)}</text>`;}}
+ s+=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="none" stroke="#999"/>`;
+ (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${T}" y2="${H-B}" stroke="${v.color||'#999'}" stroke-dasharray="4 3"/>`;if(v.label)s+=`<text x="${X(v.x)+3}" y="${T+12}" font-size="11" fill="${v.color||'#999'}">${v.label}</text>`;});
+ (o.series||[]).forEach(se=>{let d='',open=false;se.pts.forEach(p=>{if(p===null||p[1]===null||isNaN(p[1])){open=false;return;}d+=(open?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);open=true;});s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w||2}" ${se.dash?'stroke-dasharray="6 4"':''}/>`;});
+ (o.marks||[]).forEach(m=>{s+=`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="4.5" fill="${m.color}" stroke="#fff"/>`;});
+ if(o.legend){o.legend.forEach((g,i)=>{s+=`<rect x="${W-R-175}" y="${T+6+i*15}" width="10" height="4" fill="${g.color}"/><text x="${W-R-160}" y="${T+11+i*15}" font-size="11" fill="#333">${g.name}</text>`;});}
+ if(o.xlabel)s+=`<text x="${(L+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="#333">${o.xlabel}</text>`;
+ if(o.ylabel)s+=`<text x="12" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="#333" transform="rotate(-90 12 ${(T+H-B)/2})">${o.ylabel}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+/* bar chart with arbitrary x positions */
+function bars(svg,o){
+ const W=640,H=o.H||280,L=58,R=14,T=14,B=42;
+ const X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R);
+ const ymax=o.y1||Math.max(...o.ys)*1.1||1;const Y=y=>T+(1-y/ymax)*(H-T-B);
+ let s='';const xs=niceStep((o.x1-o.x0)/6);
+ for(let x=Math.ceil(o.x0/xs)*xs;x<=o.x1+1e-9;x+=xs)s+=`<text x="${X(x)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#555">${+x.toPrecision(6)}</text>`;
+ const ys=niceStep(ymax/4);for(let y=0;y<=ymax;y+=ys)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#eee"/><text x="${L-5}" y="${Y(y)+4}" font-size="11" text-anchor="end" fill="#555">${+y.toPrecision(3)}</text>`;
+ let gap=o.gap;if(!gap){gap=Infinity;for(let i=1;i<o.xs.length;i++)gap=Math.min(gap,o.xs[i]-o.xs[i-1]);if(!isFinite(gap))gap=1;}
+ const bw=Math.max(1.2,gap/(o.x1-o.x0)*(W-L-R)*0.85);
+ o.xs.forEach((x,i)=>{if(x<o.x0||x>o.x1)return;const h=(H-B)-Y(o.ys[i]);s+=`<rect x="${X(x)-bw/2}" y="${Y(o.ys[i])}" width="${bw}" height="${Math.max(0,h)}" fill="${o.col?o.col(x,i):'#2f6fed'}"/>`;});
+ (o.vlines||[]).forEach(v=>{s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${T}" y2="${H-B}" stroke="${v.color}" stroke-dasharray="4 3"/>${v.label?`<text x="${X(v.x)+3}" y="${T+12}" font-size="11" fill="${v.color}">${v.label}</text>`:''}`;});
+ s+=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="none" stroke="#999"/>`;
+ if(o.xlabel)s+=`<text x="${(L+W-R)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="#333">${o.xlabel}</text>`;
+ if(o.ylabel)s+=`<text x="12" y="${(T+H-B)/2}" font-size="12" text-anchor="middle" fill="#333" transform="rotate(-90 12 ${(T+H-B)/2})">${o.ylabel}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+function bindRange(ids,fn){ids.forEach(id=>{const el=$(id);const upd=()=>{const v=$(id+'v');if(v)v.textContent=(el.step&&el.step.indexOf('.')>=0)?(+el.value).toFixed(el.step.split('.')[1].length):el.value;fn();};el.addEventListener('input',upd);});}
+function svgNode(h,vb){return `<svg class="chart" viewBox="${vb}" style="max-width:520px">${h}</svg>`;}
+
+/* ---- Section 1 ---- */
+const C1={markov:['Markov','#868e96'],cheb:['Chebyshev','#7048e8'],cher:['Chernoff（课上）','#2b8a3e'],hoef:['Hoeffding','#2f6fed'],exact:['精确值','#000'],low:['下界 (1/15)e^(−16t²/n)','#e8590c']};
+const c1on={markov:true,cheb:true,cher:true,hoef:true,exact:true,low:true};
+(function(){let h='';for(const k in C1)h+=`<label><input type="checkbox" data-k="${k}" checked> <span style="color:${C1[k][1]};font-weight:bold">${C1[k][0]}</span></label>`;$('c1leg').innerHTML=h;
+ $('c1leg').addEventListener('change',e=>{c1on[e.target.dataset.k]=e.target.checked;c1();});})();
+function bounds(n,t,tail){const mu=n/2;const d=t/mu;
+ return{markov:mu/(mu+t),cheb:Math.min(1,(n/4)/(t*t)),cher:Math.min(1,d<=1?Math.exp(-d*d*mu/3):Math.exp(-d*mu/3)),hoef:Math.exp(-2*t*t/n),exact:tail[Math.ceil(mu+t-1e-9)]||0,low:t<=n/8?Math.exp(-16*t*t/n)/15:null};}
+function c1(){const n=+$('c1n').value;const ts=$('c1t');ts.max=n/2;if(+ts.value>n/2)ts.value=n/2;const t=+ts.value;$('c1tv').textContent=t;
+ const tail=tailArr(pmfArr(n,.5));const series={};for(const k in C1)series[k]=[];
+ for(let x=0;x<=n/2;x+=Math.max(1,n/200)){const tt=Math.max(x,0.001);const b=bounds(n,tt,tail);for(const k in C1){if(!c1on[k])continue;let v=b[k];if(k==='exact')v=tail[Math.ceil(n/2+x-1e-9)];if(k==='markov'||k==='cheb'){if(x===0){v=1;}}series[k].push([x,v]);}}
+ plot($('c1svg'),{x0:0,x1:n/2,y0:1e-14,y1:1,log:true,xlabel:'t（比平均 n/2 多出的正面数）',ylabel:'P[X ≥ n/2 + t]',
+  series:Object.keys(C1).filter(k=>c1on[k]).map(k=>({pts:series[k],color:C1[k][1],dash:k==='low',w:k==='exact'?2.6:2})),vlines:[{x:t,color:'#c92a2a'}]});
+ const b=bounds(n,t,tail);let h=`<b>n=${n}，µ=${n/2}，标准差=${(Math.sqrt(n)/2).toFixed(2)}；你选的 t=${t}（即 ≥ ${n/2+t} 个正面）：</b><table><tr><th>方法</th><th>上界</th><th>是精确值的几倍</th></tr>`;
+ ['markov','cheb','cher','hoef'].forEach(k=>{h+=`<tr><td class="l">${C1[k][0]}</td><td>${fmt(b[k])}</td><td>${b.exact>0?(b[k]/b.exact).toFixed(1)+'×':'—'}</td></tr>`;});
+ h+=`<tr><td class="l"><b>精确值</b></td><td><b>${fmt(b.exact)}</b></td><td>1×</td></tr>`;if(b.low!==null)h+=`<tr><td class="l">下界（反向 Chernoff）</td><td>${fmt(b.low)}</td><td>${(b.low/b.exact).toFixed(2)}×</td></tr>`;h+='</table>';$('c1tab').innerHTML=h;}
+['c1n','c1t'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='c1n')$('c1nv').textContent=$(id).value;c1();}));c1();
+
+/* ---- Section 2 ---- */
+function c2(){const n=+$('c2n').value;const pm=pmfArr(n,.5);const xs=[],ys=[];for(let k=0;k<=n;k++){xs.push(2*k-n);ys.push(pm[k]);}
+ const w=Math.sqrt(n);const lim=Math.min(n,Math.ceil(4*w));
+ bars($('c2svg'),{xs,ys,x0:-lim,x1:lim,col:x=>Math.abs(x)<=w?'#e8590c':'#2f6fed',gap:2,xlabel:'d = 正面数 − 反面数',ylabel:'P[D = d]',vlines:[{x:-w,color:'#e8590c'},{x:w,color:'#e8590c'}]});
+ let inw=0,cnt=0;for(let k=0;k<=n;k++){if(Math.abs(2*k-n)<=w){inw+=pm[k];cnt++;}}
+ $('c2out').innerHTML=`n=${n}：P[D=0]=${n%2?'(n 为奇数，D 取不到 0)':fmt(pm[n/2])}；公式 √(2/(πn))=${fmt(Math.sqrt(2/(Math.PI*n)))}；窗口 |d| ≤ √n=${w.toFixed(1)} 内有 <b>${cnt}</b> 个取值，合计占 <b>${(inw*100).toFixed(0)}%</b>。`;}
+$('c2n').addEventListener('input',()=>{$('c2nv').textContent=$('c2n').value;c2();});c2();
+(function(){let h='<tr><th>n</th><th>P[恰好一半正面]</th><th>×√n</th></tr>';[10,100,1000].forEach(n=>{const p=Math.exp(logC(n,n/2)-n*Math.log(2));h+=`<tr><td>${n}</td><td>${fmt(p)}</td><td>${(p*Math.sqrt(n)).toFixed(2)}</td></tr>`;});$('c2tab').innerHTML=h;})();
+
+/* ---- Section 3 ---- */
+function randBin(n){let x=0;for(let i=0;i<n;i++)if(Math.random()<.5)x++;return x;}
+function c3(){const e=+$('c3e').value,k=+$('c3k').value,n=100;const Y=Math.pow(1+e,k)*Math.pow(1-e,n-k);const bnd=Math.min(1,1/Y);const tail=tailArr(pmfArr(n,.5));const t=k-50;
+ $('c3out').innerHTML=`k=${k} 个正面时 Y = (1+ε)^${k}·(1−ε)^${n-k} = <b>${Y.toPrecision(3)}</b> ⇒ Markov 上限 P ≤ 1/Y = <b>${fmt(bnd)}</b>。对比：Hoeffding e^(−2t²/n) = ${fmt(Math.exp(-2*t*t/n))}；精确值 = ${fmt(tail[k])}。<br>"典型值"（50 正 50 反时）Y = ((1+ε)(1−ε))^50 = ${Math.pow(1-e*e,50).toPrecision(2)}，而平均值 E[Y] = 1。`;}
+bindRange(['c3e','c3k'],c3);c3();
+$('c3b1').onclick=()=>{const e=+$('c3e').value,n=100,r=(1+e)/(1-e);const series=[];const cols=['#2f6fed','#e8590c','#2b8a3e','#7048e8'];
+ for(let i=0;i<15;i++){let y=1;const pts=[[0,1]];for(let s=1;s<=n;s++){y*=Math.random()<.5?1+e:1-e;pts.push([s,y]);}series.push({pts,color:cols[i%4],w:1.2});}
+ series.push({pts:[[0,1],[n,1]],color:'#000',dash:true,w:2});
+ plot($('c3svg'),{x0:0,x1:n,y0:1e-4,y1:1e4,log:true,series,xlabel:'步数（黑色虚线 = 均值 1）',ylabel:'Y（对数刻度）'});
+ let sum=0;const N=20000,arr=[];for(let i=0;i<N;i++){const x=randBin(n);const y=Math.pow(1+e,x)*Math.pow(1-e,n-x);sum+=y;arr.push(y);}arr.sort((a,b)=>a-b);
+ $('c3sim').innerHTML=`${N} 次模拟：<b>平均值 ${(sum/N).toFixed(2)}</b>（理论 1，稀有大值会让它抖动）；<b>中位数 ${arr[N/2].toPrecision(2)}</b>；最大值 ${arr[N-1].toPrecision(3)}。看：绝大多数路径远低于 1，均值靠极少数路径撑着。`;};
+
+/* ---- Section 4 ---- */
+function c4(){const n=+$('c4n').value,t=+$('c4t').value;const tmax=n/2-1;$('c4t').max=Math.min(40,tmax);const tt=Math.min(t,tmax);
+ const f=l=>Math.exp(-l*tt+n*Math.log(Math.cosh(l/2)));
+ const lopt=Math.log((n/2+tt)/(n/2-tt));const fopt=f(lopt);const l=+$('c4l').value;const lh=4*tt/n;
+ const lmax=Math.max(0.4,Math.min(3,lopt*2.2));const pts=[];for(let x=0.005;x<=lmax;x+=lmax/300)pts.push([x,f(x)]);
+ plot($('c4svg'),{x0:0,x1:lmax,y0:Math.min(fopt/3,0.5),y1:20,log:true,series:[{pts,color:'#2f6fed'}],
+  vlines:[{x:lopt,color:'#2b8a3e',label:'最优 λ*'},{x:lh,color:'#7048e8'}],marks:[{x:Math.min(l,lmax),y:f(Math.min(l,lmax)),color:'#e8590c'}],xlabel:'λ（橙点 = 你拖的；紫线 = Hoeffding 的 λ=4t/n）',ylabel:'界 e^(−λt)·E[e^(λ(X−µ))]'});
+ const tail=tailArr(pmfArr(n,.5));
+ $('c4out').innerHTML=`你选的 λ=${l.toFixed(2)} ⇒ 上限 <b>${fmt(f(l))}</b>（λ 太小或太大都会变差）。最优 λ* = ln((n/2+t)/(n/2−t)) = ${lopt.toFixed(3)} ⇒ 上限 <b>${fmt(fopt)}</b>。Hoeffding 用 λ=4t/n=${lh.toFixed(3)} ⇒ ${fmt(f(lh))}（≈ e^(−2t²/n)=${fmt(Math.exp(-2*tt*tt/n))}，略宽松）。精确值：${fmt(tail[n/2+tt])}。`;}
+['c4n','c4t','c4l'].forEach(id=>$(id).addEventListener('input',()=>{$(id+'v').textContent=id==='c4l'?(+$(id).value).toFixed(2):$(id).value;c4();}));c4();
+
+/* ---- Section 5 ---- */
+function c5(){const p=+$('c5p').value,l=+$('c5l').value;const L=x=>Math.log((1-p)*Math.exp(-p*x)+p*Math.exp((1-p)*x));
+ const pts=[],pts2=[];for(let x=-8;x<=8.001;x+=0.1){pts.push([x,L(x)]);pts2.push([x,x*x/8]);}
+ plot($('c5svg'),{x0:-8,x1:8,y0:0,y1:8,series:[{pts:pts2,color:'#e8590c',w:2.4},{pts,color:'#2f6fed'}],marks:[{x:l,y:L(l),color:'#2f6fed'},{x:l,y:l*l/8,color:'#e8590c'}],legend:[{name:'ln E[e^(λY)]（真实）',color:'#2f6fed'},{name:'λ²/8（引理上界）',color:'#e8590c'}],xlabel:'λ',ylabel:'ln E[e^(λY)]'});
+ $('c5out').innerHTML=`Y 取 ${(1-p).toFixed(2)}（概率 ${p.toFixed(2)}）或 ${(-p).toFixed(2)}（概率 ${(1-p).toFixed(2)}），均值 0。λ=${l.toFixed(1)}：真实 E[e^(λY)] = ${Math.exp(L(l)).toPrecision(4)}，引理上界 e^(λ²/8) = ${Math.exp(l*l/8).toPrecision(4)} ⇒ ${Math.exp(L(l))<=Math.exp(l*l/8)+1e-12?'✓ 满足引理':'✗'}。`;}
+bindRange(['c5p','c5l'],c5);c5();
+
+/* ---- generic stepper ---- */
+function stepper(id,steps,remember){const box=$(id);let i=0;
+ function draw(){let h='';for(let j=0;j<=i;j++){const s=steps[j];h+=`<div class="step"><b>第 ${j+1} 步</b>　${typeof s.t==='function'?s.t():s.t}${s.fig&&j===i?`<div>${s.fig()}</div>`:''}</div>`;}
+  h+=`<div class="ctl"><button class="alt" id="${id}p" ${i===0?'disabled':''}>上一步</button><button id="${id}n" ${i===steps.length-1?'disabled':''}>下一步</button><span class="small">${i+1} / ${steps.length}</span></div>`;
+  if(i===steps.length-1)h+=`<div class="key">✨ 要记住的是：${remember}</div>`;box.innerHTML=h;
+  $(id+'p').onclick=()=>{if(i>0){i--;draw();}};$(id+'n').onclick=()=>{if(i<steps.length-1){i++;draw();}};}
+ draw();}
+function chordFig(){const W=300,H=170;const f=y=>Math.exp(2*y);const X=y=>30+(y+1)*120,Y=v=>H-20-v*(H-40)/Math.exp(2);let d='M';for(let y=-1;y<=1.001;y+=0.05)d+=X(y)+' '+Y(f(y))+' L';d=d.slice(0,-2);
+ return svgNode(`<path d="${d}" fill="none" stroke="#2f6fed" stroke-width="2.5"/><line x1="${X(-1)}" y1="${Y(f(-1))}" x2="${X(1)}" y2="${Y(f(1))}" stroke="#e8590c" stroke-width="2"/><text x="40" y="20" font-size="12" fill="#2f6fed">蓝：e^(λy)（凸，向下弯）</text><text x="40" y="36" font-size="12" fill="#e8590c">橙：弦（连两端点的直线），在曲线上方</text><line x1="30" x2="${W}" y1="${H-20}" y2="${H-20}" stroke="#999"/><text x="${X(-1)}" y="${H-5}" font-size="11" text-anchor="middle">a</text><text x="${X(1)}" y="${H-5}" font-size="11" text-anchor="middle">b</text>`,`0 0 ${W} ${H}`);}
+stepper('st5',[
+ {t:'e^(λy) 是 y 的<b>凸函数</b>（弯曲的碗形），所以在 [a,b] 上曲线<b>在弦的下方</b>：e^(λy) ≤ (b−y)/(b−a)·e^(λa) + (y−a)/(b−a)·e^(λb)。',fig:chordFig},
+ {t:'两边取期望，用 E[Y]=0：E[e^(λY)] ≤ (b·e^(λa) − a·e^(λb))/(b−a)。右边只剩 a、b、λ，不再有随机性。'},
+ {t:'记 h = λ(b−a)，p = −a/(b−a)∈[0,1]，右边恰好等于 e^(L(h))，其中 L(h) = −ph + ln(1−p+p·e^h)。（你在上图里画的，就是它。）'},
+ {t:'算得 L(0)=0，L′(0)=0，而 L″(h) = (1−p)p·e^h/((1−p)+p·e^h)² ≤ ¼（因为 uv/(u+v)² ≤ ¼，均值不等式）。'},
+ {t:'Taylor 展开到二阶：L(h) ≤ 0 + 0 + ¼·h²/2 = h²/8 = λ²(b−a)²/8。证毕。'}
+],'把弦代替曲线 → 得到 L(h)，它在 0 处是平的，且弯曲度不超过 ¼ → 所以 ≤ h²/8。');
+
+/* ---- bounds lab ---- */
+function boundsLab(id,def,withPlot){
+ const box=$(id);const ns=[100,1000,10000,20000],ps=[0.5,0.1,0.01,0.001,0.0001];
+ box.innerHTML=`<div class="ctl"><label>n <select class="ln">${ns.map(v=>`<option ${v===def.n?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label>p <select class="lp">${ps.map(v=>`<option ${v===def.p?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label>k = <b class="lkv"></b> <input type="range" class="lk"></label></div><div class="lo"></div>`;
+ const sn=box.querySelector('.ln'),sp=box.querySelector('.lp'),sk=box.querySelector('.lk'),kv=box.querySelector('.lkv'),lo=box.querySelector('.lo');
+ function setRange(k0){const n=+sn.value,p=+sp.value;const mu=n*p,sd=Math.sqrt(n*p*(1-p));sk.min=Math.ceil(mu)+1;sk.max=Math.min(n,Math.ceil(mu+10*sd+5));sk.value=Math.min(Math.max(k0,+sk.min),+sk.max);}
+ function upd(){const n=+sn.value,p=+sp.value,k=+sk.value;kv.textContent=k;const mu=n*p,v=n*p*(1-p),t=k-mu,b=Math.max(p,1-p);const ex=tailArr(pmfArr(n,p))[k];const d=t/mu;
+  const rows=[['Markov',mu/k],['Chebyshev',v/(t*t)],['Chernoff（课上 e^(−δ²µ/3) 或 δ>1 时 e^(−δµ/3)）',d<=1?Math.exp(-d*d*mu/3):Math.exp(-d*mu/3)],['Chernoff（精确形式 (e^δ/(1+δ)^(1+δ))^µ）',Math.exp(mu*(d-(1+d)*Math.log(1+d)))],['Hoeffding e^(−2t²/n)',Math.exp(-2*t*t/n)],['Bernstein exp(−t²/(2(σ²+bt/3)))',Math.exp(-t*t/(2*(v+b*t/3)))]].map(r=>[r[0],Math.min(1,r[1])]);
+  const mn=Math.min(...rows.map(r=>r[1]));
+  let h=`<div class="small">µ=np=${mu.toPrecision(4)}，σ²=np(1−p)=${v.toPrecision(4)}，t=k−µ=${t.toPrecision(3)}，b=${b}。</div><table><tr><th class="l">方法</th><th>P[X ≥ ${k}] 的上界</th><th>是精确值的几倍</th></tr>`;
+  rows.forEach(r=>{h+=`<tr class="${r[1]===mn?'best':''}"><td class="l">${r[0]}</td><td>${fmt(r[1])}</td><td>${ex>0?(r[1]/ex).toFixed(1)+'×':'—'}</td></tr>`;});
+  h+=`<tr><td class="l"><b>精确值</b></td><td><b>${fmt(ex)}</b></td><td>1×</td></tr></table>`;lo.innerHTML=h;
+  if(withPlot){const pts=[],pg=[],pe=[],px=[];const tm=Math.max(3,Math.min(n-mu,4*Math.sqrt(v)+4*b*3+20));const tl=tailArr(pmfArr(n,p));
+   for(let x=1;x<=tm;x+=tm/120){pts.push([x,Math.exp(-x*x/(2*(v+b*x/3)))]);pg.push([x,Math.exp(-x*x/(4*v))]);pe.push([x,Math.exp(-3*x/(4*b))]);const kk=Math.ceil(mu+x-1e-9);px.push([x,kk<=n?tl[kk]:0]);}
+   const brk=3*v/b;plot($('c7svg'),{x0:0,x1:tm,y0:1e-12,y1:1,log:true,series:[{pts:pg,color:'#e8590c',dash:true},{pts:pe,color:'#2b8a3e',dash:true},{pts,color:'#2f6fed',w:2.6},{pts:px,color:'#868e96',w:2}],vlines:[{x:Math.min(brk,tm),color:'#999',label:'t=3σ²/b'}],marks:[{x:Math.min(t,tm),y:rows[5][1],color:'#c92a2a'}],legend:[{name:'Bernstein',color:'#2f6fed'},{name:'高斯段 e^(−t²/4σ²)',color:'#e8590c'},{name:'指数段 e^(−3t/4b)',color:'#2b8a3e'},{name:'精确值',color:'#868e96'}],xlabel:'偏离 t = k − µ',ylabel:'概率上界'});}}
+ sn.onchange=sp.onchange=()=>{setRange(0);upd();};sk.oninput=upd;setRange(def.k);upd();}
+boundsLab('lab6',{n:1000,p:0.01,k:15},false);
+boundsLab('lab7',{n:10000,p:0.001,k:20},true);
+
+/* ---- Section 8 ---- */
+let c8z=[];
+function c8info(){const n=+$('c8n').value,m=+$('c8m').value;const ez=n*Math.pow(1-1/n,m);const tt=Math.sqrt(m*Math.log(40)/2);
+ bars($('c8svg'),{xs:c8hist().xs,ys:c8hist().ys,x0:Math.max(0,ez-Math.max(4*tt,10)),x1:Math.min(n,ez+Math.max(4*tt,10)),gap:1,col:()=>'#2f6fed',xlabel:'空箱子个数 Z（柱高 = 出现次数）',ylabel:'次数',vlines:[{x:ez,color:'#000',label:'E[Z]'},{x:ez-tt,color:'#e8590c'},{x:ez+tt,color:'#e8590c'}]});
+ let inside=0;c8z.forEach(z=>{if(Math.abs(z-ez)<=tt)inside++;});const mean=c8z.length?c8z.reduce((a,b)=>a+b,0)/c8z.length:0;const sd=c8z.length?Math.sqrt(c8z.reduce((a,b)=>a+(b-mean)**2,0)/c8z.length):0;
+ $('c8out').innerHTML=`理论 E[Z]=n(1−1/n)^m=<b>${ez.toFixed(2)}</b>（m=n 时 n/e=${(n/Math.E).toFixed(1)}）。McDiarmid：P[|Z−E[Z]| ≥ t] ≤ 2e^(−2t²/m)，取 t=<b>${tt.toFixed(1)}</b> 时右边=5%（橙线）。已做 ${c8z.length} 次：平均 ${mean.toFixed(2)}，实际标准差 ${sd.toFixed(2)}，落在橙线内的比例 ${c8z.length?(inside/c8z.length*100).toFixed(1):'—'}%（界保证 ≥95%）。`;}
+function c8hist(){const c={};c8z.forEach(z=>c[z]=(c[z]||0)+1);const xs=Object.keys(c).map(Number).sort((a,b)=>a-b);return{xs:xs.length?xs:[0],ys:xs.length?xs.map(x=>c[x]):[0]};}
+function c8run(N){const n=+$('c8n').value,m=+$('c8m').value;for(let r=0;r<N;r++){const b=new Uint8Array(n);for(let i=0;i<m;i++)b[Math.floor(Math.random()*n)]=1;let z=0;for(let i=0;i<n;i++)if(!b[i])z++;c8z.push(z);}c8info();}
+$('c8b1').onclick=()=>c8run(1);$('c8b2').onclick=()=>c8run(200);$('c8b0').onclick=()=>{c8z=[];c8info();};
+['c8n','c8m'].forEach(id=>$(id).addEventListener('input',()=>{$(id+'v').textContent=$(id).value;c8z=[];c8info();}));c8info();
+
+/* ---- sign-sum distributions ---- */
+function signDist(a){let m=new Map([[0,1]]);for(const w of a){const nm=new Map();for(const [s,p] of m)for(const sg of [1,-1]){const k=Math.round((s+sg*w)*1e6)/1e6;nm.set(k,(nm.get(k)||0)+p/2);}m=nm;}return [...m.entries()].sort((x,y)=>x[0]-y[0]);}
+
+/* ---- Section 9 ---- */
+function c9(){const a1=+$('c9a').value,th=+$('c9t').value;const w=[a1];for(let i=0;i<99;i++)w.push(1);const d=signDist(w);
+ const A2=a1*a1+99,A4=a1**4+99,sd=Math.sqrt(A2);let pr=0;d.forEach(([s,p])=>{if(s*s>th*A2)pr+=p;});
+ const ES4=3*A2*A2-2*A4;const pz=(1-th)**2*A2*A2/ES4;
+ bars($('c9svg'),{xs:d.map(x=>x[0]),ys:d.map(x=>x[1]),x0:-Math.min(2.5*sd,a1+30),x1:Math.min(2.5*sd,a1+30),col:x=>x*x>th*A2?'#e8590c':'#2f6fed',gap:2,xlabel:'S 的取值',ylabel:'P[S = x]',vlines:[{x:-Math.sqrt(th*A2),color:'#e8590c'},{x:Math.sqrt(th*A2),color:'#e8590c'}]});
+ $('c9out').innerHTML=`‖a‖² = ${A2}，E[S²]=${A2}，E[S⁴] = 3‖a‖⁴−2Σaᵢ⁴ = ${ES4.toExponential(3)}。<br>精确 P[S² > ${th.toFixed(2)}·‖a‖²] = <b>${pr.toFixed(3)}</b>；Paley–Zygmund 下界 (1−θ)²·(E[S²])²/E[S⁴] = <b>${pz.toFixed(3)}</b> ${pr>=pz-1e-12?'✓（精确 ≥ 下界）':'✗'}。θ=¼ 时下界 ≥ 3/16=0.1875（与权重无关）。`;}
+bindRange(['c9a','c9t'],c9);c9();
+stepper('st9',[
+ {t:'目标：证明 X ≥ 0 时，X 超过 θE[X] 的概率不太小。把 E[X] 拆成两块：X 小的部分 + X 大的部分。E[X] = E[X·1{X≤θE[X]}] + E[X·1{X>θE[X]}]（1{…} 是指示变量）。'},
+ {t:'"小的部分"：此时 X ≤ θE[X]，所以这一块 ≤ θE[X]。'},
+ {t:'"大的部分"用 <b>Cauchy–Schwarz</b>（E[UV] ≤ √E[U²]·√E[V²]，取 U=X，V=指示变量）：≤ √E[X²]·√P[X>θE[X]]。'},
+ {t:'合起来：(1−θ)E[X] ≤ √E[X²]·√P[…]。两边平方、整理得 P[X>θE[X]] ≥ (1−θ)²(E[X])²/E[X²]。证毕。'}
+],'均值 = 小的部分(≤θ倍均值) + 大的部分，大的部分的贡献用 Cauchy–Schwarz 绑定了"概率不能太小"。');
+
+/* ---- Section 10 ---- */
+function c10(){const n=+$('c10n').value;const tail=tailArr(pmfArr(n,.5));const ex=[],hf=[],lw=[];let ok=true;
+ for(let t=0;t<=n/2;t+=Math.max(1,n/200)){const k=Math.ceil(n/2+t-1e-9);ex.push([t,tail[k]]);hf.push([t,Math.exp(-2*t*t/n)]);if(t<=n/8){const l=Math.exp(-16*t*t/n)/15;lw.push([t,l]);if(tail[k]<l)ok=false;}}
+ plot($('c10svg'),{x0:0,x1:n/2,y0:1e-14,y1:1,log:true,series:[{pts:hf,color:'#2f6fed'},{pts:ex,color:'#000',w:2.6},{pts:lw,color:'#e8590c',dash:true}],legend:[{name:'上界 e^(−2t²/n)',color:'#2f6fed'},{name:'精确',color:'#000'},{name:'下界 (1/15)e^(−16t²/n)，t≤n/8',color:'#e8590c'}],vlines:[{x:n/8,color:'#999',label:'n/8'}],xlabel:'t',ylabel:'P[X ≥ n/2+t]'});
+ const t0=Math.floor(n/8);const k0=Math.ceil(n/2+t0);
+ $('c10out').innerHTML=`在 0 ≤ t ≤ n/8=${n/8} 上，精确值是否始终 ≥ 下界？<b>${ok?'是 ✓':'否 ✗'}</b>。例如 t=${t0}：下界 ${fmt(Math.exp(-16*t0*t0/n)/15)} ≤ 精确 ${fmt(tail[k0])} ≤ 上界 ${fmt(Math.exp(-2*t0*t0/n))}。`;}
+$('c10n').addEventListener('input',()=>{$('c10nv').textContent=$('c10n').value;c10();});c10();
+
+/* ---- Section 11 ---- */
+function c11(){const n=+$('c11n').value;const mode=$('c11m').value;const w=[];if(mode==='heavy'){w.push(30);for(let i=1;i<n;i++)w.push(1);}else for(let i=0;i<n;i++)w.push(1);
+ const d=signDist(w);const sd=Math.sqrt(w.reduce((a,b)=>a+b*b,0));let F=0,dist=0;const pts=[[-3.5,0]];
+ d.forEach(([s,p])=>{const x=s/sd;const before=F;F+=p;dist=Math.max(dist,Math.abs(before-Phi(x)),Math.abs(F-Phi(x)));if(x>=-3.5&&x<=3.5){pts.push([x,before]);pts.push([x,F]);}});pts.push([3.5,1]);
+ const ph=[];for(let x=-3.5;x<=3.5001;x+=0.05)ph.push([x,Phi(x)]);
+ plot($('c11svg'),{x0:-3.5,x1:3.5,y0:0,y1:1,series:[{pts:ph,color:'#e8590c',w:2.4},{pts,color:'#2f6fed',w:1.8}],xlabel:'x（S 除以标准差）',ylabel:'P[S ≤ x·sd]'});
+ const be=0.48/Math.sqrt(n);const mid=d.reduce((m,[s,p])=>Math.max(m,p),0);
+ $('c11out').innerHTML=`最大垂直距离 sup|F(x)−Φ(x)| = <b>${dist.toFixed(3)}</b>；最大单点概率（跳跃）= ${mid.toFixed(3)}。`+(mode==='plain'?`<br>Berry–Esseen 上界 0.48·ρ/(σ³√n) = 0.48/√${n} = <b>${be.toFixed(3)}</b> ${dist<=be?'✓':'✗'}；距离 × √n = ${(dist*Math.sqrt(n)).toFixed(2)}（几乎不随 n 变化 ⇒ 速率 1/√n 是紧的）。区间概率 = 高斯份额 ± ${(2*be).toFixed(3)}。`:`<br>权重不等，不是 i.i.d.，Berry–Esseen 不适用；阶梯明显偏离钟形。`);}
+$('c11n').addEventListener('input',()=>{$('c11nv').textContent=$('c11n').value;c11();});$('c11m').onchange=c11;c11();
+
+/* ---- Section 12 ---- */
+function parseW(s){const out=[];s.split(/[,，\s]+/).filter(x=>x).forEach(tok=>{const m=tok.split('*');const v=parseFloat(m[0]);const c=m[1]?parseInt(m[1]):1;if(isNaN(v))return;for(let i=0;i<c;i++)out.push(v);});return out;}
+function c12(){const w=parseW($('c12w').value);const out=$('c12out');if(!w.length){out.textContent='请输入权重。';return;}
+ if(w.length>200){out.textContent='权重个数请 ≤ 200。';return;}if(w.some(x=>Math.abs(x)<1)){out.innerHTML='<span style="color:#c92a2a">有权重的绝对值 < 1，不满足定理条件，请改。</span>';return;}
+ const d=signDist(w);if(d.length>50000){out.textContent='取值太多，请换更规整的权重。';return;}
+ let best=0,bx=0;
+ // sliding window: open interval [s_i - eps, s_i + 2 - eps): atoms with s in [s_i, s_i+2)
+ let j=0,sum=0;for(let i=0;i<d.length;i++){while(j<d.length&&d[j][0]<d[i][0]+2-1e-9){sum+=d[j][1];j++;}if(sum>best){best=sum;bx=d[i][0];}sum-=d[i][1];}
+ const n=w.length;const bd=Math.exp(logC(n,Math.floor(n/2))-n*Math.log(2));let mx=0;d.forEach(x=>mx=Math.max(mx,x[1]));
+ const lim=Math.min(Math.max(...d.map(x=>Math.abs(x[0]))),4*Math.sqrt(w.reduce((a,b)=>a+b*b,0)));
+ bars($('c12svg'),{xs:d.map(x=>x[0]),ys:d.map(x=>x[1]),x0:-lim,x1:lim,col:()=>'#2f6fed',xlabel:'S 的取值',ylabel:'P[S = x]'});
+ out.innerHTML=`n=${n} 个权重。最大单点概率 = ${mx.toFixed(4)}；最拥挤的长度-2 区间 [${bx}, ${bx+2}) 内的概率 = <b>${best.toFixed(4)}</b>。<br>Littlewood–Offord 上界 C(${n},${Math.floor(n/2)})/2^${n} = <b>${bd.toFixed(4)}</b> ⇒ ${best<=bd+1e-9?'✓ 没有超过':'✗'}。（全 1 的普通硬币正好取到上界。）`;}
+$('c12go').onclick=c12;document.querySelectorAll('#s12 button[data-w]').forEach(b=>b.onclick=()=>{$('c12w').value=b.dataset.w;c12();});
+$('c12r').onclick=()=>{const a=[];for(let i=0;i<40;i++)a.push(1+Math.floor(Math.random()*5));$('c12w').value=a.join(',');c12();};c12();
+
+/* ---- Hasse figure for n=3 ---- */
+function hasse(anti,chain){const pos={'∅':[160,170],'1':[60,110],'2':[160,110],'3':[260,110],'12':[60,50],'13':[160,50],'23':[260,50],'123':[160,10]};
+ const sets=Object.keys(pos);const sub=(a,b)=>{a=a==='∅'?'':a;b=b==='∅'?'':b;return a.length===b.length-1&&[...a].every(c=>b.includes(c));};let s='';
+ sets.forEach(a=>sets.forEach(b=>{if(sub(a,b)){const inC=chain&&chain.includes(a)&&chain.includes(b);s+=`<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" stroke="${inC?'#2f6fed':'#ccc'}" stroke-width="${inC?3.5:1.5}"/>`;}}));
+ sets.forEach(a=>{const isA=anti&&anti.includes(a),isC=chain&&chain.includes(a);const col=isA?'#e8590c':(isC?'#2f6fed':'#fff');s+=`<circle cx="${pos[a][0]}" cy="${pos[a][1]}" r="15" fill="${col}" stroke="#555"/><text x="${pos[a][0]}" y="${pos[a][1]+4}" font-size="12" text-anchor="middle" fill="${isA||isC?'#fff':'#222'}">${a==='∅'?'∅':'{'+a.split('').join(',')+'}'}</text>`;});
+ return svgNode(s,'0 0 320 190');}
+
+/* ---- Examples ---- */
+stepper('ex1',[
+ {t:()=>'先看分布：X ~ Bin(100,½)，µ=50，标准差 5。下图橙色是 X ≥ 60 的部分，面积 = 精确概率 '+fmt(tailArr(pmfArr(100,.5))[60])+'（约 1/35）。',fig:()=>{const pm=pmfArr(100,.5);const sv=document.createElementNS(NS,'svg');bars(sv,{xs:pm.map((_,k)=>k),ys:pm,x0:25,x1:75,gap:1,col:x=>x>=60?'#e8590c':'#2f6fed',xlabel:'正面数 X',ylabel:'概率'});return `<svg class="chart" viewBox="${sv.getAttribute('viewBox')}">${sv.innerHTML}</svg>`;}},
+ {t:'Markov：P[X ≥ 60] ≤ E[X]/60 = 50/60 ≈ <b>0.83</b>。几乎没用。'},
+ {t:'Chebyshev：t=10，Var=25：P ≤ 25/10² = <b>0.25</b>（这里要用双侧，但对称，单侧同界）。比 Markov 好得多。'},
+ {t:'Hoeffding：每枚硬币范围宽度 1，Σ(b−a)²=100，所以 P ≤ e^(−2·10²/100) = e^(−2) ≈ <b>0.135</b>。'},
+ {t:'乘法随机游走（ε=0.2）：60 正 40 反 ⇒ Y = 1.2⁶⁰·0.8⁴⁰ ≈ 7.5，Markov 给 P ≤ 1/7.5 ≈ <b>0.133</b>，比 Hoeffding 还略好（因为 ε=0.2 恰是最优的）。'},
+ {t:()=>'对照精确值 '+fmt(tailArr(pmfArr(100,.5))[60])+'：Hoeffding 大约宽松 5 倍，但指数形状是对的；Chebyshev 在 t 很大时会差几个数量级（回第 1 节拖 t 看看）。'}
+],'一个界好不好，要和精确值比；Hoeffding/Chernoff 的指数形状是对的，Chebyshev 的多项式形状是错的。');
+
+stepper('ex2',[
+ {t:'固定 i≠j，令 εₖ = vᵢₖ·vⱼₖ（第 k 个坐标上两个向量的乘积）。给定 vⱼ，vᵢₖ 是均匀 ±1，所以 εₖ 仍然是<b>独立的均匀 ±1</b>。'},
+ {t:'内积 ⟨vᵢ,vⱼ⟩ = Σₖ εₖ，是 n 个独立变量之和，每个在 [−1,1]，宽度 2，所以 Σ(b−a)² = 4n。'},
+ {t:'Hoeffding（两侧）：P[|⟨vᵢ,vⱼ⟩| ≥ t] ≤ 2e^(−2t²/(4n)) = <b>2e^(−t²/(2n))</b>。'},
+ {t:()=>{const n=+$('e2n').value,m=+$('e2m').value;return `取 t = √(6n ln m)：e^(−t²/(2n)) = e^(−3 ln m) = m⁻³，所以单对失败概率 ≤ 2/m³。当前 n=${n}，m=${m}：t = ${Math.sqrt(6*n*Math.log(m)).toFixed(1)}（对比典型大小 √n = ${Math.sqrt(n).toFixed(1)}）。`;}},
+ {t:'并集界：共 C(m,2) < m²/2 对，总失败概率 < (m²/2)·(2/m³) = <b>1/m</b>。所以以概率 ≥ 1−1/m，所有内积 ≤ √(6n ln m) = O(√n·log m)。（对比课上：常数从 6 改进为 √6，且不必先数"有多少坐标相同"。）'}
+],'直接对"求和项本身"用 Hoeffding，再配并集界（对所有对一起控制）。');
+function e2run(){const n=+$('e2n').value,m=+$('e2m').value;const v=[];for(let i=0;i<m;i++){const a=new Int8Array(n);for(let k=0;k<n;k++)a[k]=Math.random()<.5?1:-1;v.push(a);}
+ const ip=[];let mx=0;for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){let s=0;for(let k=0;k<n;k++)s+=v[i][k]*v[j][k];ip.push(s);mx=Math.max(mx,Math.abs(s));}
+ const T=Math.sqrt(6*n*Math.log(m));const c={};const bw=Math.max(2,Math.round(Math.sqrt(n)/4/2)*2);ip.forEach(s=>{const b=Math.round(s/bw)*bw;c[b]=(c[b]||0)+1;});const xs=Object.keys(c).map(Number).sort((a,b)=>a-b);
+ bars($('e2svg'),{xs,ys:xs.map(x=>c[x]),x0:-Math.max(T*1.1,mx*1.1),x1:Math.max(T*1.1,mx*1.1),gap:bw,col:()=>'#2f6fed',H:260,xlabel:'内积 ⟨vᵢ,vⱼ⟩（红线：±√(6n ln m)）',ylabel:'对数',vlines:[{x:-T,color:'#c92a2a'},{x:T,color:'#c92a2a'}]});
+ $('e2out').innerHTML=`${m} 个随机 ±1 向量（n=${n}），共 ${ip.length} 对。最大 |内积| = <b>${mx}</b>；理论界 √(6n ln m) = <b>${T.toFixed(1)}</b> ${mx<T?'✓（没有越界）':'（极小概率越界，≤1/m）'}；典型大小 √n=${Math.sqrt(n).toFixed(1)}；向量长度本身是 n=${n}，所以内积相对很小。`;}
+$('e2go').onclick=e2run;['e2n','e2m'].forEach(id=>$(id).addEventListener('input',()=>{$(id+'v').textContent=$(id).value;}));
+
+stepper('ex3',[
+ {t:'设 m 个球独立落入 n 个箱，Xⱼ = 第 j 个球的箱号（m 个独立输入）。Z = 空箱子数 = f(X₁,…,X_m)。注意各箱"是否为空"互相有关，不能直接用 Hoeffding。'},
+ {t:'<b>挪一个球最多让 Z 变多少？</b>把一个球从箱 A 搬到箱 B：A 可能因此变空（Z+1），B 可能从空变非空（Z−1），其他不变。所以 |变化| ≤ 1，即 cⱼ = 1。',fig:()=>svgNode(`<g font-size="12"><rect x="20" y="40" width="70" height="60" fill="#fff" stroke="#555"/><circle cx="55" cy="85" r="9" fill="#e8590c"/><text x="55" y="120" text-anchor="middle">箱A（只有这个球）</text><rect x="130" y="40" width="70" height="60" fill="#fff" stroke="#555"/><text x="165" y="120" text-anchor="middle">箱B（空）</text><path d="M70 60 Q110 20 150 60" stroke="#2f6fed" fill="none" stroke-width="2"/><text x="110" y="25" text-anchor="middle" fill="#2f6fed">挪走</text><text x="270" y="70">A 变空 (+1)</text><text x="270" y="90">B 变非空 (−1)</text><text x="270" y="110">Z 最多变 1</text></g>`,'0 0 400 135')},
+ {t:'McDiarmid（Σcⱼ² = m）：P[|Z−E[Z]| ≥ t] ≤ <b>2e^(−2t²/m)</b>。'},
+ {t:'m=n 时 E[Z] = n(1−1/n)ⁿ ≈ n/e。取 t = √(n ln n) 量级，右边就 ≤ 2/n²。所以 <b>Z = n/e ± O(√(n log n)) 以高概率成立</b>。（回第 8 节的图，亲手验证。）'}
+],'f 对每个独立输入的敏感度有限，就集中在均值附近——不要求 f 是"和"。');
+
+stepper('ex4',[
+ {t:'<b>Step 0（不妨设 aᵢ≥1）</b>：把 (aᵢ,εᵢ) 换成 (−aᵢ,−εᵢ)，S 的分布不变（−εᵢ 也是均匀 ±1）。所以不妨假设所有 aᵢ ≥ 1。'},
+ {t:'<b>Step 1（符号 = 集合）</b>：用 A = {i : εᵢ=+1} ⊆ [n] 表示一次符号选择。2ⁿ 个子集等概率。S_A = Σ_{i∈A}aᵢ − Σ_{i∉A}aᵢ。',fig:()=>hasse([],[])},
+ {t:'<b>Step 2（反链）</b>：若 A ⊊ B，则 S_B − S_A = 2Σ_{i∈B∖A}aᵢ ≥ 2，所以 S_A 与 S_B 不可能同时落在<b>长度为 2 的开区间</b>里。因此 𝒜 = {A : S_A∈I} 中没有一个集合包含另一个——叫<b>反链（antichain）</b>。图中橙色就是一条反链 {1},{2,3}（互不包含）。',fig:()=>hasse(['1','23'],[])},
+ {t:'<b>Step 3（Sperner 定理 1928）</b>：[n] 的子集族里，反链大小 ≤ C(n,⌊n/2⌋)。所以 P[S∈I] = |𝒜|/2ⁿ ≤ C(n,⌊n/2⌋)/2ⁿ。证毕。（Sperner 的证明在下一个例题。）'}
+],'"互相包含就差 ≥ 2"→ 落在同一个长度-2 区间的符号选择构成反链 → Sperner 限制反链大小。');
+
+stepper('ex5',[
+ {t:'<b>LYM 不等式</b>：若 𝒜 是反链，则 Σ_{A∈𝒜} 1/C(n,|A|) ≤ 1；由此 |𝒜| ≤ C(n,⌊n/2⌋)。证明用<b>概率方法</b>（L10）。'},
+ {t:'取 [n] 的均匀随机排列 π，造一条"最大链" ∅ = C₀ ⊂ C₁ ⊂ … ⊂ Cₙ = [n]，其中 C_k = {π(1),…,π(k)}（一次加一个元素）。图中蓝色是 π=(2,3,1) 对应的链。',fig:()=>hasse([],['∅','2','23','123'])},
+ {t:'固定一个 |A|=k 的集合 A：链上第 k 层恰好是 A 的概率 = k!(n−k)!/n! = <b>1/C(n,k)</b>（所有 k 元集合对称，每个占 1/C(n,k)）。'},
+ {t:'<b>链与反链最多相交一个集合</b>（链上任两个集合有包含关系，反链里没有）。所以事件"A 在链上"（A∈𝒜）两两不相交：Σ_{A∈𝒜}1/C(n,|A|) = P[链碰到 𝒜] ≤ 1。图里：蓝链碰到橙色反链只有 {2,3} 一个。',fig:()=>hasse(['1','23'],['∅','2','23','123'])},
+ {t:'又 C(n,|A|) ≤ C(n,⌊n/2⌋)，所以每项 ≥ 1/C(n,⌊n/2⌋)，左边 ≥ |𝒜|/C(n,⌊n/2⌋)。合起来 |𝒜| ≤ C(n,⌊n/2⌋)。证毕。小例子：n=2，反链 {{1},{2}}：1/2+1/2 = 1，恰好取等。'}
+],'用"随机链"把"计数"化成"概率 ≤ 1"：概率方法反过来证明了组合定理。');
+
+/* ---- Sperner simulation ---- */
+const ANTI={A:null,B:[[1],[2,3],[2,4],[3,4]],C:[[1,2],[1,3,4],[2,3,5],[4,5]]};
+ANTI.A=[];for(let i=1;i<=5;i++)for(let j=i+1;j<=5;j++)ANTI.A.push([i,j]);
+let c13h=0,c13n=0,c13last=null;
+function binom(n,k){return Math.exp(logC(n,k));}
+function c13step(N){const key=$('c13a').value,anti=ANTI[key].map(s=>s.slice().sort().join(','));
+ for(let r=0;r<N;r++){const p=[1,2,3,4,5];for(let i=4;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]];}
+  const chain=[];let hit=false;for(let k=1;k<=5;k++){const c=p.slice(0,k).sort();chain.push(c);if(anti.includes(c.join(',')))hit=true;}
+  c13n++;if(hit)c13h++;c13last={chain,hit};}c13show();}
+function c13show(){const key=$('c13a').value;const lym=ANTI[key].reduce((s,a)=>s+1/binom(5,a.length),0);
+ let h=`Σ1/C(5,|A|) = <b>${lym.toFixed(3)}</b>（理论：链碰到反链的概率恰好等于它，因为事件互不相交）。<br>`;
+ if(c13n){h+=`已随机 ${c13n} 条链，碰到反链 ${c13h} 次，频率 <b>${(c13h/c13n).toFixed(3)}</b>。<br>`;if(c13last)h+='最近一条链：∅ ⊂ '+c13last.chain.map(c=>'{'+c.join(',')+'}').join(' ⊂ ')+'　→ '+(c13last.hit?'<span style="color:#e8590c">碰到了</span>':'没碰到');}
+ $('c13out').innerHTML=h;}
+$('c13b1').onclick=()=>c13step(1);$('c13b2').onclick=()=>c13step(1000);$('c13b0').onclick=()=>{c13h=c13n=0;c13last=null;c13show();};$('c13a').onchange=()=>{c13h=c13n=0;c13last=null;c13show();};c13show();
+
+/* ---- quiz ---- */
+function quiz(box,qs){let h='';qs.forEach((q,i)=>{h+=`<div class="q" data-i="${i}"><b>${i+1}. ${q.q}</b>`;q.o.forEach((o,j)=>h+=`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}. ${o}</button>`);h+='<div class="fb"></div></div>';});box.innerHTML=h;
+ box.querySelectorAll('.q').forEach(d=>{const q=qs[+d.dataset.i];d.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;d.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(j===q.a?'ok':'bad');if(j!==q.a)d.querySelectorAll('.opt')[q.a].classList.add('ok');d.querySelector('.fb').innerHTML=(j===q.a?'<span style="color:#2b8a3e">✓ 正确。</span>':'<span style="color:#c92a2a">✗ 不对。</span>')+q.e;});});}
+quiz($('quizbox'),[
+ {q:'抛 400 枚公平硬币，用 Hoeffding 界 P[正面 ≥ 240]。',o:['≈ 0.0625','≈ 3.4·10⁻⁴（e⁻⁸）','≈ 0.37','≈ 0.5'],a:1,e:'µ=200，t=40，n=400：e^(−2·40²/400)=e⁻⁸≈3.4·10⁻⁴。选项 A 0.0625 是 Chebyshev 的结果（Var=100，100/40²），要差得多。'},
+ {q:'10⁶ 个用户，每人以 10⁻⁵ 的概率点击（µ=10）。要说"≥30 次点击"极不可能，哪个更合适？',o:['Hoeffding','Bernstein 或 Chernoff','McDiarmid','Berry–Esseen'],a:1,e:'Hoeffding 只看范围：t=20，e^(−2·400/10⁶)≈1，毫无信息。Bernstein 用方差 σ²≈10：exp(−400/(2(10+20/3)))=e⁻¹²≈6·10⁻⁶。Chernoff 同样利用了 µ。'},
+ {q:'非负变量 X：E[X]=10，E[X²]=200。Paley–Zygmund 对 P[X>5]（θ=½）的下界是？',o:['1/2','1/4','1/8','3/16'],a:2,e:'(1−θ)²(E[X])²/E[X²] = (1/4)·100/200 = 1/8。（θ=0 时才得 P[X>0] ≥ 1/2。）'},
+ {q:'10 个绝对值 ≥ 1 的数，随机符号 S=Σεᵢaᵢ。P[S=0] 最大可能是多少？',o:['≈ 24.6%（252/1024），所有 |aᵢ|=1 时取到','50%','≈ 8%','没有上限'],a:0,e:'Littlewood–Offord：≤ C(10,5)/2¹⁰ = 252/1024 ≈ 24.6%，普通硬币取到；别的权重（例如其中一个是 100）只会让概率更低或不变。'},
+ {q:'"反向 Chernoff"最想告诉我们什么？',o:['Chernoff 界是错的','Chernoff/Hoeffding 的 e^(−Θ(t²/n)) 形状已经紧到常数','二项分布不是钟形','Chebyshev 比 Chernoff 好'],a:1,e:'真实尾概率被夹在 (1/15)e^(−16t²/n) 与 e^(−2t²/n) 之间，指数形状只差常数——不可能得到本质更小的界。'},
+ {q:'n 个球扔进 n 个箱，想说"空箱数 = n/e ± O(√n log n)"，最合适的工具？',o:['Chebyshev（假设各箱独立）','Hoeffding（各箱是否空 独立）','McDiarmid（球位置独立，挪一个球 Z 最多变 1）','Paley–Zygmund'],a:2,e:'各箱是否为空并不独立；但球的落点独立，且 cⱼ=1，McDiarmid 给 P[|Z−E Z|≥t] ≤ 2e^(−2t²/n)。'}
+]);
+quiz($('judge'),[
+ {q:'1000 枚公平硬币，P[正面 ≥ 550] < 1% 吗？',o:['是（Hoeffding：e⁻⁵≈0.0067）','否，只能说 < 10%','无法判断'],a:0,e:'t=50，e^(−2·2500/1000)=e⁻⁵=0.0067（精确 0.0009；Chebyshev 只给 250/2500=0.1）。'},
+ {q:'10000 用户，每人 0.1% 概率点击，≥20 次有多不可能？',o:['用 Hoeffding：≈0.98','用 Chernoff/Bernstein：≈e^(−10/3)=0.036 或更好','不能用任何不等式'],a:1,e:'它们看得到 µ=10。Hoeffding 给 0.98，等于没说。精确值 0.0034。'},
+ {q:'100 个数 |aᵢ|≥1，随机符号，P[Σεᵢaᵢ=0] 能达到 20% 吗？',o:['能，选聪明的权重','不能，Littlewood–Offord：≤ C(100,50)/2¹⁰⁰ ≈ 8%'],a:1,e:'普通硬币就是最坏情形，不管 aᵢ 是什么。'}
+]);
+</script>
+</body>
+</html>

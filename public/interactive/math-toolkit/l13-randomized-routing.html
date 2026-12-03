@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L13 随机化路由与复杂度类</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf7;color:#222;font:16.5px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:28px;margin:10px 0 6px;color:#2f6fed}
+h2{font-size:22px;margin:40px 0 10px;padding-bottom:6px;border-bottom:2px solid #2f6fed;color:#1c3d8f}
+h3{font-size:18px;margin:18px 0 6px}
+.hero{background:#fff;border:1px solid #dde3f3;border-radius:12px;padding:14px 18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card{background:#fff;border:1px solid #e3e3dc;border-radius:12px;padding:14px 18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card.i{border-left:6px solid #e8590c}
+.card.p{border-left:6px solid #2f6fed}
+.card.f{border-left:6px solid #2b8a3e}
+.card .tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.btn,.b{background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:7px 14px;margin:3px 4px 3px 0;font-size:15px;cursor:pointer}
+.b.ghost{background:#e9ecef;color:#333}
+.b:hover{opacity:.88}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:6px 0}
+.row label{font-size:15px;white-space:nowrap}
+input[type=range]{vertical-align:middle;width:150px}
+.val{display:inline-block;min-width:36px;font-weight:700;color:#e8590c}
+.out{background:#f6f8ff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.ok{color:#2b8a3e;font-weight:700}.bad{color:#c92a2a;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid #d9d9d2;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fd}
+.step{background:#fff;border:1px solid #e3e3dc;border-left:5px solid #2f6fed;border-radius:8px;padding:8px 12px;margin:8px 0}
+.step .n{display:inline-block;background:#2f6fed;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px;font-size:14px;margin-right:6px}
+.q{margin:14px 0;padding:10px 14px;background:#fff;border:1px solid #e3e3dc;border-radius:10px}
+.opt{display:block;width:100%;text-align:left;background:#f1f3f5;border:1px solid #d0d4d9;border-radius:8px;padding:7px 10px;margin:5px 0;font-size:15.5px;cursor:pointer}
+.opt:hover{background:#e3ebff}
+.opt.right{background:#d3f9d8;border-color:#2b8a3e}.opt.wrong{background:#ffe3e3;border-color:#c92a2a}
+.fb{margin-top:6px;font-size:15px}
+.nav{display:flex;justify-content:space-between;margin-top:36px}
+.nav a{color:#2f6fed;text-decoration:none;font-weight:700}
+svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div style="font-size:14px;color:#666">TTIC 31150 Mathematical Toolkit · Lecture 13</div>
+<h1>L13 · 随机化路由与复杂度类</h1>
+
+<div class="hero">
+<b>这一课一句话：</b>很多问题"精确解"算不出来（NP 难），但我们可以<b>先解一个宽松的版本，再掷骰子把答案"取整"</b>，只要用 Chernoff 界 + 并集界检查一遍，就能保证结果几乎一样好。<br>
+然后我们换个角度问：<b>"允许算法掷硬币"到底让计算变强了多少？</b>——这就是 RP、BPP、P/poly 这些"复杂度类"。
+<div class="out" style="margin-top:10px">
+路线图：§1 Chernoff 小推广 → §2 低拥塞路由（LP + 随机取整 + 并集界）→ §3 随机化复杂度类（P ⊆ RP ⊆ BPP，RP ⊆ P/poly）→ 例题 → 自测
+</div>
+<b>先回忆两件上节课的工具：</b><br>
+① <b>Chernoff 界</b>：把很多个独立的"0/1 事件"加起来（X = X₁+…+Xₙ），µ = E[X] 是平均值，则 P[X ≥ (1+δ)µ] ≤ e^(−δ²µ/3)（δ 在 0 到 1 之间）。直觉：独立的小事件加起来很"稳"，很难偏离平均值太远。<br>
+② <b>并集界 Union bound</b>：P[A₁ 或 A₂ 或 … 或 A_m] ≤ P[A₁]+P[A₂]+…+P[A_m]。直觉：m 件坏事，每件概率都很小，那"至少有一件发生"的概率最多是它们的总和。
+</div>
+
+<!-- ============ §1 ============ -->
+<h2>§1 Chernoff 界的小推广：只知道 µ ≤ B 也行</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+你要估计"一个班里今天迟到的人数 X"。你不知道每个人迟到的真实概率，只知道"平均最多 10 人迟到"（µ ≤ B = 10）。那么"迟到人数超过 15"这件事，肯定<b>不会比</b>"平均恰好 10 人"的情形更容易发生。
+所以 Chernoff 应该照样能用，把 µ 换成上界 B 就行。难点是：怎么<b>严格</b>说明？办法是造一个"更大一点的替身 X′"压在 X 上面。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩①：用上界 B 的 Chernoff 界靠谱吗？</div>
+n 个独立的 0/1 事件，每个概率 p = µ/n。真实平均 µ = r·B（r ≤ 1，所以 µ ≤ B）。看看实际超过 (1+δ)B 的频率，是不是总比界 e^(−δ²B/3) 小。
+<div class="row">
+<label>n = <span class="val" id="a_n_v">200</span><input type="range" id="a_n" min="20" max="400" step="10" value="200"></label>
+<label>B = <span class="val" id="a_B_v">20</span><input type="range" id="a_B" min="2" max="60" step="1" value="20"></label>
+<label>r = µ/B = <span class="val" id="a_r_v">0.6</span><input type="range" id="a_r" min="0.1" max="1" step="0.05" value="0.6"></label>
+<label>δ = <span class="val" id="a_d_v">0.5</span><input type="range" id="a_d" min="0.1" max="1" step="0.05" value="0.5"></label>
+</div>
+<button class="b" onclick="runA(1)">再模拟 3000 次</button>
+<div id="a_fig"></div><div class="out" id="a_out"></div>
+<div style="font-size:14px;color:#555">柱子 = 3000 次模拟里 X 取各个值的次数，橙线 = (1+δ)B 的位置，红柱 = 超过橙线的部分。</div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>结论：</b> 若 µ ≤ B，则 P[X ≥ (1+δ)B] ≤ e^(−δ²B/3)。（你拖的 B、δ 就是这里的 B、δ；r&lt;1 时真实 µ 比 B 小，实际频率就更低。）<br>
+<b>证明想法（"垫高"+"耦合"）：</b>
+<ol>
+<li>把每个概率 pᵢ 加大到 p′ᵢ ≥ pᵢ，使得 Σp′ᵢ = B 恰好成立。（B ≤ n 时一定可行；若 B &gt; n，X 最多是 n，事件根本不会发生，不等式显然对。）</li>
+<li>造 X′ᵢ：若 Xᵢ=1 则 X′ᵢ=1；若 Xᵢ=0，再抛一枚新硬币，以概率 (p′ᵢ−pᵢ)/(1−pᵢ) 把它改成 1。</li>
+<li>验算：P[X′ᵢ=1] = pᵢ + (1−pᵢ)·(p′ᵢ−pᵢ)/(1−pᵢ) = p′ᵢ，而且各 X′ᵢ 仍然相互独立。</li>
+<li>X′=ΣX′ᵢ 的期望恰好 = B，所以标准 Chernoff 成立；又因为 X′ ≥ X 永远成立，P[X ≥ …] ≤ P[X′ ≥ …] ≤ e^(−δ²B/3)。</li>
+</ol>
+讲义提到：Chernoff–Hoeffding 的一般形式也可以用同样的技巧。
+<div class="key">✨ 记住这一句：造一个"更大、但好分析"的替身 X′ 压在 X 上面（这叫耦合 coupling），上界就能转嫁过去。</div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩②：垫高概率的"替身"到底怎么翻？</div>
+一个事件原来概率 p，想垫到 p′。当原来是 0 时，再以多大概率翻成 1？
+<div class="row">
+<label>p = <span class="val" id="c_p_v">0.2</span><input type="range" id="c_p" min="0" max="0.9" step="0.05" value="0.2"></label>
+<label>p′ = <span class="val" id="c_q_v">0.5</span><input type="range" id="c_q" min="0.05" max="1" step="0.05" value="0.5"></label>
+</div>
+<div class="out" id="c_out"></div>
+</div>
+
+<!-- ============ §2 ============ -->
+<h2>§2 低拥塞路由：先解宽松版，再掷骰子取整</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+城市里有 m 辆车，每辆要从自己的起点 sᵢ 开到终点 tᵢ，路是有向边。你要给每辆车<b>指定一条完整路线</b>，让<b>最堵的那条路上的车数 C 尽量小</b>。这叫低拥塞路由（congestion）。这个问题是 NP 难的。<br>
+Raghavan–Thompson 的想法：<b>(1)</b> 先允许"一辆车拆成几股"（比如 1/2 走这条、1/4 走那条、1/4 走第三条），这样问题变成线性规划，能快速解；<b>(2)</b> 再把"流量比例"当作概率，让每辆车<b>掷骰子</b>选一条整路线。
+</div>
+
+<h3>2.1 第一步：分数版（多商品流 LP）</h3>
+<div class="card f"><div class="tag">📐 公式说人话</div>
+每辆车 i 叫"商品 i"，要从 sᵢ 送 <b>1 单位</b>到 tᵢ。变量 x_{i,(u,v)} = "商品 i 在边 (u→v) 上流了多少（0 到 1）"。约束：
+<table>
+<tr><th>公式</th><th>人话</th></tr>
+<tr><td>Σ_v x_{i,(sᵢ,v)} = 1</td><td>商品 i 从起点流出恰好 1 单位</td></tr>
+<tr><td>Σ_u x_{i,(u,tᵢ)} = 1</td><td>流入终点恰好 1 单位</td></tr>
+<tr><td>对 v ∉ {sᵢ,tᵢ}：Σ_u x_{i,(u,v)} = Σ_{u′} x_{i,(v,u′)}</td><td>中间的路口"流进多少 = 流出多少"（守恒，不会凭空消失）</td></tr>
+<tr><td>对每条边：Σᵢ x_{i,(u,v)} ≤ C</td><td>这条边上所有商品的流量加起来不超过 C</td></tr>
+<tr><td>目标：最小化 C</td><td>让最堵的边尽量不堵</td></tr>
+</table>
+设 LP 的最优值为 C。因为"允许拆分"比"不许拆分"更宽松，所以 <b>C ≤ opt</b>（opt = 真正整路线的最优拥塞）。
+</div>
+
+<h3>2.2 第二步：按流量比例"贪心选路"</h3>
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+站在起点，看所有出口，流量大的路口"被选中的机会"也大——像按比例转轮盘。走到下一个路口，再转一次，直到走到终点。<br>
+神奇的是：这样走出来的整路线，<b>每条边被选中的概率正好等于它的流量</b>（Claim 2.1）。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩③：转轮盘取整，实测概率 = 流量？</div>
+小图：s→a、s→b、a→b、a→t、b→t。你调两个滑块：在 s 处走 a 的概率 α，在 a 处走 b 的概率 β。图中每条边的流量自动算出（保证守恒），再点按钮模拟很多次，看"实测频率"和"理论流量"是否吻合。
+<div class="row">
+<label>α（s 走 a）= <span class="val" id="g_a_v">0.75</span><input type="range" id="g_a" min="0.05" max="0.95" step="0.05" value="0.75"></label>
+<label>β（a 走 b）= <span class="val" id="g_b_v">0.67</span><input type="range" id="g_b" min="0.05" max="0.95" step="0.01" value="0.67"></label>
+</div>
+<button class="b" onclick="runG(1)">走 1 次</button><button class="b" onclick="runG(100)">走 100 次</button><button class="b" onclick="runG(10000)">走 10000 次</button><button class="b ghost" onclick="resetG()">清零</button>
+<div id="g_fig"></div><div class="out" id="g_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>Claim 2.1：</b>贪心选出的路径使每条边 (u,v) 被选中的概率恰好是 x_{i,(u,v)}。<br>
+<b>为什么：</b>① 流若有环就删掉，得到<b>无环图（DAG）</b>，点可以排成一个先后顺序，所有边都指向后面；② 按这个顺序一个点一个点归纳：起点的出边按流量比例选，所以对；③ 对一般点 v：假设所有进入 v 的边的概率都是流量，路径至多经过一条进入 v 的边（这些事件互不相交，概率可以相加），所以到达 v 的概率 = Σ_u x_{i,(u,v)} = 进流总量；到了 v 之后选出边 (v,w) 的概率是 x_{i,(v,w)} / （出流总量）；而守恒告诉我们"进流总量 = 出流总量"，乘起来分子分母抵消，剩下 x_{i,(v,w)}。<br>
+你玩的图里，到 b 的概率 = (1−α) + αβ（直接来的加上经 a 来的），b 只有一条出边 b→t，必走，所以 b→t 的流量也等于这个数。
+<div class="key">✨ 记住这一句：流量守恒 = "到达概率"和"出流总量"一样大，所以按比例选出来的概率正好还原成流量。</div>
+</div>
+
+<h3>2.3 这样取整，到底有多堵？（Claim 2.2）</h3>
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+对某一条<b>固定的边</b>，每辆车"走不走这条边"都是一枚独立的、概率为 x_{i,e} 的硬币；全部加起来就是这条边的车数 X_e，平均 ≤ C ≤ opt。独立 0/1 的和 → 用 Chernoff！<br>
+若平均值 opt 很大，偏离平均的比例会很小；若 opt 很小（比如 1），就像"n 个球随机扔进 n 个盒子，最满的盒子大约有 log n / log log n 个球"，会比平均多不少倍。
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩④：球扔盒子——最堵的边有多堵？</div>
+这里把路由简化成最典型的情形：n 条边（盒子），一共 c·n 辆车，每辆车把"1 单位流"平均分给 n 条边（每条 1/n），所以每条边的期望负载 = c（opt ≥ c）。随机取整就是"每辆车随机挑一条边"。滑块 c = 平均负载。
+<div class="row">
+<label>边数 n = <span class="val" id="k_n_v">500</span><input type="range" id="k_n" min="10" max="2000" step="10" value="500"></label>
+<label>平均负载 c = <span class="val" id="k_c_v">1</span><input type="range" id="k_c" min="1" max="100" step="1" value="1"></label>
+</div>
+<button class="b" onclick="runK(1)">试 1 次</button><button class="b" onclick="runK(30)">试 30 次</button>
+<div id="k_fig"></div><div class="out" id="k_out"></div>
+<div style="font-size:14px;color:#555">柱子 = 最近一次试验里"负载为 j 的边有多少条"，橙线 = 平均负载 c，红线 = 最堵的边。</div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑤：并集界——"每条边都不超标"的把握有多大？</div>
+n 个点，边数最多 n²。看单条边超标概率 vs. 所有边加起来的上界。
+<div class="row">
+<label>log₁₀ n = <span class="val" id="u_n_v">3</span><input type="range" id="u_n" min="1" max="8" step="0.5" value="3"></label>
+<label>opt = <span class="val" id="u_o_v">60</span><input type="range" id="u_o" min="1" max="400" step="1" value="60"></label>
+<label>δ = <span class="val" id="u_d_v">0.5</span><input type="range" id="u_d" min="0.1" max="1" step="0.05" value="0.5"></label>
+</div>
+<div class="out" id="u_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>Claim 2.2：</b>
+<ul>
+<li>若 opt ≫ log n：以高概率，最大拥塞 ≤ (1+o(1))·opt。（玩④里 c 很大时，"最堵 / 平均"的比值趋近 1。）</li>
+<li>对任意 opt：以高概率，最大拥塞 ≤ O(log n / log log n)·opt。（玩④里 c=1 的情形。）</li>
+</ul>
+<b>证明分四步：</b>
+<ol>
+<li>固定边 (u,v)，X_{i,(u,v)} = 商品 i 是否走了这条边（指示变量）。由 Claim 2.1，E = x_{i,(u,v)}。</li>
+<li>同一商品不同边的变量<b>强相关</b>（走了这条就不能走那条）；但对<b>同一条边</b>，不同商品<b>完全独立</b>。我们恰好只需要后者。</li>
+<li>X_{(u,v)} = Σᵢ X_{i,(u,v)}，E ≤ C ≤ opt。用 §1 的推广（µ ≤ B = opt）：P[X_{(u,v)} &gt; (1+δ)opt] ≤ e^(−δ²·opt/3)。opt ≫ log n 时，对任意常数 δ，这个数是 o(1/n²)。</li>
+<li>并集界：边至多 n² 条，每条出事的概率 o(1/n²)，总和 o(1)。所以"<b>所有</b>边同时都好"以高概率成立。</li>
+</ol>
+opt 为常数时：用另一种形式 P[X &gt; k·opt] &lt; (e^(k−1)/k^k)^opt ≤ e^(k−1)/k^k。取 k = 3 ln n / ln ln n，这个数约为 n^(−3+o(1)) = o(1/n²)，同样再并集界。所以拥塞 ≤ k·opt = O(log n / log log n)·opt。
+<div class="key">✨ 记住这三步套路：① 固定"一件坏事"，用 Chernoff 把它的概率压得极小；② 并集界乘以坏事个数；③ 结论"所有地方同时好"。</div>
+</div>
+
+<!-- ============ §3 ============ -->
+<h2>§3 随机化复杂度类：P、RP、BPP、P/poly</h2>
+
+<div class="card i"><div class="tag">🧠 先看直觉</div>
+复杂度类 = "按难度给问题分班"。只考虑<b>判断题</b>（答案只有 YES / NO，如"这个图有完美匹配吗？"）。<b>YES-实例</b>= 正确答案是 YES 的输入，<b>NO-实例</b>同理（格式不合法的输入算 NO）。<br>
+P = 确定性算法能在多项式时间内做对的题。现在允许算法"掷硬币"（多拿一串随机比特 y，长度是输入大小的多项式），按"犯错的方式"分班：
+<ul>
+<li><b>RP</b>：只会"漏报"。说 YES 一定对；说 NO 可能错。</li>
+<li><b>BPP</b>：两种错都可能，但每次对的概率明显 &gt; 一半。</li>
+</ul>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<table>
+<tr><th>类</th><th>定义（A(I,y)：I = 实例，y = 随机比特）</th><th>人话</th></tr>
+<tr><td>P</td><td>确定性多项式时间算法能解</td><td>不用随机</td></tr>
+<tr><td>RP（单边错）</td><td>YES：P_y[A=YES] ≥ 1/2；NO：P_y[A=YES] = 0</td><td>NO 的实例永远不会被说成 YES</td></tr>
+<tr><td>BPP（双边错）</td><td>YES：P_y[A=YES] ≥ 3/4；NO：P_y[A=YES] ≤ 1/4</td><td>每次至少 3/4 概率对</td></tr>
+<tr><td>P/poly（非均匀）</td><td>对每个长度 n，存在一条 yₙ（长度多项式），使 A(I,yₙ) 对所有长度 n 的 I <b>永远正确</b></td><td>"锦囊"：每个长度配一条通用建议串</td></tr>
+</table>
+<b>RP 的例子：</b>完美匹配。给图写出 Tutte 矩阵（边变量），随机代入数字算行列式。有完美匹配 ⇒ 多项式不恒为零 ⇒ 随机代入以 ≥ 1/2 概率非零，答 YES；没有完美匹配 ⇒ 多项式恒为零 ⇒ 永远答 NO。（讲义写 "Tutte polynomial"，指的就是这个行列式多项式。）<br>
+关系：P ⊆ RP ⊆ BPP，且 RP ⊆ P/poly（见下）。人们<b>相信 P = BPP</b>，但多项式恒等检验至今没有已知的确定性多项式算法，所以还没证明。
+<svg viewBox="0 0 560 190" style="width:100%;max-width:560px;display:block;margin:8px auto">
+<rect x="10" y="10" width="330" height="170" rx="40" fill="#e7f0ff" stroke="#2f6fed"/><text x="200" y="32" font-size="15" fill="#1c3d8f" text-anchor="middle">BPP</text>
+<rect x="30" y="45" width="260" height="125" rx="32" fill="#fff3bf" stroke="#e8590c"/><text x="160" y="66" font-size="15" fill="#a63d00" text-anchor="middle">RP</text>
+<rect x="55" y="82" width="170" height="70" rx="24" fill="#d3f9d8" stroke="#2b8a3e"/><text x="140" y="123" font-size="16" fill="#1b5e20" text-anchor="middle">P</text>
+<rect x="270" y="55" width="270" height="110" rx="30" fill="none" stroke="#862e9c" stroke-dasharray="5 4"/><text x="450" y="80" font-size="15" fill="#862e9c" text-anchor="middle">P/poly（包含 RP）</text>
+</svg>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑥：RP 为什么常数 1/2 可以随便换？——重复 t 次，只要有一次 YES 就答 YES</div>
+设单次在 YES-实例上答对的概率是 c。NO-实例上永远答 NO，所以只需关注 YES-实例：t 次全错的概率 = (1−c)^t。
+<div class="row">
+<label>c = <span class="val" id="r_c_v">0.5</span><input type="range" id="r_c" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+<label>t = <span class="val" id="r_t_v">10</span><input type="range" id="r_t" min="1" max="30" step="1" value="10"></label>
+</div>
+<button class="b" onclick="runR()">模拟 10000 个 YES-实例</button>
+<div id="r_fig"></div><div class="out" id="r_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑦：BPP 的"多数投票"——3/4 为什么也能换？</div>
+每次答对概率 p（&gt; 1/2）。重复 t 次取多数，答对概率 = P[Bin(t,p) &gt; t/2]。这里 t 取奇数（避免平局）。
+<div class="row">
+<label>p = <span class="val" id="b_p_v">0.75</span><input type="range" id="b_p" min="0.55" max="0.95" step="0.01" value="0.75"></label>
+<label>t = <span class="val" id="b_t_v">15</span><input type="range" id="b_t" min="1" max="101" step="2" value="15"></label>
+</div>
+<div id="b_fig"></div><div class="out" id="b_out"></div>
+</div>
+
+<div class="card p"><div class="tag">🎮 动手玩⑧：RP ⊆ P/poly——用并集界证明"好的锦囊一定存在"</div>
+把 RP 算法重复 r 次（共用 r·r(n) 个随机比特作为 yₙ）。每个长度 n 的实例失败概率 ≤ 2^(−r)；长度 n 的实例至多 2ⁿ 个。看看"某个实例出错"的概率上界。
+<div class="row">
+<label>n = <span class="val" id="s_n_v">8</span><input type="range" id="s_n" min="1" max="20" step="1" value="8"></label>
+<label>重复次数 r = <span class="val" id="s_r_v">9</span><input type="range" id="s_r" min="1" max="24" step="1" value="9"></label>
+</div>
+<div class="out" id="s_out"></div>
+</div>
+
+<div class="card f"><div class="tag">📐 公式说人话</div>
+<b>定理 3.6：RP ⊆ P/poly。</b>
+<ol>
+<li>设 Q ∈ RP，算法 A。造 A′：用 yₙ（长度 (n+1)·r(n)）分成 n+1 段，各跑一次 A，<b>只要有一次 YES 就答 YES</b>。</li>
+<li>NO-实例上 A′ 不会错；YES-实例上 A′ 出错 = n+1 次全错，概率 ≤ 1/2^(n+1)。</li>
+<li>并集界：长度 n 的实例 ≤ 2ⁿ 个，所以"随机 yₙ 使某个实例出错"的概率 ≤ 2ⁿ·1/2^(n+1) = 1/2 &lt; 1。</li>
+<li>概率 &lt; 1 ⇒ "全部实例都不出错"的概率 ≥ 1/2 &gt; 0 ⇒ <b>至少存在一个</b>好的 yₙ。这正是 P/poly 的定义。</li>
+</ol>
+注意：yₙ 只有多项式长，而实例有 2ⁿ 个，所以它不可能是"答案表"；证明是<b>非构造性</b>的（只说存在，不告诉你怎么找）。（补充：把 BPP 重复后多数投票同理可得 BPP ⊆ P/poly，这是 Adleman 定理，不在讲义里。）
+<div class="key">✨ 记住这一句：先把每个实例的失败概率压到 ≪ 1/实例总数，再用并集界——就得到"对所有实例都对的随机串存在"。这就是概率方法（L10）。</div>
+</div>
+
+<!-- ============ 例题 ============ -->
+<h2>课上例题 / 证明（一步一步点开）</h2>
+
+<div class="card"><h3>例题 A：贪心取整的小图（验证 Claim 2.1）</h3>
+<div id="exA"></div></div>
+<div class="card"><h3>例题 B：垫高概率的耦合（§1 的证明）</h3>
+<div id="exB"></div></div>
+<div class="card"><h3>例题 C：Claim 2.2 的证明</h3>
+<div id="exC"></div></div>
+<div class="card"><h3>例题 D：RP ⊆ P/poly</h3>
+<div id="exD"></div></div>
+
+<h2>自测</h2>
+<div id="quiz"></div>
+
+<h2>本课小结：一句话速查卡</h2>
+<table>
+<tr><th>概念</th><th>一句话</th></tr>
+<tr><td>Chernoff</td><td>P[X ≥ (1+δ)µ] ≤ e^(−δ²µ/3)：独立 0/1 的和很难偏离平均</td></tr>
+<tr><td>推广版</td><td>只要 µ ≤ B，就有 P[X ≥ (1+δ)B] ≤ e^(−δ²B/3)（垫高概率 + 耦合 X′ ≥ X）</td></tr>
+<tr><td>大偏离形式</td><td>P[X &gt; k·µ] &lt; (e^(k−1)/k^k)^µ，opt 小时用</td></tr>
+<tr><td>并集界</td><td>P[∪Aᵢ] ≤ ΣP[Aᵢ]：m 件坏事，概率相加</td></tr>
+<tr><td>路由 LP</td><td>最小化 C，满足流守恒、每边 Σᵢx ≤ C；C ≤ opt</td></tr>
+<tr><td>贪心取整</td><td>按流量比例选出边，每条边被选中概率 = 流量</td></tr>
+<tr><td>路由结果</td><td>opt ≫ log n：(1+o(1))opt；否则 O(log n / log log n)·opt</td></tr>
+<tr><td>RP</td><td>YES ≥ 1/2 说 YES，NO 永不说 YES（单边错）；常数可换</td></tr>
+<tr><td>BPP</td><td>YES ≥ 3/4，NO ≤ 1/4（双边错）；多数投票，常数可换</td></tr>
+<tr><td>P/poly</td><td>每个长度 n 配一条通用建议串 yₙ</td></tr>
+<tr><td>RP ⊆ P/poly</td><td>重复 n+1 次 + 并集界（2ⁿ 个实例）⇒ 好 yₙ 存在</td></tr>
+</table>
+
+<div class="nav"><a href="l12-tail-inequalities-2.html">← 上一课：L12 尾部不等式 2</a><a href="l14-continuous-probability-jl.html">下一课：L14 连续概率与 JL 引理 →</a></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function randn(){let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function fmt(x,d){d=d===undefined?4:d;if(x===0)return "0";if(Math.abs(x)<1e-4||Math.abs(x)>=1e7)return x.toExponential(2);return (+x.toFixed(d)).toString();}
+function bars(vals,o){o=o||{};const w=o.w||640,h=o.h||220,pl=40,pb=28,pt=14,n=vals.length;const max=o.max||Math.max.apply(null,vals.concat([1e-9]));const bw=(w-pl-10)/n;
+ let s='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto"><line x1="'+pl+'" y1="'+(h-pb)+'" x2="'+(w-8)+'" y2="'+(h-pb)+'" stroke="#888"/><line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(h-pb)+'" stroke="#888"/>';
+ s+='<text x="'+(pl-4)+'" y="'+(pt+8)+'" font-size="11" text-anchor="end" fill="#555">'+fmt(max,3)+'</text><text x="'+(pl-4)+'" y="'+(h-pb)+'" font-size="11" text-anchor="end" fill="#555">0</text>';
+ for(let i=0;i<n;i++){const bh=(h-pb-pt)*vals[i]/max;const col=o.col?o.col(i):"#2f6fed";s+='<rect x="'+(pl+i*bw+0.5)+'" y="'+(h-pb-bh)+'" width="'+Math.max(bw-1,1)+'" height="'+bh+'" fill="'+col+'"/>';}
+ const step=o.step||Math.max(1,Math.ceil(n/12));
+ for(let i=0;i<n;i+=step){s+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(h-pb+14)+'" font-size="11" text-anchor="middle" fill="#555">'+((o.lab?o.lab(i):i))+'</text>';}
+ (o.marks||[]).forEach(m=>{const x=pl+m.x*bw;s+='<line x1="'+x+'" y1="'+pt+'" x2="'+x+'" y2="'+(h-pb)+'" stroke="'+m.c+'" stroke-width="2.5"/><text x="'+x+'" y="'+(pt+10)+'" font-size="12" fill="'+m.c+'" dx="4">'+m.t+'</text>';});
+ return s+'</svg>';}
+function bindSliders(ids,fn){ids.forEach(id=>{const e=$(id);e.addEventListener('input',()=>{$(id+'_v').textContent=e.value;fn();});});}
+function val(id){return +$(id).value;}
+function stepper(id,steps){const el=$(id);let k=0;el.innerHTML='<div></div><button class="b">下一步 ▶</button><button class="b ghost">重置</button>';const box=el.children[0],nb=el.children[1],rb=el.children[2];
+ function render(){box.innerHTML=steps.slice(0,k+1).map((s,i)=>(i==steps.length-1&&steps.length>1?'<div class="key">✨ 要记住的是：'+s+'</div>':'<div class="step"><span class="n">'+(i+1)+'</span>'+s+'</div>')).join('');nb.style.display=k>=steps.length-1?'none':'';}
+ nb.onclick=()=>{if(k<steps.length-1)k++;render();};rb.onclick=()=>{k=0;render();};render();}
+function quiz(id,qs){const el=$(id);el.innerHTML=qs.map((q,i)=>'<div class="q"><b>'+(i+1)+'. </b>'+q.q+q.o.map((t,j)=>'<button class="opt" data-i="'+i+'" data-j="'+j+'">'+t+'</button>').join('')+'<div class="fb"></div></div>').join('');
+ el.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j,q=qs[i],box=b.parentNode;[...box.querySelectorAll('.opt')].forEach((x,jj)=>{x.classList.remove('right','wrong');if(jj==q.a)x.classList.add('right');else if(jj==j)x.classList.add('wrong');});box.querySelector('.fb').innerHTML=(j==q.a?'<span class="ok">✔ 对！</span> ':'<span class="bad">✘ 不对。</span> ')+q.e;});}
+function binomSample(n,p){let c=0;for(let i=0;i<n;i++)if(Math.random()<p)c++;return c;}
+
+/* ---- widget A ---- */
+function runA(){const n=val('a_n'),B=Math.min(val('a_B'),n),r=val('a_r'),d=val('a_d');const mu=r*B,p=Math.min(1,mu/n);const T=3000,cnt=new Array(n+1).fill(0);let ex=0;const th=(1+d)*B;
+ for(let t=0;t<T;t++){const x=binomSample(n,p);cnt[x]++;if(x>=th)ex++;}
+ let hi=0;while(hi<n&&cnt.slice(hi+1).some(v=>v>0))hi++;const lo=cnt.findIndex(v=>v>0);const a=Math.max(0,lo-2),b=Math.min(n,hi+2);const sub=cnt.slice(a,b+1);
+ $('a_fig').innerHTML=bars(sub,{col:i=>(i+a>=th?"#c92a2a":"#2f6fed"),lab:i=>i+a,marks:[{x:Math.max(0,th-a),c:"#e8590c",t:"(1+δ)B="+fmt(th,2)}]});
+ const bound=Math.exp(-d*d*B/3);
+ $('a_out').innerHTML='真实 µ = '+fmt(mu,2)+'，上界 B = '+B+'，阈值 (1+δ)B = '+fmt(th,2)+'<br>模拟中 X ≥ 阈值 的频率 = <b>'+fmt(ex/T)+'</b>；Chernoff 界 e^(−δ²B/3) = <b>'+fmt(bound)+'</b> '+(ex/T<=bound+0.01?'<span class="ok">频率 ≤ 界 ✔</span>':'<span class="bad">（模拟误差）</span>');}
+bindSliders(['a_n','a_B','a_r','a_d'],runA);runA();
+
+/* ---- widget C ---- */
+function runC(){const p=val('c_p'),q=Math.max(val('c_q'),p);const f=p>=1?0:(q-p)/(1-p);let ones=0,N=20000;for(let i=0;i<N;i++){let x=Math.random()<p?1:0;if(!x&&Math.random()<f)x=1;ones+=x;}
+ $('c_out').innerHTML='原来 Xᵢ=0 时，再以 (p′−p)/(1−p) = ('+fmt(q,2)+'−'+fmt(p,2)+')/(1−'+fmt(p,2)+') = <b>'+fmt(f)+'</b> 的概率翻成 1。<br>验算：p + (1−p)·f = '+fmt(p+(1-p)*f)+'（应等于 p′ = '+fmt(q,2)+'）；模拟 20000 次，X′=1 的频率 = '+fmt(ones/N)+'。';}
+bindSliders(['c_p','c_q'],runC);runC();
+
+/* ---- widget G ---- */
+let G={c:{sa:0,sb:0,ab:0,at:0,bt:0},n:0};
+function flows(){const a=val('g_a'),b=val('g_b');return {sa:a,sb:1-a,ab:a*b,at:a*(1-b),bt:(1-a)+a*b};}
+function drawG(){const f=flows(),n=G.n;const P={s:[60,115],a:[260,40],b:[260,190],t:[460,115]};
+ const E=[['sa','s','a'],['sb','s','b'],['ab','a','b'],['at','a','t'],['bt','b','t']];
+ let s='<svg viewBox="0 0 520 230" style="width:100%;height:auto"><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#555"/></marker></defs>';
+ E.forEach(e=>{const A=P[e[1]],B=P[e[2]];const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);const ux=dx/L,uy=dy/L;const x1=A[0]+ux*24,y1=A[1]+uy*24,x2=B[0]-ux*28,y2=B[1]-uy*28;
+  s+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#2f6fed" stroke-opacity=".55" stroke-width="'+(1.5+9*f[e[0]])+'" marker-end="url(#ar)"/>';
+  const mx=(x1+x2)/2,my=(y1+y2)/2;const emp=n?G.c[e[0]]/n:null;
+  s+='<rect x="'+(mx-44)+'" y="'+(my-17)+'" width="88" height="34" rx="6" fill="#fff" stroke="#ccc"/><text x="'+mx+'" y="'+(my-3)+'" font-size="12" text-anchor="middle" fill="#1c3d8f">理论 '+fmt(f[e[0]],3)+'</text><text x="'+mx+'" y="'+(my+11)+'" font-size="12" text-anchor="middle" fill="#e8590c">实测 '+(emp===null?'—':fmt(emp,3))+'</text>';});
+ for(const k in P){s+='<circle cx="'+P[k][0]+'" cy="'+P[k][1]+'" r="20" fill="#fff" stroke="#333" stroke-width="2"/><text x="'+P[k][0]+'" y="'+(P[k][1]+5)+'" font-size="16" text-anchor="middle">'+k+'</text>';}
+ $('g_fig').innerHTML=s+'</svg>';
+ $('g_out').innerHTML='已走 <b>'+n+'</b> 次。检查守恒：进 a = '+fmt(f.sa,3)+' = 出 a（'+fmt(f.ab,3)+' + '+fmt(f.at,3)+' = '+fmt(f.ab+f.at,3)+'）；进 b = '+fmt(f.sb+f.ab,3)+' = 出 b = '+fmt(f.bt,3)+'。<br>默认 α=0.75、β=2/3 就是讲义式的例子：s→a=3/4, s→b=1/4, a→b=1/2, a→t=1/4, b→t=3/4。';}
+function runG(N){const a=val('g_a'),b=val('g_b');for(let i=0;i<N;i++){G.n++;if(Math.random()<a){G.c.sa++;if(Math.random()<b){G.c.ab++;G.c.bt++;}else G.c.at++;}else{G.c.sb++;G.c.bt++;}}drawG();}
+function resetG(){G={c:{sa:0,sb:0,ab:0,at:0,bt:0},n:0};drawG();}
+bindSliders(['g_a','g_b'],resetG);drawG();
+
+/* ---- widget K ---- */
+function runK(T){const n=val('k_n'),c=val('k_c'),m=n*c;let last=null,mx=[];for(let t=0;t<T;t++){const L=new Int32Array(n);for(let i=0;i<m;i++)L[Math.floor(Math.random()*n)]++;let M=0;for(let i=0;i<n;i++)if(L[i]>M)M=L[i];mx.push(M);last=L;}
+ const M=Math.max.apply(null,Array.from(last));const hist=new Array(M+1).fill(0);for(let i=0;i<n;i++)hist[last[i]]++;
+ $('k_fig').innerHTML=bars(hist,{max:Math.max.apply(null,hist),col:i=>i==M?"#c92a2a":"#2f6fed",marks:[{x:c+0.5,c:"#e8590c",t:"平均 c="+c}]});
+ const avg=mx.reduce((a,b)=>a+b,0)/mx.length;const ll=Math.log(n)/Math.log(Math.log(n));
+ $('k_out').innerHTML='最近一次最堵边的车数 = <b>'+M+'</b>'+(T>1?'；'+T+' 次试验的平均最大负载 = <b>'+fmt(avg,2)+'</b>':'')+'<br>比值 最大负载 / 平均负载 c = <b>'+fmt((T>1?avg:M)/c,2)+'</b>（越接近 1 越好）。参考：ln n / ln ln n = '+fmt(ll,2)+'；√(ln n / c) 量级的相对偏差 = '+fmt(Math.sqrt(Math.log(n)/c),2)+'。<br>提示：c 很小（≈1）时最堵的边比平均多出好几倍；c 远大于 ln n = '+fmt(Math.log(n),2)+' 时比值趋于 1。';}
+bindSliders(['k_n','k_c'],()=>runK(1));runK(1);
+
+/* ---- widget U ---- */
+function runU(){const ln=val('u_n'),n=Math.pow(10,ln),o=val('u_o'),d=val('u_d');
+ const lp=-d*d*o/3;const per=Math.exp(lp);const lu=lp+2*Math.log(n);const un=Math.min(1,Math.exp(lu));
+ const k=3*Math.log(n)/Math.log(Math.log(n));const lb=(k-1)-k*Math.log(k);const lbu=lb+2*Math.log(n);
+ $('u_out').innerHTML='n = '+n.toExponential(1)+'，边数 ≤ n² = '+(n*n).toExponential(1)+'<br>① 单条边超过 (1+δ)·opt 的概率 ≤ e^(−δ²opt/3) = <b>'+fmt(per)+'</b>；乘以 n² 条边 → 总失败概率 ≤ <b>'+fmt(un)+'</b> '+(un<0.1?'<span class="ok">（很安全）</span>':'<span class="bad">（界没用：opt 不够大，需要 opt ≫ log n，这里 ln n = '+fmt(Math.log(n),1)+'）</span>')+'<br>② 小 opt 的做法：k = 3 ln n / ln ln n = '+fmt(k,2)+'，单边 P[X&gt;k·opt] &lt; e^(k−1)/k^k = '+fmt(Math.exp(lb))+'，乘以 n² → '+fmt(Math.min(1,Math.exp(lbu)))+'。（n 大时趋于 0；n 太小时 ln ln n 很小，近似不好。）';}
+bindSliders(['u_n','u_o','u_d'],runU);runU();
+
+/* ---- widget R ---- */
+function runR(){const c=val('r_c'),t=val('r_t');let f=0,N=10000;for(let i=0;i<N;i++){let ok=false;for(let j=0;j<t&&!ok;j++)if(Math.random()<c)ok=true;if(!ok)f++;}
+ $('r_out').innerHTML='理论失败概率 (1−c)^t = (1−'+fmt(c,2)+')^'+t+' = <b>'+fmt(Math.pow(1-c,t))+'</b>；模拟 10000 个 YES-实例，失败频率 = '+fmt(f/N);}
+function drawR(){const c=val('r_c'),t=val('r_t');const v=[];for(let i=1;i<=30;i++)v.push(Math.pow(1-c,i));
+ $('r_fig').innerHTML=bars(v,{col:i=>i+1==t?"#e8590c":"#2f6fed",lab:i=>i+1,step:2});
+ $('r_out').innerHTML='图：横轴 = 重复次数 t，柱高 = (1−c)^t（橙色是你选的 t）。理论失败概率 = <b>'+fmt(Math.pow(1-c,t))+'</b>。点上方按钮可模拟验证。<br>结论：只要 c &gt; 0（哪怕只有 0.05），重复足够多次，失败概率就能小到想要多小。';}
+bindSliders(['r_c','r_t'],drawR);drawR();
+
+/* ---- widget B ---- */
+function majProb(p,t){const lf=[0];for(let i=1;i<=t;i++)lf[i]=lf[i-1]+Math.log(i);let s=0;for(let k=Math.floor(t/2)+1;k<=t;k++){s+=Math.exp(lf[t]-lf[k]-lf[t-k]+k*Math.log(p)+(t-k)*Math.log(1-p));}return s;}
+function runB(){const p=val('b_p'),t=val('b_t');const v=[],labs=[];for(let i=1;i<=101;i+=2){v.push(majProb(p,i));labs.push(i);}
+ const sel=(t-1)/2;$('b_fig').innerHTML=bars(v,{max:1,col:i=>i==sel?"#e8590c":"#2b8a3e",lab:i=>labs[i],step:5});
+ $('b_out').innerHTML='重复 t='+t+' 次多数投票，答对概率 = <b>'+fmt(majProb(p,t))+'</b>（单次只有 '+fmt(p,2)+'）。图：横轴 t，柱高 = 多数投票答对的概率，越往右越接近 1。原因：由 Chernoff，"YES 的比例"几乎不会偏离期望 p。';}
+bindSliders(['b_p','b_t'],runB);runB();
+
+/* ---- widget S ---- */
+function runS(){const n=val('s_n'),r=val('s_r');const u=Math.min(1,Math.pow(2,n-r));const ex=1-Math.pow(1-Math.pow(2,-r),Math.pow(2,n));
+ $('s_out').innerHTML='长度 n='+n+' 的实例至多 2ⁿ = '+Math.pow(2,n)+' 个；每个失败概率 ≤ 2^(−'+r+') = '+fmt(Math.pow(2,-r))+'。<br>并集界：P[存在某实例出错] ≤ 2ⁿ·2^(−r) = <b>'+fmt(u)+'</b>。 '+(u<1?'<span class="ok">&lt; 1 ⇒ 好的锦囊 yₙ 一定存在 ✔</span>':'<span class="bad">≥ 1，界不再说明任何事，需要增加重复次数（r ≥ n+1 即可得 ≤ 1/2）。</span>')+'<br>（若各实例失败相互独立，真实概率约 '+fmt(ex)+'，也小于并集界。）';}
+bindSliders(['s_n','s_r'],runS);runS();
+
+/* ---- 例题 ---- */
+function miniG(l,note){return '<div class="out" style="font-size:14.5px">'+note+'</div>';}
+stepper('exA',[
+ '<b>问题：</b>商品 1 的流量：s→a 3/4，s→b 1/4，a→b 1/2，a→t 1/4，b→t 3/4。随机取整后，每条边被选中的概率是不是正好等于流量？',
+ '先检查守恒：a 点进 3/4，出 1/2+1/4=3/4 ✓；b 点进 1/4+1/2=3/4，出 3/4 ✓。（这是后面能抵消的关键。）',
+ '在 s：按比例选，走 a 的概率 3/4，走 b 的概率 1/4。所以 s→a、s→b 的概率 = 流量 ✓。',
+ '在 a（已经到达 a）：两条出边流量 1/2 和 1/4，总共 3/4，所以选 a→b 的概率是 (1/2)/(3/4)=2/3，选 a→t 是 (1/4)/(3/4)=1/3。',
+ '乘起来：P[a→b] = P[到 a]×2/3 = 3/4×2/3 = 1/2 ✓；P[a→t] = 3/4×1/3 = 1/4 ✓。',
+ '在 b：只有一条出边，必走。到 b 的路有两条（直接 1/4，经 a 的 1/2），互不相交，相加得 3/4，所以 P[b→t] = 3/4 ✓。（回到"动手玩③"点按钮，实测频率会逼近这些数。）',
+ '每条边的概率都恰好等于流量；一般情形用"按拓扑顺序归纳 + 流守恒"证明。要记住的是：<b>流守恒让"到达某点的概率"等于"它的出流总量"，所以按比例选边就还原了流量。</b>'
+]);
+stepper('exB',[
+ '<b>问题：</b>已知 Xᵢ~Bernoulli(pᵢ)，想造一个 X′ᵢ ~ Bernoulli(p′ᵢ)，p′ᵢ ≥ pᵢ，并且 X′ᵢ ≥ Xᵢ 永远成立。例：pᵢ=0.2，p′ᵢ=0.5。',
+ '做法：Xᵢ=1 时 X′ᵢ=1；Xᵢ=0（概率 0.8）时再抛一枚硬币，以 (0.5−0.2)/(1−0.2)=0.375 的概率改成 1。',
+ '验算：P[X′ᵢ=1] = 0.2 + 0.8×0.375 = 0.2+0.3 = 0.5 ✓。显然 X′ᵢ ≥ Xᵢ。',
+ '各 Xᵢ 独立、新硬币也独立，所以 X′₁,…,X′ₙ 仍相互独立，Σp′ᵢ = B，标准 Chernoff 给出 P[X′ ≥ (1+δ)B] ≤ e^(−δ²B/3)。',
+ '因为 X′ ≥ X，{X ≥ (1+δ)B} 包含于 {X′ ≥ (1+δ)B}，概率不会更大，所以对 X 也成立。要记住的是：<b>造一个更大、好分析的替身（耦合），上界就能转嫁过来。</b>'
+]);
+stepper('exC',[
+ '<b>问题：</b>证明：opt ≫ log n 时，随机取整后最大拥塞以高概率 ≤ (1+o(1))opt；任意 opt 时 ≤ O(log n/log log n)·opt。',
+ '固定一条边 (u,v)，X_{i,(u,v)} = 商品 i 走不走这条边。由 Claim 2.1，E[X_{i,(u,v)}] = x_{i,(u,v)}。',
+ '看独立性：同一商品不同边强相关，但<b>固定一条边</b>，不同商品之间完全独立。',
+ 'X_{(u,v)} = Σᵢ X_{i,(u,v)}，E ≤ C（LP 约束），且 C ≤ opt（LP 是宽松版）。所以 E ≤ opt，可用 §1 的推广版。',
+ '情形 opt ≫ log n：P[X_{(u,v)} &gt; (1+δ)opt] ≤ e^(−δ²opt/3) = o(1/n²)。',
+ '并集界：至多 n² 条边，n²·o(1/n²) = o(1)，所有边同时不超标的概率很高。',
+ '情形 opt 为常数：用 P[X &gt; k·opt] &lt; e^(k−1)/k^k，取 k = 3 ln n / ln ln n，这个数 ≈ n^(−3+o(1)) = o(1/n²)，同样并集界。',
+ '<b>先 Chernoff 控制单件坏事，再并集界乘以坏事个数。</b>（和"球扔盒子最满盒约 ln n / ln ln n"是同一回事。）'
+]);
+stepper('exD',[
+ '<b>问题：</b>证明 RP ⊆ P/poly：即对每个长度 n，存在一条建议串 yₙ，让算法对所有长度 n 的输入都不出错。',
+ '取 RP 算法 A。造 A′：把 yₙ（长度 (n+1)·r(n)）切成 n+1 段，各自独立跑一次 A，有一次 YES 就答 YES。',
+ 'NO-实例：A 永不说 YES，A′ 永不出错。YES-实例：A′ 出错 = 连续 n+1 次都错，概率 ≤ (1/2)^(n+1)。',
+ '长度为 n 的实例至多 2ⁿ 个。并集界：P[随机 yₙ 使某实例出错] ≤ 2ⁿ·2^(−(n+1)) = 1/2。',
+ '"某实例出错"的概率 ≤ 1/2 &lt; 1，所以"所有实例都对"的概率 ≥ 1/2 &gt; 0，于是好的 yₙ 至少有一个。',
+ '<b>把单次失败概率压到比 1/(实例个数) 还小，再用并集界，就能证明"好的随机串存在"（概率方法）；这个证明只说存在，不告诉你怎么找。</b>'
+]);
+
+quiz('quiz',[
+ {q:'§1 中 pᵢ=0.1 要垫到 p′ᵢ=0.4。当 Xᵢ=0 时应以多大概率翻成 1？',o:['0.3','1/3','0.4','0.1'],a:1,e:'(0.4−0.1)/(1−0.1)=0.3/0.9=1/3。验算 0.1+0.9×(1/3)=0.4。'},
+ {q:'证明 Claim 2.2 时，为什么可以对"同一条边上不同商品"用 Chernoff，却不用担心同一商品内部不同边的相关性？',o:['因为同一商品的边之间其实也独立','因为 Chernoff 只需要对求和的那些变量独立；固定边后求和对象是各商品，彼此独立','因为并集界要求相关','因为 LP 保证无相关'],a:1,e:'X_e = Σᵢ X_{i,e} 是对商品求和，各商品路径独立选择，所以独立；同一商品内部的相关性不会出现在这个和里。'},
+ {q:'BPP 算法单次答对概率为 0.75。重复很多次并多数投票后，错误概率会怎样？',o:['不变','变成 0.5','指数级下降','只能降到 1/4'],a:2,e:'由 Chernoff，YES 的比例几乎不会偏离期望 0.75，所以多数投票出错的概率随 t 指数下降（见"动手玩⑦"）。'},
+ {q:'证明 RP ⊆ P/poly 时，为什么要重复 n+1 次？',o:['为了让运行时间变长','为了让单个实例的失败概率 ≤ 1/2^(n+1)，这样乘以 2ⁿ 个实例后并集界 ≤ 1/2 &lt; 1','因为 RP 的错误率是 1/(n+1)','因为 P/poly 要求 n+1 位建议'],a:1,e:'长度 n 的实例有 2ⁿ 个，并集界要求单个失败概率比 1/2ⁿ 还小才能让总和 &lt; 1，所以重复 n+1 次（每次失败概率 ≤ 1/2）。'}
+]);
+</script>
+</body>
+</html>
