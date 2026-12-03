@@ -41,6 +41,19 @@ th{background:#eef2fd}
 .nav{display:flex;justify-content:space-between;margin-top:36px}
 .nav a{color:#2f6fed;text-decoration:none;font-weight:700}
 svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
+.gloss{background:#fff;border:1px solid #e3e3dc;border-left:6px solid #862e9c;border-radius:12px;padding:12px 18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.gloss dt{font-weight:700;color:#862e9c;margin-top:6px}
+.gloss dd{margin:0 0 0 1em;font-size:15.5px}
+.fcard{background:#fff;border:1px solid #e3e3dc;border-top:4px solid #2f6fed;border-radius:12px;padding:8px 18px 12px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.fcard summary{font-weight:700;font-size:17px;cursor:pointer;color:#1c3d8f;padding:4px 0}
+.fcard .eq{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#fff8e1;border:1px solid #f1d96b;border-radius:8px;padding:8px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.fcard table{margin:6px 0}
+.fcard td:first-child{white-space:nowrap;font-family:Consolas,"Courier New",monospace;width:1%}
+.fcard .say{background:#f6f8ff;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fcard .eg{background:#f4fbf4;border-radius:8px;padding:6px 12px;margin:8px 0;border-left:4px solid #2b8a3e}
+.fcard .go a{color:#e8590c;font-weight:700;text-decoration:none}
+.obs{background:#fff9e6;border:1px solid #f1d96b;border-left:5px solid #e8590c;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15px}
+.tip{background:#f1f3f5;border-left:4px solid #868e96;border-radius:6px;padding:6px 12px;margin:8px 0;font-size:14.5px;color:#444}
 </style>
 </head>
 <body>
@@ -59,32 +72,144 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 ② <b>并集界 Union bound</b>：P[A₁ 或 A₂ 或 … 或 A_m] ≤ P[A₁]+P[A₂]+…+P[A_m]。直觉：m 件坏事，每件概率都很小，那"至少有一件发生"的概率最多是它们的总和。
 </div>
 
+<h2 id="gloss">🧰 先备知识 / 术语表（先扫一眼，后面都会用到）</h2>
+<dl class="gloss">
+<dt>概率 Probability</dt><dd>"占比"。掷一枚公平硬币，正面的概率是 1/2，意思是掷很多次，约一半是正面。</dd>
+<dt>指示变量 / 0-1 随机变量 Indicator</dt><dd>只会取 0 或 1 的随机数，像一枚"开关硬币"：1 = 事件发生，0 = 没发生。例：Xᵢ = 1 表示"第 i 个人迟到了"。</dd>
+<dt>期望 Expectation，E[X] 或 µ</dt><dd>X 的"长期平均值"。例：100 个人各以 0.1 的概率迟到，平均迟到人数 µ = 100×0.1 = 10。（多个变量相加的期望 = 各自期望相加。）</dd>
+<dt>独立 Independent</dt><dd>互不影响。你掷骰子出几点，不会改变我掷骰子出几点。</dd>
+<dt>求和符号 Σ</dt><dd>"全部加起来"。Σᵢ₌₁³ aᵢ = a₁ + a₂ + a₃。例：X = X₁+…+Xₙ 可以写成 X = Σᵢ Xᵢ。</dd>
+<dt>指数函数 e^(−t)</dt><dd>e ≈ 2.718。t 越大，e^(−t) 越小：e^(−1)≈0.37，e^(−3)≈0.05，e^(−10)≈0.00005。所以"指数里是负的大数"就表示"概率极小"。</dd>
+<dt>尾部概率 Tail probability</dt><dd>"X 偏离平均值很远"的概率，比如 P[X ≥ 15]（平均才 10）。就是钟形图两端"尾巴"的面积。</dd>
+<dt>判断题 / 算法 / 多项式时间</dt><dd>判断题 = 答案只有 YES 或 NO。算法 = 一步一步的解题程序。多项式时间 = 输入变大时，步数增长得"还算温和"（如 n²、n³），不是 2ⁿ 那种爆炸式增长。</dd>
+</dl>
+
+<h2 id="formulas">📌 本课公式卡（先认识公式，再去玩）</h2>
+<div class="tip">每张卡的结构：公式 → 每个符号是什么 → 大白话 → 代入小数字算一遍 → "在哪玩"（点蓝橙色链接跳到互动组件）。</div>
+
+<details class="fcard" open id="f1"><summary>卡 1　Chernoff 界（及"只知道 µ ≤ B"的推广版）</summary>
+<div class="eq">P[X ≥ (1+δ)µ] ≤ e^(−δ²µ/3)　　若 µ ≤ B：P[X ≥ (1+δ)B] ≤ e^(−δ²B/3)</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>Xᵢ</td><td>第 i 个独立的 0/1 事件（开关硬币）</td></tr>
+<tr><td>X</td><td>X = X₁+…+Xₙ，一共"开"了几个</td></tr>
+<tr><td>n</td><td>事件的个数</td></tr>
+<tr><td>µ</td><td>X 的平均值 E[X]</td></tr>
+<tr><td>B</td><td>µ 的一个上界：我们不知道 µ 具体多少，只知道 µ ≤ B</td></tr>
+<tr><td>δ</td><td>"超出平均多少比例"，0 &lt; δ ≤ 1。δ = 0.5 表示超出平均值的 50%</td></tr>
+<tr><td>P[…]</td><td>方括号里那件事发生的概率</td></tr>
+<tr><td>e^(−δ²µ/3)</td><td>概率的上限：µ 越大、δ 越大，这个数越小得快</td></tr></table>
+<div class="say"><b>大白话：</b>很多独立的小随机事件加起来，结果会紧紧挤在平均值附近；偏离 50% 以上的可能性按指数速度变小。</div>
+<div class="eg"><b>小例子：</b>班上 20 个人，各自独立以 0.5 概率来上课，µ = 20×0.5 = 10。问来的人 ≥ 15（δ = 0.5，(1+δ)µ = 1.5×10 = 15）的概率？上限 = e^(−0.5²×10/3) = e^(−0.25×10/3) = e^(−0.833) ≈ 0.43。（界比较松，但数量大了就很紧：µ = 100 时上限 = e^(−0.25×100/3) = e^(−8.33) ≈ 0.0002。）推广版：只知道"平均至多 10"，把 µ 换成 B = 10，结论同样成立。</div>
+<div class="go">在哪玩：<a href="#play1">动手玩① 用上界 B 的 Chernoff 界</a>、<a href="#play2">动手玩② 垫高概率的替身</a></div>
+</details>
+
+<details class="fcard" open id="f2"><summary>卡 2　垫高概率的"翻转概率"（耦合）</summary>
+<div class="eq">X′ᵢ：若 Xᵢ=0，以概率 (p′ᵢ − pᵢ)/(1 − pᵢ) 翻成 1</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>pᵢ</td><td>Xᵢ = 1 的原来概率</td></tr>
+<tr><td>p′ᵢ</td><td>我们想把概率垫高到的新值（p′ᵢ ≥ pᵢ）</td></tr>
+<tr><td>X′ᵢ</td><td>"替身"：Xᵢ=1 时它也是 1，所以 X′ᵢ ≥ Xᵢ 永远成立</td></tr>
+<tr><td>1 − pᵢ</td><td>Xᵢ 原来是 0 的概率；只有这时才需要再翻一次硬币</td></tr></table>
+<div class="say"><b>大白话：</b>想把"迟到概率"从 0.2 悄悄调大到 0.5，又保证"原来迟到的人，调完仍然迟到"——办法是对没迟到的人再抽一次签，抽中就改成迟到。</div>
+<div class="eg"><b>小例子：</b>pᵢ = 0.2，p′ᵢ = 0.5。翻转概率 = (0.5−0.2)/(1−0.2) = 0.3/0.8 = 0.375。验算：0.2 + 0.8×0.375 = 0.2 + 0.3 = 0.5 ✓。</div>
+<div class="go">在哪玩：<a href="#play2">动手玩② 垫高概率的"替身"</a>、<a href="#exB">例题 B</a></div>
+</details>
+
+<details class="fcard" open id="f3"><summary>卡 3　并集界 Union bound</summary>
+<div class="eq">P[A₁ 或 A₂ 或 … 或 A_m] ≤ P[A₁] + P[A₂] + … + P[A_m]</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>A₁…A_m</td><td>m 件"坏事"（如"第 j 条路堵死了"）</td></tr>
+<tr><td>m</td><td>坏事的个数</td></tr>
+<tr><td>"或"</td><td>至少有一件发生</td></tr>
+<tr><td>右边的和</td><td>把每件坏事的概率直接加起来（有重叠时会多算，所以只是上界）</td></tr></table>
+<div class="say"><b>大白话：</b>想知道"至少有一件坏事"的概率，不用管它们怎么相关，每件坏事概率加起来，就是一个保险的上限。</div>
+<div class="eg"><b>小例子：</b>3 条路，每条路"超载"的概率是 0.1，那"至少一条超载"的概率 ≤ 0.1+0.1+0.1 = 0.3。若有 1000 条路、每条 10⁻⁶，则总和 = 1000×10⁻⁶ = 0.001，几乎一定安全。</div>
+<div class="go">在哪玩：<a href="#play5">动手玩⑤ 并集界</a>、<a href="#play8">动手玩⑧ RP ⊆ P/poly</a></div>
+</details>
+
+<details class="fcard" open id="f4"><summary>卡 4　低拥塞路由的 LP（分数版）与"按流量比例取整"</summary>
+<div class="eq">最小化 C，使得 Σᵢ x_{i,e} ≤ C（每条边 e），且每个路口流进 = 流出</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>i</td><td>第 i 辆车（"商品"），从 sᵢ 出发到 tᵢ</td></tr>
+<tr><td>e = (u,v)</td><td>一条有向边（单行道），从路口 u 到路口 v</td></tr>
+<tr><td>x_{i,e}</td><td>车 i 在边 e 上"分到的流量"，0 到 1 之间；允许一辆车拆成几股</td></tr>
+<tr><td>C</td><td>拥塞 Congestion：最堵那条路上的流量，我们要让它最小</td></tr>
+<tr><td>opt</td><td>真正"整条路线、不许拆分"的最优拥塞；因为分数版更宽松，所以 C ≤ opt</td></tr>
+<tr><td>Claim 2.1</td><td>按流量比例转轮盘选路后，边 e 被车 i 选中的概率正好 = x_{i,e}</td></tr></table>
+<div class="say"><b>大白话：</b>先允许"一辆车分身走几条路"，这样容易算出最好的分配；再把分身比例当成转轮盘的概率，让每辆车只选一条路。</div>
+<div class="eg"><b>小例子：</b>一辆车，s→a 流量 3/4，s→b 流量 1/4。在 s 转轮盘：走 a 的概率 3/4。到 a 后两条出边流量 1/2 和 1/4，总共 3/4，选 a→b 的概率 (1/2)/(3/4) = 2/3。所以 a→b 被选中的概率 = 3/4 × 2/3 = 1/2 = 它的流量 ✓。</div>
+<div class="go">在哪玩：<a href="#play3">动手玩③ 转轮盘取整</a>、<a href="#exA">例题 A</a></div>
+</details>
+
+<details class="fcard" open id="f5"><summary>卡 5　取整后的拥塞（Claim 2.2）</summary>
+<div class="eq">P[X_e &gt; (1+δ)·opt] ≤ e^(−δ²·opt/3)；n² 条边 ⇒ 总失败 ≤ n²·e^(−δ²·opt/3)</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>X_e</td><td>取整后，走过边 e 的车的数量 = Σᵢ（车 i 是否走 e），各车独立</td></tr>
+<tr><td>opt</td><td>最优拥塞，也是 X_e 平均值的上界（卡 4）</td></tr>
+<tr><td>δ</td><td>允许超出 opt 的比例</td></tr>
+<tr><td>n</td><td>图的点数，所以边数至多 n²</td></tr>
+<tr><td>opt ≫ log n</td><td>opt 远大于 log n（"≫" 读作"远大于"）；此时结果 ≤ (1+o(1))·opt，即 opt 的约 1 倍</td></tr>
+<tr><td>O(log n / log log n)</td><td>opt 很小时，最坏也只是 opt 的 log n / log log n 倍量级</td></tr></table>
+<div class="say"><b>大白话：</b>先盯住"一条路"：它的车数是很多独立 0/1 之和，几乎不偏离平均。再对所有路相加（并集界），只要单条路出事的概率比 1/路数 还小，全体就都安全。</div>
+<div class="eg"><b>小例子：</b>n = 100，边数 ≤ n² = 10⁴，opt = 300，δ = 0.5：单条边 ≤ e^(−0.25×300/3) = e^(−25) ≈ 1.4×10⁻¹¹；乘 10⁴ ≈ 1.4×10⁻⁷，几乎肯定全部边都不超过 1.5·opt。</div>
+<div class="go">在哪玩：<a href="#play4">动手玩④ 球扔盒子</a>、<a href="#play5">动手玩⑤ 并集界</a></div>
+</details>
+
+<details class="fcard" open id="f6"><summary>卡 6　RP / BPP 的定义与"重复放大"</summary>
+<div class="eq">RP：YES-实例 P[A=YES] ≥ 1/2，NO-实例 P[A=YES] = 0　　重复 t 次全错的概率 = (1−c)^t</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>A(I, y)</td><td>算法 A，输入实例 I，再拿一串随机比特 y（相当于一堆硬币）</td></tr>
+<tr><td>P_y[…]</td><td>对随机比特 y 取概率，固定 I</td></tr>
+<tr><td>YES-/NO-实例</td><td>正确答案是 YES / NO 的输入</td></tr>
+<tr><td>c</td><td>单次在 YES-实例上答对的概率（RP 里 c ≥ 1/2）</td></tr>
+<tr><td>t</td><td>独立重复的次数；只要有一次 YES 就答 YES</td></tr>
+<tr><td>BPP</td><td>YES 实例 ≥ 3/4 说 YES，NO 实例 ≤ 1/4 说 YES；重复后取多数</td></tr></table>
+<div class="say"><b>大白话：</b>RP 像"验钞笔"：它说"这是真钞"就一定是真的，说"假钞"有可能看走眼；看走眼就多验几次。</div>
+<div class="eg"><b>小例子：</b>c = 1/2，重复 t = 10 次：全错的概率 = (1/2)^10 = 1/1024 ≈ 0.001。BPP：每次对的概率 0.75、取 3 次多数，对的概率 = P[至少对 2 次] = 3×0.75²×0.25 + 0.75³ = 0.422+0.422 = 0.844。</div>
+<div class="go">在哪玩：<a href="#play6">动手玩⑥ RP 重复</a>、<a href="#play7">动手玩⑦ BPP 多数投票</a></div>
+</details>
+
+<details class="fcard" open id="f7"><summary>卡 7　RP ⊆ P/poly（并集界 + 概率方法）</summary>
+<div class="eq">P[存在实例出错] ≤ 2ⁿ · 2^(−(n+1)) = 1/2 &lt; 1</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>n</td><td>输入长度（比特数）</td></tr>
+<tr><td>2ⁿ</td><td>长度为 n 的输入最多有这么多个</td></tr>
+<tr><td>2^(−(n+1))</td><td>把 RP 算法重复 n+1 次后，单个 YES-实例全错的概率上限（(1/2)^(n+1)）</td></tr>
+<tr><td>yₙ</td><td>"锦囊"：一条长度为多项式的随机串，P/poly 允许每个长度 n 配一条</td></tr>
+<tr><td>⊆</td><td>"包含于"：RP ⊆ P/poly 表示 RP 里的每个问题也在 P/poly 里</td></tr></table>
+<div class="say"><b>大白话：</b>随机抽一条锦囊，会让某个实例出错的概率不到 1。既然"全对"的概率 &gt; 0，就说明至少有一条锦囊对所有实例都对（只证明存在，不告诉你是哪条）。</div>
+<div class="eg"><b>小例子：</b>n = 3：最多 2³ = 8 个实例；每个实例重复 4 次，失败 ≤ (1/2)⁴ = 1/16；总失败 ≤ 8×(1/16) = 1/2。所以随机锦囊以 ≥ 1/2 概率对全部 8 个实例都对。</div>
+<div class="go">在哪玩：<a href="#play8">动手玩⑧ RP ⊆ P/poly</a>、<a href="#exD">例题 D</a></div>
+</details>
+
 <!-- ============ §1 ============ -->
-<h2>§1 Chernoff 界的小推广：只知道 µ ≤ B 也行</h2>
+<h2 id="sec1">§1 Chernoff 界的小推广：只知道 µ ≤ B 也行</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 你要估计"一个班里今天迟到的人数 X"。你不知道每个人迟到的真实概率，只知道"平均最多 10 人迟到"（µ ≤ B = 10）。那么"迟到人数超过 15"这件事，肯定<b>不会比</b>"平均恰好 10 人"的情形更容易发生。
 所以 Chernoff 应该照样能用，把 µ 换成上界 B 就行。难点是：怎么<b>严格</b>说明？办法是造一个"更大一点的替身 X′"压在 X 上面。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩①：用上界 B 的 Chernoff 界靠谱吗？</div>
+<div class="card p" id="play1"><div class="tag">🎮 动手玩①：用上界 B 的 Chernoff 界靠谱吗？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 拖动 B、δ（对应卡 1 的 B、δ），再点"再模拟 3000 次"；② 红柱（超过橙线的情形）占总数的比例，应该始终小于下面写出的 Chernoff 界；③ 把 r 调小（真实平均 µ 比上界 B 小），红柱会更少——这就是"只知道 µ ≤ B 也能用"（卡 1）。</div>
 n 个独立的 0/1 事件，每个概率 p = µ/n。真实平均 µ = r·B（r ≤ 1，所以 µ ≤ B）。看看实际超过 (1+δ)B 的频率，是不是总比界 e^(−δ²B/3) 小。
 <div class="row">
-<label>n = <span class="val" id="a_n_v">200</span><input type="range" id="a_n" min="20" max="400" step="10" value="200"></label>
-<label>B = <span class="val" id="a_B_v">20</span><input type="range" id="a_B" min="2" max="60" step="1" value="20"></label>
-<label>r = µ/B = <span class="val" id="a_r_v">0.6</span><input type="range" id="a_r" min="0.1" max="1" step="0.05" value="0.6"></label>
-<label>δ = <span class="val" id="a_d_v">0.5</span><input type="range" id="a_d" min="0.1" max="1" step="0.05" value="0.5"></label>
+<label>n（事件个数）= <span class="val" id="a_n_v">200</span><input type="range" id="a_n" min="20" max="400" step="10" value="200"></label>
+<label>B（µ 的上界）= <span class="val" id="a_B_v">20</span><input type="range" id="a_B" min="2" max="60" step="1" value="20"></label>
+<label>r = µ/B（真实平均占上界的比例）= <span class="val" id="a_r_v">0.6</span><input type="range" id="a_r" min="0.1" max="1" step="0.05" value="0.6"></label>
+<label>δ（超出比例）= <span class="val" id="a_d_v">0.5</span><input type="range" id="a_d" min="0.1" max="1" step="0.05" value="0.5"></label>
 </div>
 <button class="b" onclick="runA(1)">再模拟 3000 次</button>
 <div id="a_fig"></div><div class="out" id="a_out"></div>
 <div style="font-size:14px;color:#555">柱子 = 3000 次模拟里 X 取各个值的次数，橙线 = (1+δ)B 的位置，红柱 = 超过橙线的部分。</div>
+<div class="tip"><b>读图提示：</b>蓝柱堆在平均值 µ 附近（像钟形）；红柱是"极端情况"。下方文字里"模拟频率"就是红柱占比，"Chernoff 界"是理论保证的上限，频率 ≤ 界说明公式靠谱；界通常比真实频率松很多，这是正常的。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
 <b>结论：</b> 若 µ ≤ B，则 P[X ≥ (1+δ)B] ≤ e^(−δ²B/3)。（你拖的 B、δ 就是这里的 B、δ；r&lt;1 时真实 µ 比 B 小，实际频率就更低。）<br>
 <b>证明想法（"垫高"+"耦合"）：</b>
 <ol>
-<li>把每个概率 pᵢ 加大到 p′ᵢ ≥ pᵢ，使得 Σp′ᵢ = B 恰好成立。（B ≤ n 时一定可行；若 B &gt; n，X 最多是 n，事件根本不会发生，不等式显然对。）</li>
+<li>把每个概率 pᵢ 加大到 p′ᵢ ≥ pᵢ，使得 Σp′ᵢ = B 恰好成立。（B ≤ n 时一定可行，因为每个 p′ᵢ 最多只能加到 1，总和最多到 n；若 B &gt; n，X 最多只能等于 n，而阈值 (1+δ)B &gt; n，所以 X ≥ 阈值这件事根本不可能发生，概率是 0，不等式自然成立。）</li>
 <li>造 X′ᵢ：若 Xᵢ=1 则 X′ᵢ=1；若 Xᵢ=0，再抛一枚新硬币，以概率 (p′ᵢ−pᵢ)/(1−pᵢ) 把它改成 1。</li>
 <li>验算：P[X′ᵢ=1] = pᵢ + (1−pᵢ)·(p′ᵢ−pᵢ)/(1−pᵢ) = p′ᵢ，而且各 X′ᵢ 仍然相互独立。</li>
 <li>X′=ΣX′ᵢ 的期望恰好 = B，所以标准 Chernoff 成立；又因为 X′ ≥ X 永远成立，P[X ≥ …] ≤ P[X′ ≥ …] ≤ e^(−δ²B/3)。</li>
@@ -93,17 +218,19 @@ n 个独立的 0/1 事件，每个概率 p = µ/n。真实平均 µ = r·B（r �
 <div class="key">✨ 记住这一句：造一个"更大、但好分析"的替身 X′ 压在 X 上面（这叫耦合 coupling），上界就能转嫁过去。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩②：垫高概率的"替身"到底怎么翻？</div>
+<div class="card p" id="play2"><div class="tag">🎮 动手玩②：垫高概率的"替身"到底怎么翻？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 拖动 p（原概率）和 p′（目标概率）；② 看"翻转概率"随之变化，并检查"验算"那一项是否恰好等于 p′，模拟出的 X′=1 频率也应接近 p′；③ 这就是卡 2 的公式 (p′−p)/(1−p)。</div>
 一个事件原来概率 p，想垫到 p′。当原来是 0 时，再以多大概率翻成 1？
 <div class="row">
-<label>p = <span class="val" id="c_p_v">0.2</span><input type="range" id="c_p" min="0" max="0.9" step="0.05" value="0.2"></label>
-<label>p′ = <span class="val" id="c_q_v">0.5</span><input type="range" id="c_q" min="0.05" max="1" step="0.05" value="0.5"></label>
+<label>p（原来的概率）= <span class="val" id="c_p_v">0.2</span><input type="range" id="c_p" min="0" max="0.9" step="0.05" value="0.2"></label>
+<label>p′（想垫到的概率）= <span class="val" id="c_q_v">0.5</span><input type="range" id="c_q" min="0.05" max="1" step="0.05" value="0.5"></label>
 </div>
 <div class="out" id="c_out"></div>
+<div class="tip"><b>读图提示：</b>"验算"一行 = p + (1−p)×翻转概率，永远等于 p′，说明替身的概率恰好被垫到 p′；若把 p′ 拖到比 p 小，页面会自动把 p′ 当作 p（只能垫高，不能垫低）。</div>
 </div>
 
 <!-- ============ §2 ============ -->
-<h2>§2 低拥塞路由：先解宽松版，再掷骰子取整</h2>
+<h2 id="sec2">§2 低拥塞路由：先解宽松版，再掷骰子取整</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 城市里有 m 辆车，每辆要从自己的起点 sᵢ 开到终点 tᵢ，路是有向边。你要给每辆车<b>指定一条完整路线</b>，让<b>最堵的那条路上的车数 C 尽量小</b>。这叫低拥塞路由（congestion）。这个问题是 NP 难的。<br>
@@ -130,14 +257,16 @@ Raghavan–Thompson 的想法：<b>(1)</b> 先允许"一辆车拆成几股"（�
 神奇的是：这样走出来的整路线，<b>每条边被选中的概率正好等于它的流量</b>（Claim 2.1）。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩③：转轮盘取整，实测概率 = 流量？</div>
+<div class="card p" id="play3"><div class="tag">🎮 动手玩③：转轮盘取整，实测概率 = 流量？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 先点"走 10000 次"；② 每条边上蓝字"理论"是流量 x（卡 4），橙字"实测"是这条边被走过的比例，两个数应该几乎相同；③ 拖动 α、β 后统计会清零，再走一遍，仍然吻合——说明无论流量怎么分，"按比例转轮盘"都能还原流量（Claim 2.1）。线越粗 = 流量越大。</div>
 小图：s→a、s→b、a→b、a→t、b→t。你调两个滑块：在 s 处走 a 的概率 α，在 a 处走 b 的概率 β。图中每条边的流量自动算出（保证守恒），再点按钮模拟很多次，看"实测频率"和"理论流量"是否吻合。
 <div class="row">
-<label>α（s 走 a）= <span class="val" id="g_a_v">0.75</span><input type="range" id="g_a" min="0.05" max="0.95" step="0.05" value="0.75"></label>
-<label>β（a 走 b）= <span class="val" id="g_b_v">0.67</span><input type="range" id="g_b" min="0.05" max="0.95" step="0.01" value="0.67"></label>
+<label>α（在起点 s 走向 a 的概率）= <span class="val" id="g_a_v">0.75</span><input type="range" id="g_a" min="0.05" max="0.95" step="0.05" value="0.75"></label>
+<label>β（走到 a 后再走向 b 的概率）= <span class="val" id="g_b_v">0.67</span><input type="range" id="g_b" min="0.05" max="0.95" step="0.01" value="0.67"></label>
 </div>
 <button class="b" onclick="runG(1)">走 1 次</button><button class="b" onclick="runG(100)">走 100 次</button><button class="b" onclick="runG(10000)">走 10000 次</button><button class="b ghost" onclick="resetG()">清零</button>
 <div id="g_fig"></div><div class="out" id="g_out"></div>
+<div class="tip"><b>读图提示：</b>每个圆圈是一个路口，s 是起点、t 是终点；箭头是单行道，线的粗细 ∝ 流量。模拟次数越多，"实测"越贴近"理论"（大数定律）。下面文字里的"守恒检查"就是：流进某点的量 = 流出的量。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -153,25 +282,29 @@ Raghavan–Thompson 的想法：<b>(1)</b> 先允许"一辆车拆成几股"（�
 若平均值 opt 很大，偏离平均的比例会很小；若 opt 很小（比如 1），就像"n 个球随机扔进 n 个盒子，最满的盒子大约有 log n / log log n 个球"，会比平均多不少倍。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩④：球扔盒子——最堵的边有多堵？</div>
+<div class="card p" id="play4"><div class="tag">🎮 动手玩④：球扔盒子——最堵的边有多堵？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 先把 c（每条边平均几辆车）设为 1，点"试 30 次"：最堵的边比平均多好几倍，比值明显大于 1；② 再把 c 拖到 50 以上：最大负载 / 平均负载 趋近 1；③ 对应卡 5：opt（这里 = c）远大于 log n 时，拥塞 ≈ 1 倍 opt；opt 很小时，只能保证 O(log n / log log n) 倍。</div>
 这里把路由简化成最典型的情形：n 条边（盒子），一共 c·n 辆车，每辆车把"1 单位流"平均分给 n 条边（每条 1/n），所以每条边的期望负载 = c（opt ≥ c）。随机取整就是"每辆车随机挑一条边"。滑块 c = 平均负载。
 <div class="row">
-<label>边数 n = <span class="val" id="k_n_v">500</span><input type="range" id="k_n" min="10" max="2000" step="10" value="500"></label>
-<label>平均负载 c = <span class="val" id="k_c_v">1</span><input type="range" id="k_c" min="1" max="100" step="1" value="1"></label>
+<label>边数 n（盒子个数）= <span class="val" id="k_n_v">500</span><input type="range" id="k_n" min="10" max="2000" step="10" value="500"></label>
+<label>c（每条边平均负载，≈ opt）= <span class="val" id="k_c_v">1</span><input type="range" id="k_c" min="1" max="100" step="1" value="1"></label>
 </div>
 <button class="b" onclick="runK(1)">试 1 次</button><button class="b" onclick="runK(30)">试 30 次</button>
 <div id="k_fig"></div><div class="out" id="k_out"></div>
 <div style="font-size:14px;color:#555">柱子 = 最近一次试验里"负载为 j 的边有多少条"，橙线 = 平均负载 c，红线 = 最堵的边。</div>
+<div class="tip"><b>读图提示：</b>横轴 = 一条边上的车数 j，柱高 = 有多少条边恰好有 j 辆车。大部分边挤在橙线（平均值）附近；红色那根柱子就是"最倒霉的边"。c 小时红柱离橙线很远，c 大时它们几乎重合。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑤：并集界——"每条边都不超标"的把握有多大？</div>
+<div class="card p" id="play5"><div class="tag">🎮 动手玩⑤：并集界——"每条边都不超标"的把握有多大？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 把 opt 拖小（如 10）：单条边的界还不够小，乘以 n² 条边后"总失败概率"超过 1，界失效；② 把 opt 拖大（如 300）：总失败概率变得极小，显示"很安全"；③ 这就是卡 5 + 卡 3：先压单条边，再乘边数。想一想：n 变大时，需要多大的 opt 才安全？</div>
 n 个点，边数最多 n²。看单条边超标概率 vs. 所有边加起来的上界。
 <div class="row">
-<label>log₁₀ n = <span class="val" id="u_n_v">3</span><input type="range" id="u_n" min="1" max="8" step="0.5" value="3"></label>
-<label>opt = <span class="val" id="u_o_v">60</span><input type="range" id="u_o" min="1" max="400" step="1" value="60"></label>
-<label>δ = <span class="val" id="u_d_v">0.5</span><input type="range" id="u_d" min="0.1" max="1" step="0.05" value="0.5"></label>
+<label>log₁₀ n（点数 n 的位数，3 即 n=1000）= <span class="val" id="u_n_v">3</span><input type="range" id="u_n" min="1" max="8" step="0.5" value="3"></label>
+<label>opt（最优拥塞）= <span class="val" id="u_o_v">60</span><input type="range" id="u_o" min="1" max="400" step="1" value="60"></label>
+<label>δ（允许超出的比例）= <span class="val" id="u_d_v">0.5</span><input type="range" id="u_d" min="0.1" max="1" step="0.05" value="0.5"></label>
 </div>
 <div class="out" id="u_out"></div>
+<div class="tip"><b>读图提示：</b>这个组件没有图，看数字：① 行是"单条边概率 × n² 条边"，数值 &lt; 1（绿字）才有意义，数值 ≥ 1（红字）说明上界太松、什么也证明不了；② 行是 opt 很小时的另一种界（用 k 倍偏离）。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -192,10 +325,10 @@ opt 为常数时：用另一种形式 P[X &gt; k·opt] &lt; (e^(k−1)/k^k)^opt 
 </div>
 
 <!-- ============ §3 ============ -->
-<h2>§3 随机化复杂度类：P、RP、BPP、P/poly</h2>
+<h2 id="sec3">§3 随机化复杂度类：P、RP、BPP、P/poly</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
-复杂度类 = "按难度给问题分班"。只考虑<b>判断题</b>（答案只有 YES / NO，如"这个图有完美匹配吗？"）。<b>YES-实例</b>= 正确答案是 YES 的输入，<b>NO-实例</b>同理（格式不合法的输入算 NO）。<br>
+复杂度类 = "按难度给问题分班"。只考虑<b>判断题</b>（答案只有 YES / NO，如"这个图有完美匹配吗？"）。<b>YES-实例</b>= 正确答案是 YES 的输入，<b>NO-实例</b>= 正确答案是 NO 的输入（格式不合法的输入也算 NO）。<br>
 P = 确定性算法能在多项式时间内做对的题。现在允许算法"掷硬币"（多拿一串随机比特 y，长度是输入大小的多项式），按"犯错的方式"分班：
 <ul>
 <li><b>RP</b>：只会"漏报"。说 YES 一定对；说 NO 可能错。</li>
@@ -221,32 +354,38 @@ P = 确定性算法能在多项式时间内做对的题。现在允许算法"掷
 </svg>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑥：RP 为什么常数 1/2 可以随便换？——重复 t 次，只要有一次 YES 就答 YES</div>
+<div class="card p" id="play6"><div class="tag">🎮 动手玩⑥：RP 为什么常数 1/2 可以随便换？——重复 t 次，只要有一次 YES 就答 YES</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 保持 c = 0.5，把 t 从 1 拖到 10、20：橙色柱子（你选的 t）越来越矮；② 点"模拟 10000 个 YES-实例"，失败频率应接近 (1−c)^t；③ 即使把 c 调到只有 0.05，增大 t 也能把失败概率压到很小——说明 RP 定义里的"1/2"只是约定（卡 6）。</div>
 设单次在 YES-实例上答对的概率是 c。NO-实例上永远答 NO，所以只需关注 YES-实例：t 次全错的概率 = (1−c)^t。
 <div class="row">
-<label>c = <span class="val" id="r_c_v">0.5</span><input type="range" id="r_c" min="0.05" max="0.95" step="0.05" value="0.5"></label>
-<label>t = <span class="val" id="r_t_v">10</span><input type="range" id="r_t" min="1" max="30" step="1" value="10"></label>
+<label>c（单次答对的概率）= <span class="val" id="r_c_v">0.5</span><input type="range" id="r_c" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+<label>t（重复次数）= <span class="val" id="r_t_v">10</span><input type="range" id="r_t" min="1" max="30" step="1" value="10"></label>
 </div>
 <button class="b" onclick="runR()">模拟 10000 个 YES-实例</button>
 <div id="r_fig"></div><div class="out" id="r_out"></div>
+<div class="tip"><b>读图提示：</b>横轴 = 重复次数 t，柱高 = 失败概率 (1−c)^t，橙柱是你选的 t。柱子随 t 指数式变矮；文字里"理论值"和"模拟频率"越接近，说明公式越准。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑦：BPP 的"多数投票"——3/4 为什么也能换？</div>
-每次答对概率 p（&gt; 1/2）。重复 t 次取多数，答对概率 = P[Bin(t,p) &gt; t/2]。这里 t 取奇数（避免平局）。
+<div class="card p" id="play7"><div class="tag">🎮 动手玩⑦：BPP 的"多数投票"——3/4 为什么也能换？</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 保持 p = 0.75，把 t（重复次数）从 1 往右拖：多数投票答对的概率从 0.75 一路升向 1；② 把 p 调到 0.55（只比一半高一点点）：升得慢，但只要 t 够大仍会趋近 1；③ 这是卡 6 里"BPP 的常数可以换"的原因：多数里"对的比例"几乎不会偏离 p（Chernoff，卡 1）。</div>
+每次答对概率 p（&gt; 1/2）。重复 t 次取多数，答对概率 = P[Bin(t,p) &gt; t/2]。这里 t 取奇数（避免平局）。（Bin(t,p) = 二项分布：t 次独立试验中成功的次数，每次成功概率 p。）
 <div class="row">
-<label>p = <span class="val" id="b_p_v">0.75</span><input type="range" id="b_p" min="0.55" max="0.95" step="0.01" value="0.75"></label>
-<label>t = <span class="val" id="b_t_v">15</span><input type="range" id="b_t" min="1" max="101" step="2" value="15"></label>
+<label>p（单次答对的概率）= <span class="val" id="b_p_v">0.75</span><input type="range" id="b_p" min="0.55" max="0.95" step="0.01" value="0.75"></label>
+<label>t（投票次数，奇数）= <span class="val" id="b_t_v">15</span><input type="range" id="b_t" min="1" max="101" step="2" value="15"></label>
 </div>
 <div id="b_fig"></div><div class="out" id="b_out"></div>
+<div class="tip"><b>读图提示：</b>横轴 = 投票次数 t，绿柱高度 = 多数投票后答对的概率（最高为 1），橙柱 = 你选的 t。柱子越往右越接近 1，说明投的票越多越可靠。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑧：RP ⊆ P/poly——用并集界证明"好的锦囊一定存在"</div>
+<div class="card p" id="play8"><div class="tag">🎮 动手玩⑧：RP ⊆ P/poly——用并集界证明"好的锦囊一定存在"</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 固定 n = 8，把重复次数 r 从 1 拖到 9 以上：并集界 2ⁿ·2^(−r) 从 ≥ 1（红字，无信息）降到 &lt; 1（绿字，好锦囊存在）；② r = n+1 时恰好是 1/2；③ 增大 n，要同步增大 r（对应卡 7：必须重复 n+1 次，才能压过 2ⁿ 个实例）。</div>
 把 RP 算法重复 r 次（共用 r·r(n) 个随机比特作为 yₙ）。每个长度 n 的实例失败概率 ≤ 2^(−r)；长度 n 的实例至多 2ⁿ 个。看看"某个实例出错"的概率上界。
 <div class="row">
-<label>n = <span class="val" id="s_n_v">8</span><input type="range" id="s_n" min="1" max="20" step="1" value="8"></label>
-<label>重复次数 r = <span class="val" id="s_r_v">9</span><input type="range" id="s_r" min="1" max="24" step="1" value="9"></label>
+<label>n（输入长度，实例数 ≤ 2ⁿ）= <span class="val" id="s_n_v">8</span><input type="range" id="s_n" min="1" max="20" step="1" value="8"></label>
+<label>r（重复次数）= <span class="val" id="s_r_v">9</span><input type="range" id="s_r" min="1" max="24" step="1" value="9"></label>
 </div>
 <div class="out" id="s_out"></div>
+<div class="tip"><b>读图提示：</b>看粗体数字"并集界"：&lt; 1 表示"随机抽一条锦囊，有正概率对所有实例都对"，因此好锦囊必然存在；≥ 1 则这个论证还不够。括号里的"独立时的真实概率"只作对照。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -257,7 +396,7 @@ P = 确定性算法能在多项式时间内做对的题。现在允许算法"掷
 <li>并集界：长度 n 的实例 ≤ 2ⁿ 个，所以"随机 yₙ 使某个实例出错"的概率 ≤ 2ⁿ·1/2^(n+1) = 1/2 &lt; 1。</li>
 <li>概率 &lt; 1 ⇒ "全部实例都不出错"的概率 ≥ 1/2 &gt; 0 ⇒ <b>至少存在一个</b>好的 yₙ。这正是 P/poly 的定义。</li>
 </ol>
-注意：yₙ 只有多项式长，而实例有 2ⁿ 个，所以它不可能是"答案表"；证明是<b>非构造性</b>的（只说存在，不告诉你怎么找）。（补充：把 BPP 重复后多数投票同理可得 BPP ⊆ P/poly，这是 Adleman 定理，不在讲义里。）
+注意：yₙ 只有多项式长，而实例有 2ⁿ 个，所以它不可能是"答案表"；证明是<b>非构造性</b>的（只说存在，不告诉你怎么找）。（补充：把 BPP 算法重复 O(n) 次后取多数投票，单个实例的失败概率同样能压到比 2^(−n) 还小，再对 2ⁿ 个实例用并集界，就得到 BPP ⊆ P/poly，这是 Adleman 定理，不在讲义里。）
 <div class="key">✨ 记住这一句：先把每个实例的失败概率压到 ≪ 1/实例总数，再用并集界——就得到"对所有实例都对的随机串存在"。这就是概率方法（L10）。</div>
 </div>
 
@@ -396,7 +535,7 @@ stepper('exA',[
 stepper('exB',[
  '<b>问题：</b>已知 Xᵢ~Bernoulli(pᵢ)，想造一个 X′ᵢ ~ Bernoulli(p′ᵢ)，p′ᵢ ≥ pᵢ，并且 X′ᵢ ≥ Xᵢ 永远成立。例：pᵢ=0.2，p′ᵢ=0.5。',
  '做法：Xᵢ=1 时 X′ᵢ=1；Xᵢ=0（概率 0.8）时再抛一枚硬币，以 (0.5−0.2)/(1−0.2)=0.375 的概率改成 1。',
- '验算：P[X′ᵢ=1] = 0.2 + 0.8×0.375 = 0.2+0.3 = 0.5 ✓。显然 X′ᵢ ≥ Xᵢ。',
+ '验算：P[X′ᵢ=1] = 0.2 + 0.8×0.375 = 0.2+0.3 = 0.5 ✓。显然 X′ᵢ ≥ Xᵢ：原来 Xᵢ=1 的情形 X′ᵢ 也被设成 1，原来是 0 的情形 X′ᵢ 只会是 0 或 1，都不比 Xᵢ 小。',
  '各 Xᵢ 独立、新硬币也独立，所以 X′₁,…,X′ₙ 仍相互独立，Σp′ᵢ = B，标准 Chernoff 给出 P[X′ ≥ (1+δ)B] ≤ e^(−δ²B/3)。',
  '因为 X′ ≥ X，{X ≥ (1+δ)B} 包含于 {X′ ≥ (1+δ)B}，概率不会更大，所以对 X 也成立。要记住的是：<b>造一个更大、好分析的替身（耦合），上界就能转嫁过来。</b>'
 ]);

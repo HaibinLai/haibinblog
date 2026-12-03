@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L08 SVD 的应用 · TTIC 31150 Mathematical Toolkit</title>
+<style>
+:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:180px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+.mx{display:inline-block;vertical-align:middle;border-left:2px solid #555;border-right:2px solid #555;border-radius:6px;padding:0 6px;margin:0 4px;font-family:Consolas,monospace;font-size:15px;line-height:1.35}
+.mx div{white-space:pre}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fc{border:1px solid var(--line);border-left:5px solid #1b4fb8;border-radius:10px;padding:8px 14px;margin:12px 0;background:#fffefa}
+.fc summary{font-weight:700;cursor:pointer;font-size:17px;color:#1b4fb8}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;font-weight:700;color:#1b4fb8;text-align:center;background:#eef3ff;padding:6px 8px;border-radius:8px;margin:8px 0;overflow-x:auto}
+.fc table{margin:6px 0}.fc td:first-child{white-space:nowrap;font-family:Consolas,monospace;width:1%}
+.obs{background:#fff8e6;border:1px solid #f1d96b;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}.g2{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lecture 8 · SVD 的应用：最小二乘子空间拟合与 Gershgorin 圆盘</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版（简版）</div>
+
+<div class="hero">
+<b>🎯 这一课一句话</b>
+<p>手里有一堆数据点（比如 1000 个人的 50 项体检指标，每人是 50 维空间里的一个点），你想用一条直线、一个平面……<b>一个低维的“影子”</b>来概括它们，并且让所有点到这个影子的距离平方和最小。答案就是：<b>取 SVD 的前 k 个右奇异向量 v₁…vₖ 张成的子空间</b>——这就是主成分分析（PCA）的数学核心。</p>
+<p>课后半段是一个小而好用的工具：<b>Gershgorin 圆盘定理</b>，不用解方程，只看矩阵每一行，就能画出圆盘，把所有特征值“圈”在里面。</p>
+</div>
+
+<div class="card" id="pre">
+<h2>🧰 先备知识 / 术语表</h2>
+<div class="scroll"><table class="gl">
+<tr><td>数据矩阵 A</td><td>n 个点，每个点是 d 维向量。把每个点横着写成一行叠起来，得到 n×d 的矩阵 A。例：3 个人的(身高,体重)：A=[[170,60],[160,50],[180,80]]。</td></tr>
+<tr><td>子空间 Subspace</td><td>过原点的直线、平面……（d 维空间里的“平的东西”）。k 维子空间=用 k 个方向能搭出来的所有点。</td></tr>
+<tr><td>距离 dist(a,S)</td><td>点 a 到子空间 S 上最近点的距离（“垂线段”的长度）。</td></tr>
+<tr><td>投影 Projection</td><td>把点“垂直地压”到子空间上，得到影子。对单位向量 u，a 的影子是 ⟨a,u⟩·u。</td></tr>
+<tr><td>SVD（L6/L7）</td><td>A=Σσᵢwᵢvᵢᵀ：σ₁≥σ₂≥…是奇异值，vᵢ 是 d 维的右奇异向量（两两垂直、长度 1）；σᵢ²=AᵀA 的特征值。</td></tr>
+<tr><td>特征值 λ</td><td>Mx=λx 的拉伸倍数。可能是复数（平面上的点）。</td></tr>
+<tr><td>圆盘 Disc(c,R)</td><td>复平面里圆心 c、半径 R 的实心圆：满足 |z−c|≤R 的所有点 z（在实数轴上就是区间 [c−R, c+R]）。</td></tr>
+</table></div>
+</div>
+
+<div class="card" id="fcards">
+<h2>📌 本课公式卡（先看懂这些，再去玩）</h2>
+
+<details class="fc" open><summary>公式 1：点到子空间距离（勾股定理）</summary>
+<div class="fm">dist(aᵢ, S)² = ‖aᵢ‖² − Σⱼ₌₁ᵏ ⟨aᵢ, uⱼ⟩²</div>
+<table><tr><td>aᵢ</td><td>第 i 个数据点（d 维向量）</td></tr><tr><td>S</td><td>你选的 k 维子空间</td></tr><tr><td>u₁…uₖ</td><td>S 的一组“标准尺子”（两两垂直、长度 1 的基）</td></tr><tr><td>⟨aᵢ,uⱼ⟩</td><td>aᵢ 在第 j 根尺子上的读数（影子的坐标）</td></tr><tr><td>‖aᵢ‖²</td><td>aᵢ 长度的平方 = 斜边²</td></tr></table>
+<p><b>大白话：</b>斜边² = 影子长度² + 垂线长度²，所以“垂线² = 斜边² − 影子²”。</p>
+<p><b>数字例子：</b>a=(3,4)，S=x 轴（u=(1,0)）：‖a‖²=25，⟨a,u⟩=3，dist²=25−9=16，即垂线长 4 ✓。三维：a=(1,2,3)，S=xy 平面（u₁=(1,0,0),u₂=(0,1,0)）：14−(1+4)=9，垂线=3 ✓。</p>
+<p><b>在哪玩：</b><a href="#s1">小节 1 游戏①</a>：输出框里“直接量”与“公式算”两个数对得上。</p></details>
+
+<details class="fc" open><summary>公式 2：把“最小化距离”变成“最大化影子”</summary>
+<div class="fm">min Σᵢ dist(aᵢ,S)²　⇔　max Σⱼ ‖A·uⱼ‖²　（A 的第 i 行是 aᵢᵀ）</div>
+<table><tr><td>Σᵢ</td><td>对所有 n 个点求和</td></tr><tr><td>A·uⱼ</td><td>一个长度为 n 的向量，第 i 个数 = ⟨aᵢ,uⱼ⟩（每个点的读数）</td></tr><tr><td>‖A·uⱼ‖²</td><td>所有点在 uⱼ 方向上读数的平方和（“影子总能量”）</td></tr></table>
+<p><b>大白话：</b>总斜边²（Σ‖aᵢ‖²）是固定的，影子越长垂线就越短。所以“拟合最好”=“影子总能量最大”。</p>
+<p><b>数字例子：</b>点 (2,0),(0,1),(−2,0),(0,−1)，u=(1,0)：影子² 分别 4,0,4,0，总 8；总斜边²=4+1+4+1=10；垂线² 总 =10−8=2。</p>
+<p><b>在哪玩：</b><a href="#s1">小节 1 游戏①</a>下方的曲线：把“影子能量”和“垂线平方和”此消彼长看清楚。</p></details>
+
+<details class="fc" open><summary>公式 3：最优子空间 = 前 k 个右奇异向量</summary>
+<div class="fm">S* = Span(v₁,…,vₖ)　　最小的 Σdist² = σₖ₊₁² + … + σᵣ²</div>
+<table><tr><td>v₁…vₖ</td><td>A 的前 k 个右奇异向量（d 维，对应最大的 k 个奇异值）</td></tr><tr><td>σᵢ²</td><td>第 i 个方向上的“影子总能量”（=‖Avᵢ‖²）</td></tr><tr><td>σₖ₊₁²+…</td><td>剩下没被捕捉到的能量，就是最小的垂线平方和</td></tr></table>
+<p><b>大白话：</b>第一个方向挑“能量最大”的，第二个在剩下垂直的方向里再挑最大的……直到 k 个。</p>
+<p><b>数字例子：</b>上面 4 个点：A=[[2,0],[0,1],[−2,0],[0,−1]]，AᵀA=diag(8,2)，σ₁²=8，σ₂²=2。k=1 的最优直线是 x 轴（v₁=(1,0)），最小垂线平方和=σ₂²=2 ✓。</p>
+<p><b>为什么（k=1）：</b>‖Au‖²=⟨u,AᵀAu⟩ 是 AᵀA 的 Rayleigh 商（L5 公式卡 4），最大值就是最大特征值 σ₁²，在 v₁ 处取到。k&gt;1 用归纳法（讲义命题 1.2）。</p>
+<p><b>在哪玩：</b><a href="#s1">小节 1 游戏①</a>（直线）和 <a href="#s2">小节 2 游戏②</a>（高维）。</p></details>
+
+<details class="fc" open><summary>公式 4：Gershgorin 圆盘定理</summary>
+<div class="fm">Rᵢ = Σⱼ≠ᵢ |Mᵢⱼ|　　λ 是 M 的特征值 ⇒ λ ∈ ∪ᵢ Disc(Mᵢᵢ, Rᵢ)</div>
+<table><tr><td>M</td><td>n×n 方阵</td></tr><tr><td>Mᵢᵢ</td><td>第 i 个对角元（圆心）</td></tr><tr><td>Rᵢ</td><td>第 i 行<b>除去对角元</b>的绝对值之和（半径）</td></tr><tr><td>Disc(c,R)</td><td>圆心 c 半径 R 的实心圆盘</td></tr><tr><td>∪ᵢ</td><td>把 n 个圆盘并在一起</td></tr></table>
+<p><b>大白话：</b>每一行画一个圆盘：对角元是圆心，其他元素的“势力范围”是半径；所有特征值一定掉在这些圆盘的并集里。</p>
+<p><b>数字例子：</b>M=[[5,1,1],[1,4,1],[1,1,3]]：R=2,2,2；圆盘覆盖实轴 [3,7]、[2,6]、[1,5]。所以特征值都在 [1,7] 内，全是正数 ⇒ M 是正定矩阵。</p>
+<p><b>在哪玩：</b><a href="#s3">小节 3 游戏③</a>。</p></details>
+</div>
+
+<div class="toc">
+<a href="#pre">先备知识</a><a href="#fcards">公式卡</a><a href="#s1">1 拟合直线</a><a href="#s2">2 高维降维</a><a href="#s3">3 圆盘定理</a><a href="#ex">课上例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+</div>
+
+<!-- ===== 1 ===== -->
+<div class="card" id="s1">
+<h2>1 用一条直线概括一堆点（k=1）</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+平面上有一堆点，想插一根过原点的“竹竿”，让所有点到竹竿的<b>垂线长度的平方和</b>最小。竹竿转到点云“伸得最长的方向”时，点就最贴近它。这个方向恰好是 SVD 的第一个右奇异向量 v₁。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ①：转竹竿，找最小的垂线平方和</div>
+<div class="obs">👀 <b>你要观察什么：</b>拖角度 θ（竹竿方向 u），红色虚线是每个点到竹竿的垂线，看“Σ垂线²”怎么变；下方曲线显示 θ 取遍 0°~180° 时的 Σ垂线²，谷底就是最优（绿线=SVD 给出的 v₁ 方向，点“跳到最优”）。你也可以在上方图里<b>点击空白处添加新点</b>，看最优方向怎么被带跑。对应公式卡 1、2、3：最低点高度恰好是 σ₂²。</div>
+<div class="ctl">θ（竹竿方向 u 的角度）= <input type="range" id="s8th" min="0" max="180" step="1" value="20" oninput="c1()"> <b id="s8thv"></b>°　<button class="alt" onclick="c1opt()">跳到最优方向</button><button class="alt" onclick="c1gen()">随机一团新点</button><button class="alt" onclick="P8=[];c1()">清空（然后自己点点）</button></div>
+<svg id="c1Svg" viewBox="0 0 400 400" style="max-width:440px;margin:auto;cursor:crosshair" onclick="c1click(event)"></svg>
+<svg id="c1Cur" viewBox="0 0 600 170" style="margin-top:8px"></svg>
+<div class="leg">读图提示：蓝点=数据点；橙线=竹竿（过原点）；红色虚线=垂线（要让它们的平方和最小）。下图：横轴=θ，纵轴=Σ垂线²；白点=当前 θ，绿点=最优 θ*。</div>
+<div class="out" id="c1Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>对每个点：垂线² = ‖aᵢ‖² − ⟨aᵢ,u⟩²（勾股）。把 n 个点加起来：Σ垂线² = Σ‖aᵢ‖² − ‖Au‖²（因为 ‖Au‖² 恰好=Σ⟨aᵢ,u⟩²）。左边最小 ⇔ 右边的 ‖Au‖² 最大。而 ‖Au‖²=⟨u,AᵀAu⟩≤σ₁²，等号在 u=v₁ 取到，所以最小的 Σ垂线² = Σ‖aᵢ‖² − σ₁² = σ₂²（二维时）。输出框里“公式算”这一栏用的就是这个。</p>
+<div class="key">✨ 记住这一句：拟合直线=找影子最长的方向；这个方向就是 AᵀA 的最大特征向量 v₁，残差=σ₂²。</div></div>
+</div>
+
+<!-- ===== 2 ===== -->
+<div class="card" id="s2">
+<h2>2 高维数据降维：看奇异值就知道“其实只有几维”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+想象 90 个同学，每人有 6 项成绩，但其实只有三类“学生风格”（三个小团体），整体上只用 2 个“综合能力”就能区分。每人在 6 维里的点其实几乎落在一个 2 维平面上，只不过被噪声抖了一下。SVD 会把这个平面找出来：前两个 σ 很大，后面的很小。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ②：噪声与降维</div>
+<div class="obs">👀 <b>你要观察什么：</b>先把噪声拖到 0.4 附近：下方柱状图（σ² 能量）应该只有前 2 根明显高，其余很矮，左边 2D 散点图里 3 个团体清晰可分。再把噪声拖大：后面的柱子升高、三个团体混在一起。拖 k：“实测垂线平方和”（真的把点投影到 v₁…vₖ 上量出来的）始终等于“公式”σₖ₊₁²+…（公式卡 3）。</div>
+<div class="ctl">噪声大小 = <input type="range" id="s8nz" min="0" max="2" step="0.05" value="0.4" oninput="c2()"> <b id="s8nzv"></b>　k（保留几维）= <input type="range" id="s8k" min="1" max="6" step="1" value="2" oninput="c2()"> <b id="s8kv"></b>　<label><input type="checkbox" id="s8cen" checked onchange="c2()"> 先减去平均值（PCA 习惯）</label>　<button class="alt" onclick="c2gen()">重新生成数据</button></div>
+<div class="g2"><svg id="c2Sc" viewBox="0 0 300 300"></svg><svg id="c2Bar" viewBox="0 0 300 300"></svg></div>
+<div class="leg">读图提示：左=把 6 维点投影到 (v₁,v₂) 平面（三种颜色=三个团体）；右=σᵢ²（每个方向的影子总能量），橙色=前 k 个被保留。</div>
+<div class="out" id="c2Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>保留 k 维后，每个点的坐标是 (⟨aᵢ,v₁⟩,…,⟨aᵢ,vₖ⟩)；留下的能量 σ₁²+…+σₖ²，丢掉的能量 σₖ₊₁²+…就是公式卡 3 的最小残差，同时也等于 ‖A−Aₖ‖_F²（和上一课的 Frobenius 误差一回事）。“先减平均值”是实际做 PCA 的习惯（让子空间过数据中心）；讲义里的版本是过原点的，取消勾选就是讲义版本。</p>
+<div class="key">✨ 记住这一句：奇异值平方 σᵢ² = 第 i 个方向“解释了多少能量”；前几个很大、后面很小，说明数据其实是低维的。</div></div>
+</div>
+
+<!-- ===== 3 ===== -->
+<div class="card" id="s3">
+<h2>3 Gershgorin 圆盘：不解方程，也能圈住特征值</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+一个矩阵的对角线像“主旋律”，非对角元素像“干扰”。如果干扰很小，特征值就紧贴对角元；干扰越大，范围越宽。Gershgorin 把这个直觉精确化：以对角元为圆心、以该行其余元素的绝对值之和为半径画圆盘，特征值一定在圆盘的并集里。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ③：改矩阵，看圆盘和特征值</div>
+<div class="obs">👀 <b>你要观察什么：</b>改 3×3 矩阵 M 的 9 个数。彩色圆盘是 3 个 Gershgorin 圆盘（圆心 Mᵢᵢ，半径 Rᵢ），黑点是程序真的算出的特征值（复数会画在虚轴方向）。无论怎么改，黑点都落在圆盘并集里。试试“正定例子”：圆盘全在右半平面 ⇒ 特征值都是正的（公式卡 4）。</div>
+<div class="g3" id="s8mat"></div>
+<div class="ctl">预设：<button class="alt" onclick="c3set([5,1,1,1,4,1,1,1,3])">正定例子</button><button class="alt" onclick="c3set([1,-2,0,2,1,0,0,0,3])">带复数特征值</button><button class="alt" onclick="c3set([4,1,0,1,-3,1,0,1,2])">圆盘分开</button><button class="alt" onclick="c3rand()">随机</button></div>
+<svg id="c3Svg" viewBox="0 0 600 300"></svg>
+<div class="leg">读图提示：横轴=实部，纵轴=虚部；半透明圆盘=Disc(Mᵢᵢ,Rᵢ)；黑点=特征值（程序用多项式求根真实算出）。</div>
+<div class="out" id="c3Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>证明的核心（讲义定理 2.1）：设 Mx=λx，挑 x 里<b>绝对值最大</b>的分量 xᵢ₀。看第 i₀ 行：Σⱼ Mᵢ₀ⱼxⱼ=λxᵢ₀，把对角项挪到右边：Σⱼ≠ᵢ₀ Mᵢ₀ⱼxⱼ=(λ−Mᵢ₀ᵢ₀)xᵢ₀。两边取绝对值，因为 |xⱼ|≤|xᵢ₀|，左边 ≤ Rᵢ₀·|xᵢ₀|，约掉 |xᵢ₀| 得 |λ−Mᵢ₀ᵢ₀|≤Rᵢ₀，也就是 λ 在第 i₀ 个圆盘里。小提示：S⁻¹MS 与 M 特征值相同，所以先“换个基”再画圆盘，常能得到更紧的范围。</p>
+<div class="key">✨ 记住这一句：每一行画一个圆盘（圆心=对角元，半径=其余元素绝对值之和），所有特征值都在圆盘并集里。</div></div>
+</div>
+
+<!-- ===== Examples ===== -->
+<div class="card" id="ex">
+<h2>课上例题（一步一步点）</h2>
+<h3>例题 1：4 个点的最佳拟合直线</h3>
+<div class="steps" id="ex1"></div>
+<h3>例题 2：点到子空间距离的公式（三维）</h3>
+<div class="steps" id="ex2"></div>
+<h3>例题 3：用圆盘证明矩阵正定</h3>
+<div class="steps" id="ex3"></div>
+</div>
+
+<div class="card" id="quiz">
+<h2>自测</h2>
+<div id="quizBox"></div>
+</div>
+
+<div class="card" id="sum">
+<h2>本课小结：一句话速查卡</h2>
+<div class="scroll"><table>
+<tr><th>内容</th><th>公式</th><th>一句话</th></tr>
+<tr><td>距离</td><td>dist²=‖a‖²−Σ⟨a,uⱼ⟩²</td><td>勾股：垂线²=斜边²−影子²</td></tr>
+<tr><td>目标转化</td><td>min Σdist² ⇔ max Σ‖Auⱼ‖²</td><td>斜边总和固定，影子越大垂线越小</td></tr>
+<tr><td><b>最优子空间</b></td><td>S*=Span(v₁…vₖ)</td><td>前 k 个右奇异向量</td></tr>
+<tr><td>最小残差</td><td>σₖ₊₁²+…+σᵣ²</td><td>没捕捉到的能量</td></tr>
+<tr><td>Gershgorin</td><td>λ∈∪Disc(Mᵢᵢ,Rᵢ)，Rᵢ=Σⱼ≠ᵢ|Mᵢⱼ|</td><td>行画圆盘，圈住特征值</td></tr>
+</table></div>
+<div class="nav"><a href="l07-svd-matrices.html">← 上一课：L07 矩阵的 SVD</a><a href="l09-probability-basics.html">下一课：L09 概率基础 →</a></div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ---------- 基础工具 ---------- */
+function $(id){return document.getElementById(id);}
+function f(x,d){if(d===undefined)d=3;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function sl(id,vid,d){var v=Number($(id).value);if(vid)$(vid).textContent=f(v,d===undefined?1:d);return v;}
+/* ---------- 矩阵（二维数组，行优先） ---------- */
+function mat(m,n,fn){var A=[];for(var i=0;i<m;i++){A[i]=[];for(var j=0;j<n;j++)A[i][j]=fn(i,j);}return A;}
+function mul(A,B){var m=A.length,k=B.length,n=B[0].length;return mat(m,n,function(i,j){var s=0;for(var t=0;t<k;t++)s+=A[i][t]*B[t][j];return s;});}
+function tp(A){return mat(A[0].length,A.length,function(i,j){return A[j][i];});}
+function mv(A,v){return A.map(function(r){var s=0;for(var j=0;j<v.length;j++)s+=r[j]*v[j];return s;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function add(A,B,c){return mat(A.length,A[0].length,function(i,j){return A[i][j]+(c===undefined?1:c)*B[i][j];});}
+function fro(A){var s=0;A.forEach(function(r){r.forEach(function(x){s+=x*x;});});return Math.sqrt(s);}
+function outer(u,v,c){c=c===undefined?1:c;return mat(u.length,v.length,function(i,j){return c*u[i]*v[j];});}
+function zeros(m,n){return mat(m,n,function(){return 0;});}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+/* 对称矩阵的 Jacobi 特征分解：返回 vals（从大到小）与 vecs（vecs[i] 是第 i 个特征向量） */
+function jacobi(S){
+  var n=S.length,A=S.map(function(r){return r.slice();}),V=mat(n,n,function(i,j){return i===j?1:0;});
+  for(var sw=0;sw<80;sw++){
+    var off=0,p,q,k;for(p=0;p<n;p++)for(q=p+1;q<n;q++)off+=A[p][q]*A[p][q];
+    if(off<1e-24)break;
+    for(p=0;p<n-1;p++)for(q=p+1;q<n;q++){
+      if(Math.abs(A[p][q])<1e-300)continue;
+      var th=(A[q][q]-A[p][p])/(2*A[p][q]),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(k=0;k<n;k++){var a1=A[k][p],a2=A[k][q];A[k][p]=c*a1-s*a2;A[k][q]=s*a1+c*a2;}
+      for(k=0;k<n;k++){var b1=A[p][k],b2=A[q][k];A[p][k]=c*b1-s*b2;A[q][k]=s*b1+c*b2;}
+      for(k=0;k<n;k++){var v1=V[k][p],v2=V[k][q];V[k][p]=c*v1-s*v2;V[k][q]=s*v1+c*v2;}
+    }
+  }
+  var idx=[];for(var i=0;i<n;i++)idx.push(i);
+  idx.sort(function(x,y){return A[y][y]-A[x][x];});
+  return {vals:idx.map(function(i){return A[i][i];}),vecs:idx.map(function(i){return V.map(function(r){return r[i];});})};
+}
+/* SVD：A(m×n) = Σ σ_i u_i v_iᵀ（只保留 σ>0 的项）。返回 {s:[σ], U:[u_i], V:[v_i], n:总个数} */
+function svd(A){
+  var m=A.length,n=A[0].length,e=jacobi(mul(tp(A),A)),s=[],U=[],V=[],top=0;
+  for(var i=0;i<n;i++){var sg=Math.sqrt(Math.max(e.vals[i],0));if(i===0)top=sg;if(sg<=1e-6*top||sg<1e-9)break;
+    var v=e.vecs[i],u=mv(A,v).map(function(x){return x/sg;});s.push(sg);U.push(u);V.push(v);}
+  return {s:s,U:U,V:V};
+}
+function svdRecon(S,k){var m=S.U[0].length,n=S.V[0].length,B=zeros(m,n);for(var i=0;i<Math.min(k,S.s.length);i++)B=add(B,outer(S.U[i],S.V[i],S.s[i]));return B;}
+function specNorm(M){var e=jacobi(mul(tp(M),M));return Math.sqrt(Math.max(e.vals[0],0));}
+/* 2×2 对称矩阵特征分解（闭式）：[[a,b],[b,c]] */
+function eigSym2(a,b,c){var m=(a+c)/2,d=Math.sqrt(((a-c)/2)*((a-c)/2)+b*b),th=0.5*Math.atan2(2*b,a-c);
+  return {l:[m+d,m-d],v:[[Math.cos(th),Math.sin(th)],[-Math.sin(th),Math.cos(th)]],th:th};}
+/* ---------- 显示 ---------- */
+function mxH(A,d){d=d===undefined?1:d;return '<span class="mx">'+A.map(function(r){return '<div>'+r.map(function(x){var s=f(x,d);return ('      '+s).slice(-(d+4));}).join(' ')+'</div>';}).join('')+'</span>';}
+function vecH(v,d){return '('+v.map(function(x){return f(x,d===undefined?3:d);}).join(', ')+')';}
+function heatCol(v,vmax){var t=Math.max(-1,Math.min(1,v/(vmax||1))),r,g,b;
+  if(t>=0){r=255-(255-232)*t;g=255-(255-89)*t;b=255-(255-12)*t;}else{t=-t;r=255-(255-47)*t;g=255-(255-111)*t;b=255-(255-237)*t;}
+  return 'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';}
+function heat(A,x,y,cell,vmax,num,gray){var s='';for(var i=0;i<A.length;i++)for(var j=0;j<A[0].length;j++){
+  var col=gray?('rgb('+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+','+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+','+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+')'):heatCol(A[i][j],vmax);
+  s+='<rect x="'+(x+j*cell)+'" y="'+(y+i*cell)+'" width="'+cell+'" height="'+cell+'" fill="'+col+'" stroke="'+(num?'#ccc':'none')+'" stroke-width="0.5"/>';
+  if(num)s+=T(x+j*cell+cell/2,y+i*cell+cell/2+4,f(A[i][j],1),{size:Math.min(12,cell/3.2),fill:'#222'});}
+  return s+'<rect x="'+x+'" y="'+y+'" width="'+(A[0].length*cell)+'" height="'+(A.length*cell)+'" fill="none" stroke="#666"/>';}
+/* ---------- 平面作图 ---------- */
+function mkP(W,H,R){return {W:W,H:H,R:R,s:Math.min(W,H)/(2*R)};}
+function PX(p,x){return p.W/2+x*p.s;}
+function PY(p,y){return p.H/2-y*p.s;}
+function pGrid(p){var s='',R=Math.floor(p.R);for(var k=-R;k<=R;k++){var c=k?'#ecece4':'#999';
+  s+='<line x1="'+PX(p,k)+'" x2="'+PX(p,k)+'" y1="0" y2="'+p.H+'" stroke="'+c+'"/><line x1="0" x2="'+p.W+'" y1="'+PY(p,k)+'" y2="'+PY(p,k)+'" stroke="'+c+'"/>';}return s;}
+function pArrow(p,x1,y1,x2,y2,col,w,lab,dash){
+  var X1=PX(p,x1),Y1=PY(p,y1),X2=PX(p,x2),Y2=PY(p,y2),dx=X2-X1,dy=Y2-Y1,L=Math.hypot(dx,dy);if(L<1e-6)return '';
+  var ux=dx/L,uy=dy/L,h=Math.min(10,L*0.6),bx=X2-h*ux,by=Y2-h*uy;
+  return '<line x1="'+X1+'" y1="'+Y1+'" x2="'+bx+'" y2="'+by+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="5 4"':'')+'/><polygon points="'+X2+','+Y2+' '+(bx-4*uy)+','+(by+4*ux)+' '+(bx+4*uy)+','+(by-4*ux)+'" fill="'+col+'"/>'+(lab?T(X2+ux*12,Y2+uy*12+4,lab,{size:13,fill:col,w:700}):'');}
+function pPath(p,pts,col,w,fill,dash){var d='';pts.forEach(function(q,i){d+=(i?'L':'M')+PX(p,q[0]).toFixed(1)+' '+PY(p,q[1]).toFixed(1);});
+  return '<path d="'+d+(fill?'Z':'')+'" fill="'+(fill||'none')+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="6 4"':'')+'/>';}
+function circlePts(n,fn){var r=[];for(var i=0;i<=n;i++){var t=2*Math.PI*i/n;r.push(fn(Math.cos(t),Math.sin(t)));}return r;}
+/* 柱状图：vals 蓝柱，hl=前 k 个染橙色 */
+function barChart(svg,vals,k,labPrefix,H){H=H||190;var W=600,L=40,B=26,Tp=10,n=vals.length,bw=(W-L-10)/n,mx=Math.max.apply(null,vals)||1,s='';
+  for(var t=0;t<=4;t++){var y=Tp+(H-Tp-B)*(1-t/4);s+='<line x1="'+L+'" x2="'+(W-10)+'" y1="'+y+'" y2="'+y+'" stroke="#e5e5dc"/>'+T(L-4,y+4,f(mx*t/4,mx>20?0:1),{anchor:'end',size:10});}
+  vals.forEach(function(v,i){var h=(H-Tp-B)*v/mx;s+='<rect x="'+(L+i*bw+bw*0.12)+'" y="'+(H-B-h)+'" width="'+(bw*0.76)+'" height="'+h+'" fill="'+(i<k?'#e8590c':'#9db8f5')+'"/>';
+    if(n<=30||i%2===0)s+=T(L+i*bw+bw/2,H-B+13,(labPrefix||'')+(i+1),{size:10});});
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=s;}
+/* ---------- 分步例题 ---------- */
+function mkSteps(id,steps,note){
+  var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};
+  $(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};
+  show();
+}
+/* ---------- 自测 ---------- */
+var QZ=[];
+function mkQuiz(quiz){QZ=quiz;var h='';
+  quiz.forEach(function(q,i){h+='<div style="margin:14px 0"><b>第 '+(i+1)+' 题：</b>'+q.q;
+    if(q.num)h+='<div class="ctl"><input type="number" step="any" id="qn'+i+'" style="width:100px"><button onclick="qNum('+i+')">提交</button></div>';
+    else q.o.forEach(function(o,j){h+='<button class="opt" id="q'+i+'_'+j+'" onclick="qPick('+i+','+j+')">'+String.fromCharCode(65+j)+'. '+o+'</button>';});
+    h+='<div class="fb" id="fb'+i+'"></div></div>';});
+  $('quizBox').innerHTML=h;}
+function qFb(i,ok){var b=$('fb'+i);b.style.display='block';b.innerHTML=(ok?'<span class="ok">✅ 答对了！</span> ':'<span class="bad">❌ 不对。</span> ')+QZ[i].e;}
+function qPick(i,j){var q=QZ[i];for(var k=0;k<q.o.length;k++){$('q'+i+'_'+k).disabled=true;}
+  $('q'+i+'_'+q.a).classList.add('right');if(j!==q.a)$('q'+i+'_'+j).classList.add('wrong');qFb(i,j===q.a);}
+function qNum(i){var v=parseFloat($('qn'+i).value);if(isNaN(v))return;qFb(i,Math.abs(v-QZ[i].a)<=1e-6+1e-3*Math.abs(QZ[i].a));}
+
+
+/* ---------- ① 直线拟合 ---------- */
+var P8=[],P1=mkP(400,400,5);
+function c1gen(){var ang=rnd(0,Math.PI),a=rnd(1.6,2.6),b=rnd(0.4,0.8);P8=[];for(var i=0;i<24;i++){var s=gauss()*a*0.8,t=gauss()*b;P8.push([s*Math.cos(ang)-t*Math.sin(ang),s*Math.sin(ang)+t*Math.cos(ang)]);}c1();}
+function c1click(ev){var r=$('c1Svg').getBoundingClientRect(),x=((ev.clientX-r.left)/r.width*400-200)/P1.s,y=(200-(ev.clientY-r.top)/r.height*400)/P1.s;P8.push([x,y]);c1();}
+function c1info(){var A=P8.length?P8:[[0,0]],e=jacobi(mul(tp(A),A)),th=Math.atan2(e.vecs[0][1],e.vecs[0][0])*180/Math.PI;th=((th%180)+180)%180;return {e:e,th:th,tot:A.reduce(function(a,r){return a+dot(r,r);},0)};}
+function c1opt(){$('s8th').value=Math.round(c1info().th)%181;c1();}
+function c1(){
+  var th=sl('s8th','s8thv',0),t=th*Math.PI/180,u=[Math.cos(t),Math.sin(t)],I=c1info(),s=pGrid(P1),direct=0,sh=0,i;
+  s+='<line x1="'+PX(P1,-7*u[0])+'" y1="'+PY(P1,-7*u[1])+'" x2="'+PX(P1,7*u[0])+'" y2="'+PY(P1,7*u[1])+'" stroke="#e8590c" stroke-width="3"/>';
+  P8.forEach(function(a){var d=dot(a,u),q=[d*u[0],d*u[1]];direct+=Math.pow(a[0]-q[0],2)+Math.pow(a[1]-q[1],2);sh+=d*d;
+    s+='<line x1="'+PX(P1,a[0])+'" y1="'+PY(P1,a[1])+'" x2="'+PX(P1,q[0])+'" y2="'+PY(P1,q[1])+'" stroke="#c92a2a" stroke-dasharray="3 3"/><circle cx="'+PX(P1,a[0])+'" cy="'+PY(P1,a[1])+'" r="4.5" fill="#2f6fed"/>';});
+  var t2=I.th*Math.PI/180;s+='<line x1="'+PX(P1,-7*Math.cos(t2))+'" y1="'+PY(P1,-7*Math.sin(t2))+'" x2="'+PX(P1,7*Math.cos(t2))+'" y2="'+PY(P1,7*Math.sin(t2))+'" stroke="#2b8a3e" stroke-width="1.2" stroke-dasharray="6 5"/>';
+  $('c1Svg').innerHTML=s;
+  /* 曲线 */
+  var W=600,H=170,L=44,R=12,Tp=12,B=26,ymax=Math.max(I.tot,1e-9)*1.02,cs='',d;
+  function X(g){return L+(W-L-R)*g/180;}function Y(v){return Tp+(H-Tp-B)*(1-v/ymax);}
+  function fd(g){var tt=g*Math.PI/180,uu=[Math.cos(tt),Math.sin(tt)],q=0;P8.forEach(function(a){var z=dot(a,uu);q+=z*z;});return I.tot-q;}
+  for(d=0;d<=180;d+=45)cs+='<line x1="'+X(d)+'" x2="'+X(d)+'" y1="'+Tp+'" y2="'+(H-B)+'" stroke="#eee"/>'+T(X(d),H-B+15,d+'°',{size:11});
+  cs+=T(L-4,Y(0)+4,'0',{anchor:'end',size:11})+T(L-4,Y(ymax)+10,f(ymax,0),{anchor:'end',size:11});
+  var path='';for(d=0;d<=180;d+=2)path+=(d?'L':'M')+X(d).toFixed(1)+' '+Y(fd(d)).toFixed(1);
+  cs+='<path d="'+path+'" fill="none" stroke="#2f6fed" stroke-width="2.5"/>';
+  if(P8.length)cs+='<circle cx="'+X(I.th)+'" cy="'+Y(fd(I.th))+'" r="6" fill="#2b8a3e"/><circle cx="'+X(th)+'" cy="'+Y(fd(th))+'" r="7" fill="#fff" stroke="#222" stroke-width="2.5"/>';
+  cs+=T(W/2,H-3,'竹竿方向 θ',{size:11,fill:'#666'})+T(70,24,'Σ垂线²',{size:12,fill:'#666'});
+  $('c1Cur').innerHTML=cs;
+  var s2=I.e.vals[1]<0?0:I.e.vals[1];
+  $('c1Out').innerHTML=P8.length?'点数 n=<b>'+P8.length+'</b>。当前 θ='+f(th,0)+'°：<br>① 直接量：Σ垂线² = <b>'+f(direct,3)+'</b>；② 公式算：Σ‖a‖² − ‖Au‖² = '+f(I.tot,3)+' − '+f(sh,3)+' = <b>'+f(I.tot-sh,3)+'</b>（两者相同 ✓）。<br>SVD：σ₁²='+f(I.e.vals[0],3)+'，σ₂²='+f(s2,3)+'；最优方向 v₁≈'+f(I.th,1)+'°，此时 Σ垂线² 最小，理论最小值 = σ₂² = <b>'+f(s2,3)+'</b>。'+(Math.abs(direct-s2)<0.05?'<span class="ok">　你已经在最优方向附近了！</span>':''):'还没有点：在图里点几下，或点“随机一团新点”。';
+}
+/* ---------- ② 高维降维 ---------- */
+var D2=null;
+function c2gen(){
+  var P=[],cols=[];
+  for(var c=0;c<2;c++){var v=[];for(var i=0;i<6;i++)v.push(gauss());cols.forEach(function(q){var d=dot(q,v);v=v.map(function(x,i){return x-d*q[i];});});var nv=nrm(v);cols.push(v.map(function(x){return x/nv;}));}
+  var ctr=[[-3,-1],[3,-1],[0,3]];
+  D2={pts:[],cl:[]};
+  for(var k=0;k<90;k++){var g=Math.floor(k/30),base=[0,0,0,0,0,0];for(var j=0;j<6;j++)base[j]=ctr[g][0]*cols[0][j]+ctr[g][1]*cols[1][j]+0.9*(k%7===0?0:0);
+    var ctrOff=[1.5,-0.5,0.8,0.2,-1,0.6];for(j=0;j<6;j++)base[j]+=ctrOff[j];
+    var nz=[];for(j=0;j<6;j++)nz.push(gauss());D2.pts.push({b:base,n:nz,g:g});}
+  c2();
+}
+function c2(){
+  var nz=sl('s8nz','s8nzv',2),k=sl('s8k','s8kv',0),cen=$('s8cen').checked,A=D2.pts.map(function(p){return p.b.map(function(x,j){return x+nz*p.n[j];});});
+  if(cen){var m=[0,0,0,0,0,0];A.forEach(function(r){r.forEach(function(x,j){m[j]+=x/A.length;});});A=A.map(function(r){return r.map(function(x,j){return x-m[j];});});}
+  var e=jacobi(mul(tp(A),A)),ev=e.vals.map(function(x){return Math.max(x,0);}),tot=ev.reduce(function(a,x){return a+x;},0);
+  var res=0;A.forEach(function(a){var pr=0;for(var j=0;j<k;j++){var d=dot(a,e.vecs[j]);pr+=d*d;}res+=dot(a,a)-pr;});
+  var form=ev.slice(k).reduce(function(a,x){return a+x;},0);
+  var xs=A.map(function(a){return [dot(a,e.vecs[0]),dot(a,e.vecs[1])];}),mx=0;xs.forEach(function(q){mx=Math.max(mx,Math.abs(q[0]),Math.abs(q[1]));});mx=Math.max(mx,1)*1.1;
+  var p=mkP(300,300,mx),s='<line x1="150" x2="150" y1="0" y2="300" stroke="#ccc"/><line y1="150" y2="150" x1="0" x2="300" stroke="#ccc"/>',cc=['#2f6fed','#e8590c','#2b8a3e'];
+  xs.forEach(function(q,i){s+='<circle cx="'+PX(p,q[0])+'" cy="'+PY(p,q[1])+'" r="3.6" fill="'+cc[D2.pts[i].g]+'" opacity="0.8"/>';});
+  $('c2Sc').innerHTML=s+T(150,14,'投影到 (v₁, v₂) 平面',{size:12,w:700});
+  barChart($('c2Bar'),ev,k,'σ',300);
+  var sg=ev.map(function(x){return f(Math.sqrt(x),2);}).join('，');
+  $('c2Out').innerHTML='奇异值 σ：'+sg+'。保留前 <b>'+k+'</b> 维，保住了 <b>'+f(100*(1-form/tot),1)+'%</b> 的总能量。<br>实测 Σ垂线²（把 90 个点真的投影到 v₁…v'+k+' 上量）= <b>'+f(res,3)+'</b>；公式 σ<sub>k+1</sub>²+… = <b>'+f(form,3)+'</b>。'+(Math.abs(res-form)<1e-6*Math.max(1,tot)?'<span class="ok"> 两者相等 ✓</span>':'');
+}
+/* ---------- ③ Gershgorin ---------- */
+function cmul(a,b){return [a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];}
+function cdiv(a,b){var d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];}
+function eig3(M){
+  var c1=M[0][0]+M[1][1]+M[2][2],c2=(M[0][0]*M[1][1]-M[0][1]*M[1][0])+(M[0][0]*M[2][2]-M[0][2]*M[2][0])+(M[1][1]*M[2][2]-M[1][2]*M[2][1]);
+  var c3=M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+  function P(z){var z2=cmul(z,z),z3=cmul(z2,z);return [z3[0]-c1*z2[0]+c2*z[0]-c3,z3[1]-c1*z2[1]+c2*z[1]];}
+  var r=[[1,0],[0.4,0.9],[-0.65,0.76]].map(function(x){var s=1+Math.abs(c1)+Math.abs(c2)+Math.abs(c3);return [x[0]*Math.min(s,3),x[1]*Math.min(s,3)];}),it,i,j;
+  for(it=0;it<500;it++){for(i=0;i<3;i++){var den=[1,0];for(j=0;j<3;j++)if(j!==i)den=cmul(den,[r[i][0]-r[j][0],r[i][1]-r[j][1]]);var d=cdiv(P(r[i]),den);r[i]=[r[i][0]-d[0],r[i][1]-d[1]];}}
+  return r.map(function(z){return Math.abs(z[1])<1e-7?[z[0],0]:z;});
+}
+function c3init(){var h='';for(var i=0;i<9;i++)h+='<div>M<sub>'+(Math.floor(i/3)+1)+(i%3+1)+'</sub>=<b id="s8v'+i+'"></b><br><input type="range" id="s8m'+i+'" min="-5" max="8" step="0.5" value="0" oninput="c3()" style="width:100%"></div>';$('s8mat').innerHTML=h;}
+function c3set(a){a.forEach(function(v,i){$('s8m'+i).value=v;});c3();}
+function c3rand(){c3set(Array.apply(null,Array(9)).map(function(){return Math.round(rnd(-4,6)*2)/2;}));}
+function c3(){
+  var v=[];for(var i=0;i<9;i++){v.push(sl('s8m'+i,'s8v'+i,1));}
+  var M=[v.slice(0,3),v.slice(3,6),v.slice(6,9)],lam=eig3(M),discs=[0,1,2].map(function(i){return {c:M[i][i],r:Math.abs(M[i][(i+1)%3])+Math.abs(M[i][(i+2)%3])};});
+  var xmin=Math.min.apply(null,discs.map(function(d){return d.c-d.r;}).concat(lam.map(function(z){return z[0];}))),xmax=Math.max.apply(null,discs.map(function(d){return d.c+d.r;}).concat(lam.map(function(z){return z[0];})));
+  var ym=Math.max.apply(null,discs.map(function(d){return d.r;}).concat(lam.map(function(z){return Math.abs(z[1]);})).concat([1])),pad=0.6;xmin-=pad;xmax+=pad;
+  var sc=Math.min(580/(xmax-xmin),140/(ym+pad)),ox=10-xmin*sc,oy=150;
+  function X(x){return ox+x*sc;}function Y(y){return oy-y*sc;}
+  var s='<line x1="0" x2="600" y1="'+oy+'" y2="'+oy+'" stroke="#999"/><line x1="'+X(0)+'" x2="'+X(0)+'" y1="0" y2="300" stroke="#999"/>';
+  for(var t=Math.ceil(xmin);t<=xmax;t++)s+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+(oy-4)+'" y2="'+(oy+4)+'" stroke="#666"/>'+T(X(t),oy+17,String(t),{size:10});
+  var cols=['#2f6fed','#e8590c','#2b8a3e'];
+  discs.forEach(function(d,i){s+='<circle cx="'+X(d.c)+'" cy="'+Y(0)+'" r="'+(d.r*sc)+'" fill="'+cols[i]+'" fill-opacity="0.13" stroke="'+cols[i]+'" stroke-width="2"/><circle cx="'+X(d.c)+'" cy="'+Y(0)+'" r="3" fill="'+cols[i]+'"/>'+T(X(d.c),Y(0)-d.r*sc-5,'圆盘'+(i+1),{size:11,fill:cols[i]});});
+  lam.forEach(function(z){s+='<circle cx="'+X(z[0])+'" cy="'+Y(z[1])+'" r="6" fill="#222" stroke="#fff" stroke-width="1.5"/>';});
+  $('c3Svg').innerHTML=s;
+  var inside=lam.map(function(z){return discs.some(function(d){return Math.hypot(z[0]-d.c,z[1])<=d.r+1e-6;});});
+  $('c3Out').innerHTML='圆盘：'+discs.map(function(d,i){return '圆盘'+(i+1)+'：圆心 '+f(d.c,1)+'，半径 '+f(d.r,1)+'（实轴上 ['+f(d.c-d.r,1)+', '+f(d.c+d.r,1)+']）';}).join('；')+'。<br>特征值：'+lam.map(function(z){return '<b>'+f(z[0],3)+(Math.abs(z[1])>1e-9?(z[1]>0?'+':'−')+f(Math.abs(z[1]),3)+'i':'')+'</b>';}).join('，')+'。<br>每个特征值都在某个圆盘里？'+(inside.every(function(x){return x;})?'<span class="ok">是 ✓</span>':'<span class="bad">否？（求根精度问题）</span>')+(discs.every(function(d){return d.c-d.r>0;})?'　所有圆盘都在右半平面 ⇒ 特征值实部都 &gt;0。':'');
+}
+/* ---------- 例题 ---------- */
+(function(){
+  var A=[[2,0],[0,1],[-2,0],[0,-1]],e=jacobi(mul(tp(A),A));
+  mkSteps('ex1',[
+   {t:'四个点 (2,0),(0,1),(−2,0),(0,−1)，找一条过原点的最佳直线（k=1）。把它们写成 4×2 的矩阵 A（每行一个点）。',v:function(){return 'A = '+mxH(A,0);}},
+   {t:'算 AᵀA（2×2）：列与列的内积。第 1 列 (2,0,−2,0)，第 2 列 (0,1,0,−1)。',v:function(){return 'AᵀA = '+mxH(mul(tp(A),A),0)+'（对角线：4+4=8，1+1=2）';}},
+   {t:'特征值 8、2，所以 σ₁²=8、σ₂²=2。最大特征值的特征向量是 (1,0)，即 v₁=x 轴方向——最佳直线就是 x 轴。',v:function(){return '程序：σ²='+e.vals.map(function(x){return f(x,3);}).join('、')+'；v₁='+vecH(e.vecs[0],3)+'。';}},
+   {t:'验证：每个点到 x 轴的垂线长分别是 0,1,0,1，平方和 = 2 = σ₂² ✓。换成 y 轴（v₂）：垂线 2,0,2,0，平方和 = 8，更差。',v:function(){var dx=A.reduce(function(a,r){return a+r[1]*r[1];},0),dy=A.reduce(function(a,r){return a+r[0]*r[0];},0);return '程序：到 x 轴 Σ垂线²='+dx+'；到 y 轴 Σ垂线²='+dy+'。';}}
+  ],'最佳拟合直线 = v₁ 方向；最小垂线平方和 = σ₂²（丢掉的那部分能量）。');
+  mkSteps('ex2',[
+   {t:'三维空间里的点 a=(1,2,3)，子空间 S=xy 平面（k=2），标准尺子 u₁=(1,0,0)，u₂=(0,1,0)。点到 S 的距离是多少？'},
+   {t:'斜边²：‖a‖²=1+4+9=14。',v:function(){return '‖a‖² = '+dot([1,2,3],[1,2,3]);}},
+   {t:'影子读数：⟨a,u₁⟩=1，⟨a,u₂⟩=2，影子² = 1+4 = 5。',v:function(){return '影子²='+(Math.pow(dot([1,2,3],[1,0,0]),2)+Math.pow(dot([1,2,3],[0,1,0]),2));}},
+   {t:'垂线² = 14 − 5 = 9，距离 = 3。确实就是 a 的高度 z=3 ✓。',v:function(){return 'dist² = '+(14-5)+'，dist = '+Math.sqrt(9)+'。';}}
+  ],'dist² = ‖a‖² − Σ⟨a,uⱼ⟩²：用勾股定理把“距离”换成“影子”，这是把问题转化为最大化 ‖Au‖² 的关键。');
+  mkSteps('ex3',[
+   {t:'M=[[5,1,1],[1,4,1],[1,1,3]]。能不能不解三次方程，就说明它的特征值全是正的？',v:function(){return 'M = '+mxH([[5,1,1],[1,4,1],[1,1,3]],0);}},
+   {t:'逐行算半径 Rᵢ=其余元素绝对值之和：R₁=1+1=2，R₂=1+1=2，R₃=1+1=2。圆心 5、4、3。'},
+   {t:'三个圆盘在实轴上的区间：[3,7]、[2,6]、[1,5]。它们的并集是 [1,7]。',v:function(){return '所有特征值落在 [1,7] 里；最小的圆盘左端点 = 1 &gt; 0。';}},
+   {t:'所以特征值都 ≥1 &gt; 0，M 是正定矩阵。实际算一下：',v:function(){var lam=eig3([[5,1,1],[1,4,1],[1,1,3]]).map(function(z){return z[0];}).sort(function(a,b){return b-a;});return '真实特征值：'+lam.map(function(x){return f(x,3);}).join('、')+'，确实都在 [1,7] 内 ✓。';}}
+  ],'Gershgorin：看对角线与每行其余元素之和比大小，就能判断特征值范围，例如“对角占优 ⇒ 正定”。');
+})();
+
+mkQuiz([
+ {q:'点 a=(6,8)，S 是 x 轴（u=(1,0)）。dist(a,S)² 等于多少？（填数字）',num:true,a:64,e:'‖a‖²=36+64=100，⟨a,u⟩²=36，dist²=100−36=64，即垂线长 8。'},
+ {q:'某数据矩阵 A 的奇异值是 5、3、2、1。用最优的 2 维子空间拟合，所有点到子空间距离的平方和最小是多少？（填数字）',num:true,a:5,e:'最小残差=σ₃²+σ₄²=4+1=5。（前两个方向 σ₁²=25、σ₂²=9 被保住了。）'},
+ {q:'M=[[4,1],[1,−3]]。根据 Gershgorin 圆盘定理，下列哪个数<b>不可能</b>是 M 的特征值？',o:['3.5','−2.5','0','4.9'],a:2,e:'圆盘 1：圆心 4 半径 1，即 [3,5]；圆盘 2：圆心 −3 半径 1，即 [−4,−2]。特征值只能在这两个区间内，0 不在其中。'}
+]);
+c3init();c3set([5,1,1,1,4,1,1,1,3]);c1gen();c2gen();
+</script>
+</body>
+</html>

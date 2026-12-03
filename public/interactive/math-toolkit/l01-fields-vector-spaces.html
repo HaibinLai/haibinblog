@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L01 域与向量空间 Â· TTIC 31150 Mathematical Toolkit</title><style>:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:200px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
+details.fc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:8px 14px;margin:10px 0}
+details.fc>summary{cursor:pointer;font-weight:700}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#f4f8ea;border-radius:8px;padding:6px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+.look{background:#e7f5ff;border:1px solid #a5d8ff;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:15.5px}
+.q{margin:14px 0}
+svg.pl{touch-action:none;max-width:440px;margin:auto;cursor:crosshair}
+.fc p{margin:4px 0}
+</style></head><body><div class="wrap"><h1>Lecture 1 · 域与向量空间</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版</div>
+<div class="hero"><b>🎯 这一课一句话</b>
+<p>我们平时算的数能加减乘除，一排数（向量）能相加、能拉长缩短。这一课问：<b>如果只保留这几条“游戏规则”，别的什么都不管，还剩下什么？</b>答案是两个概念——<b>域</b>（能放心加减乘除的数的世界）和<b>向量空间</b>（能放心做“加法 + 数乘”的世界）。再用<b>基</b>（最少的几根“坐标轴”）和<b>维数</b>（坐标轴的根数）把这个世界量一量。</p></div>
+<div class="toc"><a href="#gl">先备知识</a><a href="#fcard">公式卡</a><a href="#s1">1 域</a><a href="#s2">2 F₂ 上的向量</a><a href="#s3">3 向量空间公理</a><a href="#s4">4 基与维数</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a></div>
+
+<div class="card" id="gl"><h2>🧰 先备知识 / 术语表</h2><div class="scroll"><table class="gl">
+<tr><td>集合 Set</td><td>一堆东西装在一起。例：{0,1,2,3,4} 是“0 到 4”的集合。</td></tr>
+<tr><td>取模 mod</td><td>只看除以 p 的余数，像钟表。例：7 mod 5 = 2；周三过 10 天，10 mod 7 = 3，是周六。</td></tr>
+<tr><td>质数 Prime</td><td>只能被 1 和自己整除的数：2,3,5,7,11… （4=2×2、6=2×3 不是质数）。</td></tr>
+<tr><td>向量 Vector</td><td>一排数，也可以看成平面上从原点出发的一根箭头。例：(2,1) 表示向右 2、向上 1。</td></tr>
+<tr><td>标量 Scalar</td><td>单个数，用来把向量拉长/缩短。例：3·(2,1) = (6,3)。</td></tr>
+<tr><td>线性组合</td><td>“若干向量各乘一个数，再加起来”。例：2·(1,0)+3·(0,1)=(2,3)。</td></tr>
+<tr><td>零向量 0_V</td><td>什么都不动的向量，(0,0,…,0)。</td></tr></table></div></div>
+
+<div class="card" id="fcard"><h2>📌 本课公式卡</h2>
+<details class="fc" open><summary>卡 1 · 域里的“除法”：a · a⁻¹ = 1</summary>
+<div class="fm">a · a⁻¹ = 1　　　（a ≠ 0）</div>
+<table class="gl"><tr><td>a</td><td>域里任意一个<b>不是 0</b> 的数。</td></tr><tr><td>a⁻¹</td><td>a 的“倒数”（乘法逆元）：和 a 乘起来得 1 的那个数。</td></tr><tr><td>1</td><td>乘法的“什么都不改”的数。</td></tr></table>
+<p><b>大白话：</b>能除法 = 每个非零数都有“倒数”，除以 a 就是乘 a⁻¹。</p>
+<p><b>小例子：</b>在 F₇（只有 0…6，算完取 mod 7）里，3 的倒数是 5，因为 3×5 = 15 = 2×7 + 1，余 1。所以“4÷3” = 4×5 = 20 mod 7 = 6。在 Z（整数）里 2 没有倒数（1/2 不是整数），所以 Z 不是域。</p>
+<p>👉 在哪玩：<a href="#s1">第 1 节“模 p 运算表”</a></p></details>
+
+<details class="fc" open><summary>卡 2 · 张成与线性组合：Span(S)</summary>
+<div class="fm">Span(S) = { a₁v₁ + a₂v₂ + … + aₙvₙ }</div>
+<table class="gl"><tr><td>S</td><td>你手里的一堆向量。</td></tr><tr><td>v₁…vₙ</td><td>S 里挑出的向量。</td></tr><tr><td>a₁…aₙ</td><td>域 F 里的数（“各取几份”）。</td></tr><tr><td>{ … }</td><td>“所有这样凑出来的结果”组成的集合。</td></tr></table>
+<p><b>大白话：</b>S 里的向量当“积木”，所有能拼出来的向量就是张成。</p>
+<p><b>小例子：</b>F₂ 里只有 0、1（1+1=0）。S={110, 011}：系数各取 0/1 共 4 种：0·110+0·011=000，1·110=110，1·011=011，110+011=101。张成 = {000,110,011,101}，共 4 个。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节</a>、<a href="#s4">第 4 节</a></p></details>
+
+<details class="fc" open><summary>卡 3 · 线性相关：a₁v₁ + … + aₙvₙ = 0</summary>
+<div class="fm">a₁v₁ + … + aₙvₙ = 0_V，且 a 不全为 0　⇒　相关</div>
+<table class="gl"><tr><td>aᵢ</td><td>各取几份（可以为 0，但<b>不能全为 0</b>）。</td></tr><tr><td>0_V</td><td>零向量。</td></tr><tr><td>相关/无关</td><td>能凑出零向量 = 有“多余”的向量 = 相关；凑不出 = 每个都有用 = 无关。</td></tr></table>
+<p><b>大白话：</b>“有向量可以被别的向量拼出来”就叫相关，那个向量是多余的。</p>
+<p><b>小例子：</b>在 F₂ 里 110+011+101 = (1+0+1, 1+1+0, 0+1+1) = (0,0,0)，系数全是 1，所以 {110,011,101} 相关。在 R² 里，(1,2) 和 (2,4)：2·(1,2)−1·(2,4)=0，也相关（在同一条直线上）。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节</a>、<a href="#s4">第 4 节（让两根箭头共线）</a></p></details>
+
+<details class="fc" open><summary>卡 4 · 向量空间的“三件套”检查</summary>
+<div class="fm">0 ∈ V；u,v ∈ V ⇒ u+v ∈ V；c∈F, v∈V ⇒ c·v ∈ V</div>
+<table class="gl"><tr><td>V</td><td>你想检查的集合。</td></tr><tr><td>∈</td><td>“属于”，在集合里面。</td></tr><tr><td>u, v</td><td>V 里任意两个向量。</td></tr><tr><td>c</td><td>域 F 里任意一个数（包括负数、小数）。</td></tr></table>
+<p><b>大白话：</b>V 要“自给自足”：随便加、随便拉长缩短，结果都不跑出去（封闭 closed）。完整定义有 8 条小规则（交换、结合、有零、有相反数、分配律、1·v=v…），对“平面里的子集”来说，上面三条就够检查。</p>
+<p><b>小例子：</b>直线 y=2x：取 u=(1,2)、v=(2,4)，u+v=(3,6) 仍满足 y=2x；3·u=(3,6) 也满足；(0,0) 也在。通过。直线 y=2x+1：(0,1) 在其中，2·(0,1)=(0,2)，但 2≠2·0+1，掉出去了，失败。</p>
+<p>👉 在哪玩：<a href="#s3">第 3 节“公理检查器”</a></p></details>
+
+<details class="fc" open><summary>卡 5 · 基与维数：dim(V) = |B|</summary>
+<div class="fm">B 线性无关　且　Span(B) = V　⇒　dim(V) = |B|</div>
+<table class="gl"><tr><td>B</td><td>一组向量，叫“基”（坐标轴）。</td></tr><tr><td>Span(B)=V</td><td>这组向量能拼出 V 里每一个向量（够用）。</td></tr><tr><td>线性无关</td><td>没有多余的（刚好）。</td></tr><tr><td>dim(V)</td><td>维数 = 基里向量的个数。定理：不管怎么选基，个数都一样。</td></tr></table>
+<p><b>大白话：</b>基 = “够用又不浪费”的积木；个数就是这个空间的“自由度”。</p>
+<p><b>小例子：</b>R² 的基 {(1,0),(0,1)}，dim=2；(5,7) = 5·(1,0)+7·(0,1)，坐标 (5,7)。换基 {(1,1),(1,−1)}：(5,7)=6·(1,1)+(−1)·(1,−1)，坐标 (6,−1)。基不同、个数仍是 2。F₂³ 里 |空间|=8=2³，所以 dim=3。</p>
+<p>👉 在哪玩：<a href="#s4">第 4 节“拖动基向量”</a></p></details></div>
+
+<div class="card" id="s1"><h2>1 域 Field：能放心加减乘除的数</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>钟表上 9 点过 5 小时是 2 点：这是“模 12 的算术”。把表盘换成只有 0…p−1 的圆圈，加法、乘法都绕圈，这就是 Fₚ。问题是：<b>表盘大小不同，能不能“除法”？</b>质数大小的表盘可以，合数大小的不行。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：模 p 运算表</div>
+<div class="look">👀 <b>你要观察什么：</b>先选 p=5，看“×”表：每一行（0 行除外）里恰好有一个绿格（=1），说明每个非零数都有倒数。再换成 p=6 或 8，看哪些数“找不到绿格”——它们没有倒数，所以不是域。对应公式卡 1。</div>
+<div class="ctl">p（表盘大小）= <select id="fpP"><option>2</option><option>3</option><option selected>5</option><option>7</option><option>11</option><option>4</option><option>6</option><option>8</option><option>9</option><option>10</option></select>
+<button id="fpPlus">看加法表 +</button><button class="org" id="fpMul">看乘法表 ×</button>　想求倒数的数 a = <input type="number" id="fpA" value="3" min="1" max="10" style="width:64px"></div>
+<div class="scroll" id="fpTab"></div><div class="out" id="fpOut"></div>
+<div class="leg">读图提示：行头 × 列头 = 表中的格子（都取 mod p）；绿格 = 结果为“单位元”（加法表里是 0，乘法表里是 1）。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>域 F</b> 就是一个带 + 和 · 的集合，满足：交换律 a+b=b+a、a·b=b·a；结合律；有 0 和 1（a+0=a，a·1=a）；每个 a 有相反数 −a；每个<b>非零</b> a 有倒数 a⁻¹；分配律 a(b+c)=ab+ac。ℚ、ℝ、ℂ 是域，ℤ 不是（2 没倒数）。有限域 Fₚ（p 质数）是域：你在表里看到的“每行恰一个 1”就是 a·a⁻¹=1。</p>
+<p>讲义里的小反例：在 ℚ² 上定义 (a,b)·(c,d)=(ac+bd, ad+bc)，单位元是 (1,0)，但 (1,−1)·(c,d)=(c−d, d−c) 永远凑不出 (1,0)，所以没有倒数，不是域。</p>
+<div class="key">✨ 记住这一句：域 = 加减乘除（除数非零）都能放心做；模 p 在 p 是质数时才是域。</div></div></div>
+
+<div class="card" id="s2"><h2>2 向量空间的最小模型：F₂ 上的比特串</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>F₂ 只有 0 和 1，且 1+1=0（像开关按两次回到原状）。三位比特串如 110 就是 F₂³ 里的向量，加法就是逐位相加后取 mod 2（也就是计算机里的“异或”）。因为只有 8 个向量，我们可以<b>真的把所有组合试一遍</b>。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：选几个向量，看它们能张成多大</div>
+<div class="look">👀 <b>你要观察什么：</b>点亮下面的向量（它们就是公式卡 2 里的 v₁…vₙ），看“张成”那一行蓝格有多少个。点亮 110、011、101（预设按钮）：只张成 4 个，且“线性无关？”显示否，因为三者相加得 000（卡 3）。点亮 100、010、001：张成全部 8 个，是基，维数 3（卡 5）。</div>
+<div class="ctl"><button class="alt" id="sp1">预设：100 010 001</button><button class="alt" id="sp2">预设：110 011 101</button><button class="alt" id="sp3">预设：110 011</button><button class="alt" id="sp0">清空</button></div>
+<div>你选的向量（点击切换）：<span id="spChips"></span></div>
+<div>它们的张成（蓝 = 能被拼出）：<span id="spSpan"></span></div>
+<div class="out" id="spOut"></div>
+<div class="leg">读图提示：每个格子是一个 F₂³ 向量；张成里的个数一定是 2 的幂（1,2,4,8），指数就是“真正有用的向量个数”＝维数。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>在 F₂ 中，a₁v₁+…+aₙvₙ 的每个 aᵢ 只有“取 / 不取”两种选择，所以 n 个向量最多拼出 2ⁿ 个结果。若恰好拼出 2ⁿ 个互不相同的结果，说明没有任何浪费，即<b>线性无关</b>；少了，就是出现了重复，即有多余向量。上面的“线性无关？”就是在比较 “张成的个数” 和 “2^(你点亮的个数)”。</p>
+<div class="key">✨ 记住这一句：线性相关 = 有人是多余的；张成的大小 = 2^维数（在 F₂ 上）。</div></div></div>
+
+<div class="card" id="s3"><h2>3 向量空间公理：一个集合“自给自足”吗？</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>向量空间像一个封闭的小岛：岛上的向量怎么相加、怎么拉长缩短（甚至乘负数）都不会掉进海里。一条过原点的直线是岛；不过原点的直线、第一象限就不是。向量也不一定是一排数：多项式、连续函数、斐波那契数列都能当“向量”。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：公理检查器</div>
+<div class="look">👀 <b>你要观察什么：</b>选一个集合（蓝色区域/线），点“随机测 300 次”，程序真的随机抽 u、v 和数 c，检查卡 4 的三件套。通过的集合三项都是 ✅；失败的会画出反例：蓝箭头 u、绿箭头 v、红点是“跑到岛外”的 u+v 或 c·u。</div>
+<div class="ctl">集合 V = <select id="vsSel"></select><button id="vsRun">随机测 300 次</button></div>
+<svg id="vsSvg"></svg><div class="out" id="vsOut"></div>
+<div class="leg">读图提示：蓝色是集合 V；✅ = 全部通过；❌ 后面的数字是 300 次里失败的次数。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>完整定义（V 是域 F 上的向量空间）有 8 条：加法交换、加法结合、a(bv)=(ab)v、有零向量、有相反向量 −v、两条分配律 a(v+w)=av+aw 与 (a+b)v=av+bv、1·v=v。它们都只是“我们熟悉的加法和数乘应该有的样子”。例子：ℝ 是 ℚ 上的向量空间；多项式 ℝ[X]；连续函数 C([0,1],ℝ)；满足 f(n)=f(n−1)+f(n−2) 的数列 Fib——把两个斐波那契型数列逐项相加，仍是斐波那契型。</p>
+<div class="key">✨ 记住这一句：向量是“能加、能数乘的东西”，不一定是一排数；检查办法就是看有没有零、加法封闭、数乘封闭。</div></div></div>
+
+<div class="card" id="s4"><h2>4 基与维数：最少几根“坐标轴”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>在城市里找地址，需要“向东几步、向北几步”。东、北就是两根坐标轴。你也可以选“东北、西北”当轴，同一个地方的坐标不同，但<b>轴的根数不变（都是 2）</b>。如果两根轴指向同一方向，就等于只有一根，走不到全平面。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：拖动基向量</div>
+<div class="look">👀 <b>你要观察什么：</b>拖橙色 v₁、蓝色 v₂ 的箭头尖，绿色点 t 是目标。网格是 a·v₁+b·v₂ 能到达的位置，下方显示 t 的坐标 (a,b)。把 v₂ 拖到 v₁ 的同一条直线上（或点“让它们共线”）：网格塌成一条线，行列式 ≈ 0，t 一般无法表示——这就是线性相关（卡 3、卡 5）。</div>
+<div class="ctl"><button class="alt" id="bsStd">标准基</button><button class="alt" id="bsSk">斜着的基</button><button class="alt" id="bsDep">让它们共线</button></div>
+<svg id="bsSvg"></svg><div class="out" id="bsOut"></div>
+<div class="leg">读图提示：橙、蓝点阵 = 整数份的线性组合；v₁、v₂ 能铺满平面 ⇔ 它们是 R² 的基 ⇔ 行列式 v₁ₓv₂ᵧ − v₁ᵧv₂ₓ ≠ 0。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>基 B</b>：线性无关 + 张成 V。<b>定理</b>：有限生成空间的任何两组基大小相同。证明思路（Steinitz 交换）：把基 1 里的向量一个一个换成基 2 里的向量，换完后仍然无关，所以一方的个数不会超过另一方，互相比较得相等。<b>结论</b>：ℝⁿ 的维数是 n；次数 ≤ n−1 的多项式空间维数是 n（基 1,x,…,xⁿ⁻¹）；任何 dim(V) 个线性无关的向量必是基。你拖出来的“最多 2 根不共线箭头”就是 dim=2 的体现。</p>
+<div class="key">✨ 记住这一句：基 = 无关 + 张成；维数 = 基的根数，与选哪组基无关。</div></div></div>
+
+<div class="card" id="ex"><h2>课上例题（一步一步点）</h2>
+<h3>例题 1：在 F₇ 里做除法</h3><div class="steps" id="ex1"></div>
+<h3>例题 2：f₁,…,fₙ 线性无关（命题 2.7，n=3）</h3><div class="steps" id="ex2"></div>
+<h3>例题 3：F₂³ 里的相关组并扩成基</h3><div class="steps" id="ex3"></div></div>
+
+<div class="card" id="quiz"><h2>自测</h2><div id="quizBox"></div></div>
+
+<div class="card" id="sum"><h2>本课小结：一句话速查卡</h2><div class="scroll"><table>
+<tr><th>概念</th><th>公式</th><th>一句话</th></tr>
+<tr><td>域</td><td>a·a⁻¹=1 (a≠0)</td><td>能加减乘除；Fₚ 要 p 质数</td></tr>
+<tr><td>向量空间</td><td>0∈V，加法封闭，数乘封闭</td><td>自给自足的小岛</td></tr>
+<tr><td>张成</td><td>Span(S)={Σaᵢvᵢ}</td><td>积木能拼出的一切</td></tr>
+<tr><td>线性相关</td><td>Σaᵢvᵢ=0，a 不全 0</td><td>有多余的向量</td></tr>
+<tr><td>基/维数</td><td>无关+张成；dim=|B|</td><td>够用不浪费；根数唯一</td></tr></table></div>
+<div class="nav"><span>← 上一课（本站无）</span><a href="l02-linear-transformations.html">下一课：L02 向量空间应用与线性变换 →</a></div></div>
+</div><script>"use strict";
+function $(id){return document.getElementById(id);}
+function f(x,d){d=d===undefined?2:d;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function Ln(x1,y1,x2,y2,c,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';}
+function Ar(x1,y1,x2,y2,c,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return '';var ux=dx/l,uy=dy/l,h=Math.min(11,l*0.5);
+  return Ln(x1,y1,x2-ux*h*0.6,y2-uy*h*0.6,c,w||2.5)+'<polygon points="'+x2+','+y2+' '+(x2-ux*h+uy*h*0.45)+','+(y2-uy*h-ux*h*0.45)+' '+(x2-ux*h-uy*h*0.45)+','+(y2-uy*h+ux*h*0.45)+'" fill="'+c+'"/>';}
+function Ci(x,y,r,c,s){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"'+(s?' stroke="'+s+'" stroke-width="2"':'')+'/>';}
+/* 平面坐标系：数学坐标 [-R,R] */
+function Pl(id,R,W){var s=$(id),H=W;s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('class','pl');
+  var k=W/(2*R),P={svg:s,k:k,W:W,H:H,R:R};
+  P.X=function(x){return W/2+x*k;};P.Y=function(y){return H/2-y*k;};
+  P.grid=function(){var h='';for(var i=-Math.floor(R);i<=Math.floor(R);i++){h+=Ln(P.X(i),0,P.X(i),H,i?'#e9e9e0':'#999',i?1:1.5)+Ln(0,P.Y(i),W,P.Y(i),i?'#e9e9e0':'#999',i?1:1.5);}return h;};
+  P.vec=function(x,y,c,w,x0,y0){x0=x0||0;y0=y0||0;return Ar(P.X(x0),P.Y(y0),P.X(x),P.Y(y),c,w);};
+  P.pt=function(x,y,c,r){return Ci(P.X(x),P.Y(y),r||5,c);};
+  P.h=function(q){return Ci(P.X(q.x),P.Y(q.y),9,q.c||'#2f6fed','#fff')+T(P.X(q.x)+12,P.Y(q.y)-10,q.n||'',{size:14,fill:q.c,w:700,anchor:'start'});};
+  P.poly=function(a,fill,st,op){return '<polygon points="'+a.map(function(p){return P.X(p[0])+','+P.Y(p[1]);}).join(' ')+'" fill="'+fill+'" fill-opacity="'+(op||0.3)+'" stroke="'+(st||'none')+'" stroke-width="2"/>';};
+  P.line=function(dx,dy,c,w,d){var m=3*R,l=Math.hypot(dx,dy);dx/=l;dy/=l;return Ln(P.X(-m*dx),P.Y(-m*dy),P.X(m*dx),P.Y(m*dy),c,w||2,d);};
+  P.txt=function(x,y,s,o){return T(P.X(x),P.Y(y),s,o);};
+  return P;}
+function mkDrag(P,pts,cb){var cur=-1,s=P.svg;
+  function pos(e){var r=s.getBoundingClientRect();return [(e.clientX-r.left)*P.W/r.width,(e.clientY-r.top)*P.H/r.height];}
+  function mv(e){if(cur<0)return;var p=pos(e),q=pts[cur];var x=(p[0]-P.W/2)/P.k,y=(P.H/2-p[1])/P.k;x=Math.max(-P.R,Math.min(P.R,x));y=Math.max(-P.R,Math.min(P.R,y));
+    if(!q.lockX)q.x=Math.round(x*10)/10;if(!q.lockY)q.y=Math.round(y*10)/10;cb(cur);}
+  s.addEventListener('pointerdown',function(e){var p=pos(e),best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot(P.X(q.x)-p[0],P.Y(q.y)-p[1]);if(d<bd){bd=d;best=i;}});if(bd<30){cur=best;try{s.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();mv(e);}});
+  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',function(){cur=-1;});s.addEventListener('pointercancel',function(){cur=-1;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function mv2(A,v){return [A[0][0]*v[0]+A[0][1]*v[1],A[1][0]*v[0]+A[1][1]*v[1]];}
+function mmul(A,B){return A.map(function(r){return B[0].map(function(_,j){var s=0;for(var k=0;k<B.length;k++)s+=r[k]*B[k][j];return s;});});}
+function mtxt(A){return '['+A.map(function(r){return '['+r.map(function(x){return f(x,2);}).join(', ')+']';}).join(', ')+']';}
+function det2(A){return A[0][0]*A[1][1]-A[0][1]*A[1][0];}
+function eig2(A){var tr=A[0][0]+A[1][1],d=det2(A),disc=tr*tr/4-d;
+  if(disc<-1e-12)return {real:false,re:tr/2,im:Math.sqrt(-disc),l:[]};var s=Math.sqrt(Math.max(0,disc));return {real:true,l:[tr/2+s,tr/2-s]};}
+function evec(A,l){var a=A[0][0]-l,b=A[0][1],c=A[1][0],d=A[1][1]-l,v;
+  if(Math.abs(a)>1e-9||Math.abs(b)>1e-9)v=[-b,a];else if(Math.abs(c)>1e-9||Math.abs(d)>1e-9)v=[-d,c];else v=[1,0];var n=nrm(v);return [v[0]/n,v[1]/n];}
+function mat2UI(box,A,cb,lim){lim=lim||3;box=$(box);box.innerHTML='';box.className='ctl';var ins=[];
+  'abcd'.split('').forEach(function(nm,i){var r=i>>1,c=i&1,w=document.createElement('span'),inp=document.createElement('input'),b=document.createElement('b');
+    w.appendChild(document.createTextNode(nm+'='));inp.type='range';inp.min=-lim;inp.max=lim;inp.step=0.1;inp.value=A[r][c];inp.style.width='105px';b.textContent=f(A[r][c],1);
+    inp.oninput=function(){A[r][c]=+inp.value;b.textContent=f(A[r][c],1);cb();};w.appendChild(inp);w.appendChild(b);box.appendChild(w);ins.push([inp,b]);});
+  return {set:function(M){for(var i=0;i<4;i++){var r=i>>1,c=i&1;A[r][c]=M[r][c];ins[i][0].value=M[r][c];ins[i][1].textContent=f(M[r][c],1);}cb();}};}
+function mkSteps(id,steps,note){var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};$(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};show();}
+function mkQuiz(id,qs){var box=$(id);qs.forEach(function(q,i){var d=document.createElement('div');d.className='q';d.innerHTML='<b>第 '+(i+1)+' 题　</b>'+q.q;
+  var fb=document.createElement('div');fb.className='fb';var bs=[];
+  q.o.forEach(function(t,j){var b=document.createElement('button');b.className='opt';b.innerHTML=t;bs.push(b);
+    b.onclick=function(){if(d.done)return;d.done=1;bs[q.a].className='opt right';if(j!==q.a)b.className='opt wrong';fb.style.display='block';fb.innerHTML=(j===q.a?'<span class="ok">答对了！</span> ':'<span class="bad">不对。</span> ')+q.w;};d.appendChild(b);});
+  d.appendChild(fb);box.appendChild(d);});}
+
+/* ---- 1 域 ---- */
+var fpOp='+';
+function fpDraw(){
+  var p=+$('fpP').value,op=fpOp,id=op==='+'?0:1,h='<table class="mat"><tr><th>'+(op==='+'?'+':'×')+'</th>';
+  for(var j=0;j<p;j++)h+='<th>'+j+'</th>';h+='</tr>';
+  for(var i=0;i<p;i++){h+='<tr><th>'+i+'</th>';for(var k=0;k<p;k++){var v=op==='+'?(i+k)%p:(i*k)%p;h+='<td'+(v===id?' style="background:#d3f9d8"':'')+'>'+v+'</td>';}h+='</tr>';}
+  $('fpTab').innerHTML=h+'</table>';
+  var inv=[],bad=[];
+  for(var a=1;a<p;a++){var b=-1;for(var x=1;x<p;x++)if(a*x%p===1){b=x;break;}if(b>0)inv.push(a+'⁻¹='+b);else bad.push(a);}
+  var q=+$('fpA').value,qs='';
+  if(q>=1&&q<p){var r=-1;for(var y=1;y<p;y++)if(q*y%p===1)r=y;qs='<br>你问的 a='+q+'：'+(r>0?'a⁻¹ = <b>'+r+'</b>（因为 '+q+'×'+r+' = '+(q*r)+' = '+((q*r-1)/p)+'×'+p+'+1）':'<span class="bad">没有倒数</span>（'+q+' 与 '+p+' 有公因数）');}
+  else if(q>=p)qs='<br>a 要小于 p。';
+  $('fpOut').innerHTML='p = <b>'+p+'</b>（'+(isPrime(p)?'质数':'合数')+'）。有倒数的非零数：'+(inv.join('，')||'无')+'。'+(bad.length?' <span class="bad">没有倒数的：'+bad.join('，')+'</span>。':'')+'<br>结论：'+(bad.length?'<span class="bad">❌ 不是域</span>（有数不能除）':'<span class="ok">✅ F'+p+' 是域</span>（每个非零数都能除）')+qs;
+}
+function isPrime(n){if(n<2)return false;for(var i=2;i*i<=n;i++)if(n%i===0)return false;return true;}
+$('fpP').onchange=fpDraw;$('fpA').oninput=fpDraw;$('fpPlus').onclick=function(){fpOp='+';fpDraw();};$('fpMul').onclick=function(){fpOp='*';fpDraw();};fpDraw();
+/* ---- 2 F2^3 ---- */
+var spSel={};
+function b3(n){return [(n>>2)&1,(n>>1)&1,n&1].join('');}
+function spanOf(a){var S=[0];a.forEach(function(v){var N=S.slice();S.forEach(function(s){var t=s^v;if(N.indexOf(t)<0)N.push(t);});S=N;});return S.sort();}
+function spDraw(){
+  var sel=[];for(var i=0;i<8;i++)if(spSel[i])sel.push(i);
+  var h='',h2='';for(var j=0;j<8;j++){h+='<span class="chip'+(spSel[j]?' on':'')+'" onclick="spSel['+j+']=!spSel['+j+'];spDraw()">'+b3(j)+'</span>';}
+  var S=spanOf(sel);for(var k=0;k<8;k++)h2+='<span class="chip'+(S.indexOf(k)>=0?' on':'')+'" style="cursor:default">'+b3(k)+'</span>';
+  $('spChips').innerHTML=h;$('spSpan').innerHTML=h2;
+  var d=Math.round(Math.log(S.length)/Math.LN2),indep=S.length===Math.pow(2,sel.length),o='你点亮了 <b>'+sel.length+'</b> 个向量，张成里有 <b>'+S.length+'</b> 个向量，维数 = log₂'+S.length+' = <b>'+d+'</b>。<br>线性无关？ '+(indep?'<span class="ok">是</span>（'+S.length+' = 2^'+sel.length+'）':'<span class="bad">否</span>（2^'+sel.length+' = '+Math.pow(2,sel.length)+' ≠ '+S.length+'，有多余的向量）');
+  if(sel.length>=2)o+='<br>例：'+b3(sel[0])+' + '+b3(sel[1])+' = '+b3(sel[0]^sel[1])+'（逐位相加，1+1=0）';
+  if(sel.length&&indep&&S.length===8)o+='<br><span class="ok">它们是 F₂³ 的一组基！</span>';
+  $('spOut').innerHTML=o;
+}
+function spSet(a){spSel={};a.forEach(function(x){spSel[x]=true;});spDraw();}
+$('sp1').onclick=function(){spSet([4,2,1]);};$('sp2').onclick=function(){spSet([6,3,5]);};$('sp3').onclick=function(){spSet([6,3]);};$('sp0').onclick=function(){spSet([]);};spSet([4,2,1]);
+/* ---- 3 公理检查 ---- */
+function rn(a){return Math.round((Math.random()*2-1)*a*100)/100;}
+var VS=[
+ {n:'整个平面 R²',mem:function(){return true;},samp:function(){return [rn(2),rn(2)];},shape:function(P){return '<rect width="'+P.W+'" height="'+P.H+'" fill="#2f6fed" fill-opacity=".15"/>';}},
+ {n:'过原点的直线 y = 2x',mem:function(x,y){return Math.abs(y-2*x)<1e-9;},samp:function(){var t=rn(2);return [t,2*t];},shape:function(P){return P.line(1,2,'#2f6fed',4);}},
+ {n:'不过原点的直线 y = 2x + 1',mem:function(x,y){return Math.abs(y-2*x-1)<1e-9;},samp:function(){var t=rn(2);return [t,2*t+1];},shape:function(P){return Ln(P.X(-3),P.Y(-5),P.X(3),P.Y(7),'#2f6fed',4);}},
+ {n:'第一象限 x≥0, y≥0',mem:function(x,y){return x>=-1e-9&&y>=-1e-9;},samp:function(){return [Math.abs(rn(2)),Math.abs(rn(2))];},shape:function(P){return '<rect x="'+P.X(0)+'" y="0" width="'+(P.W/2)+'" height="'+P.Y(0)+'" fill="#2f6fed" fill-opacity=".25"/>';}},
+ {n:'单位圆盘 x²+y²≤1',mem:function(x,y){return x*x+y*y<=1+1e-9;},samp:function(){var r=Math.sqrt(Math.random()),a=Math.random()*6.2832;return [r*Math.cos(a),r*Math.sin(a)];},shape:function(P){return '<circle cx="'+P.X(0)+'" cy="'+P.Y(0)+'" r="'+P.k+'" fill="#2f6fed" fill-opacity=".25"/>';}},
+ {n:'两条坐标轴的并集（xy=0）',mem:function(x,y){return Math.abs(x*y)<1e-9;},samp:function(){var t=rn(2);return Math.random()<.5?[t,0]:[0,t];},shape:function(P){return P.line(1,0,'#2f6fed',4)+P.line(0,1,'#2f6fed',4);}},
+ {n:'整点格（x,y 都是整数）',mem:function(x,y){return Math.abs(x-Math.round(x))<1e-9&&Math.abs(y-Math.round(y))<1e-9;},samp:function(){return [Math.round(rn(3)),Math.round(rn(3))];},shape:function(P){var s='';for(var i=-4;i<=4;i++)for(var j=-4;j<=4;j++)s+=P.pt(i,j,'#2f6fed',3);return s;}}
+];
+var vsP,vsEx=null;
+function vsDraw(){
+  var S=VS[+$('vsSel').value],s=vsP.grid()+S.shape(vsP);
+  if(vsEx){var e=vsEx;s+=vsP.vec(e.u[0],e.u[1],'#2f6fed',3)+(e.v?vsP.vec(e.v[0],e.v[1],'#2b8a3e',3):'')+vsP.pt(e.r[0],e.r[1],'#c92a2a',7)+vsP.txt(e.r[0],e.r[1]+0.4,e.lab,{size:13,fill:'#c92a2a',w:700});}
+  vsP.svg.innerHTML=s;
+}
+function vsRun(){
+  var S=VS[+$('vsSel').value],fa=0,fs=0;vsEx=null;var ea=null,es=null;
+  for(var i=0;i<300;i++){var u=S.samp(),v=S.samp(),c=Math.round((Math.random()*6-3)*10)/10;
+    var w=[u[0]+v[0],u[1]+v[1]];if(!S.mem(w[0],w[1])){fa++;if(!ea)ea={u:u,v:v,r:w,lab:'u+v 在 V 外'};}
+    var z=[c*u[0],c*u[1]];if(!S.mem(z[0],z[1])){fs++;if(!es)es={u:u,r:z,lab:c+'·u 在 V 外'};}}
+  var z0=S.mem(0,0);vsEx=ea||es;
+  $('vsOut').innerHTML='含零向量 (0,0)？ '+(z0?'<span class="ok">✅</span>':'<span class="bad">❌</span>')+'　加法封闭？ '+(fa?'<span class="bad">❌ 失败 '+fa+' 次</span>':'<span class="ok">✅ 通过</span>')+'　数乘封闭？ '+(fs?'<span class="bad">❌ 失败 '+fs+' 次</span>':'<span class="ok">✅ 通过</span>')+'<br>结论：'+((z0&&!fa&&!fs)?'<span class="ok">它是 R² 的子空间（向量空间）</span>':'<span class="bad">它不是向量空间</span>')+(vsEx?'。红点是第一个反例。':'。');
+  vsDraw();
+}
+vsP=Pl('vsSvg',4,420);VS.forEach(function(s,i){$('vsSel').innerHTML+='<option value="'+i+'">'+s.n+'</option>';});
+$('vsSel').onchange=function(){vsEx=null;$('vsOut').innerHTML='点“随机测 300 次”。';vsDraw();};$('vsRun').onclick=vsRun;$('vsOut').innerHTML='点“随机测 300 次”。';vsDraw();
+/* ---- 4 基 ---- */
+var bsPts=[{x:1.5,y:0.5,c:'#e8590c',n:'v₁'},{x:-0.5,y:1.5,c:'#2f6fed',n:'v₂'},{x:2.5,y:2,c:'#2b8a3e',n:'t'}],bsP=Pl('bsSvg',4,420);
+function bsDraw(){
+  var a=bsPts[0],b=bsPts[1],t=bsPts[2],d=a.x*b.y-a.y*b.x,s=bsP.grid(),dep=Math.abs(d)<0.05;
+  for(var i=-8;i<=8;i++){
+    s+=Ln(bsP.X(i*a.x-8*b.x),bsP.Y(i*a.y-8*b.y),bsP.X(i*a.x+8*b.x),bsP.Y(i*a.y+8*b.y),'#ffd8a8',1);
+    s+=Ln(bsP.X(i*b.x-8*a.x),bsP.Y(i*b.y-8*a.y),bsP.X(i*b.x+8*a.x),bsP.Y(i*b.y+8*a.y),'#a5c4ff',1);}
+  for(var m=-8;m<=8;m++)for(var n=-8;n<=8;n++){var x=m*a.x+n*b.x,y=m*a.y+n*b.y;if(Math.abs(x)<=4&&Math.abs(y)<=4)s+=bsP.pt(x,y,'#adb5bd',2.5);}
+  s+=bsP.vec(a.x,a.y,'#e8590c',3)+bsP.vec(b.x,b.y,'#2f6fed',3)+bsP.h(a)+bsP.h(b)+bsP.h(t);
+  bsP.svg.innerHTML=s;
+  var o='行列式 v₁ₓv₂ᵧ − v₁ᵧv₂ₓ = <b>'+f(d,2)+'</b>。';
+  if(dep)o+='<br><span class="bad">v₁、v₂ 几乎共线：线性相关，只能张成一条线，不是基（dim 只有 1）。</span>';
+  else{var ca=(t.x*b.y-t.y*b.x)/d,cb=(a.x*t.y-a.y*t.x)/d;o+='<br>t = <b>'+f(ca,2)+'</b>·v₁ + <b>'+f(cb,2)+'</b>·v₂，即 t 在这组基下的坐标是 (<b>'+f(ca,2)+'</b>, <b>'+f(cb,2)+'</b>)。验算：'+f(ca,2)+'×('+f(a.x,1)+','+f(a.y,1)+') + '+f(cb,2)+'×('+f(b.x,1)+','+f(b.y,1)+') = ('+f(ca*a.x+cb*b.x,2)+', '+f(ca*a.y+cb*b.y,2)+')。<br><span class="ok">v₁、v₂ 是一组基。</span>';}
+  $('bsOut').innerHTML=o;
+}
+mkDrag(bsP,bsPts,bsDraw);
+function bsSet(a,b){bsPts[0].x=a[0];bsPts[0].y=a[1];bsPts[1].x=b[0];bsPts[1].y=b[1];bsDraw();}
+$('bsStd').onclick=function(){bsSet([1,0],[0,1]);};$('bsSk').onclick=function(){bsSet([1,1],[1,-1]);};$('bsDep').onclick=function(){bsSet([1.5,1],[3,2]);};
+bsDraw();
+/* ---- 例题 ---- */
+mkSteps('ex1',[
+ {t:'问题：在 F₇ 里算 4 ÷ 3。除以 3 就是乘 3 的倒数，先找 3⁻¹。'},
+ {t:'把 3 乘 1…6 都算一遍，看谁得 1（mod 7）。',v:function(){var h='';for(var x=1;x<7;x++)h+='3×'+x+'='+(3*x)+' → '+(3*x%7)+(3*x%7===1?' ✅':'')+'　';return h;}},
+ {t:'3×5=15，15−14=1，所以 3⁻¹=5。',v:function(){return '4÷3 = 4×5 = 20，20 mod 7 = <b>'+(20%7)+'</b>。';}},
+ {t:'验算：3×6=18，18 mod 7 = 4 ✓，所以 6 就是 4÷3。',v:function(){return '3×'+(20%7)+' = '+(3*(20%7))+' ≡ '+(3*(20%7)%7)+' (mod 7)';}}
+],'质数模的世界里，每个非零数都有倒数，所以可以除法；找倒数就是在乘法表那一行找 1。');
+mkSteps('ex2',[
+ {t:'取 b₁=1, b₂=2, b₃=3，g(x)=(x−1)(x−2)(x−3)。fᵢ 是“去掉第 i 个因子”：f₁=(x−2)(x−3)，f₂=(x−1)(x−3)，f₃=(x−1)(x−2)。'},
+ {t:'把 x=b_j 代进每个 fᵢ，算出一张表（行 i，列 j）：',v:function(){var b=[1,2,3],h='<table class="mat"><tr><th>fᵢ(b_j)</th><th>x=1</th><th>x=2</th><th>x=3</th></tr>';for(var i=0;i<3;i++){h+='<tr><th>f'+(i+1)+'</th>';for(var j=0;j<3;j++){var v=1;for(var k=0;k<3;k++)if(k!==i)v*=(b[j]-b[k]);h+='<td'+(i===j?' style="background:#d3f9d8"':'')+'>'+v+'</td>';}h+='</tr>';}return h+'</table>';}},
+ {t:'反证：假设 a₁f₁+a₂f₂+a₃f₃ 是零多项式（对每个 x 都得 0），并且某个 aᵢ≠0。把 x=bᵢ 代入，其余项都含因子 (bᵢ−bᵢ)=0 消失，只剩 aᵢ·fᵢ(bᵢ)。',v:function(){return '例：取 i=2，x=2：a₁·0 + a₂·<b>'+((2-1)*(2-3))+'</b> + a₃·0 = −a₂，必须等于 0，所以 a₂=0。'; }},
+ {t:'fᵢ(bᵢ)=∏(bᵢ−bⱼ)（j≠i）不为 0，因为 b 互不相同；于是 aᵢ=0，与“aᵢ≠0”矛盾。所以 f₁,f₂,f₃ 线性无关；它们是次数 ≤2 的多项式空间（维数 3）里的 3 个无关向量，因此是基。'}
+],'只要把 x 代成 bᵢ，就能让别的项“消失”，这是证明无关的常用招；后面 Lagrange 插值直接用它。');
+mkSteps('ex3',[
+ {t:'F₂³ 里取 S={110,011,101}。先看它们相加：',v:function(){return '110+011 = '+b3(6^3)+'；再加 101 = <b>'+b3(6^3^5)+'</b>。三个全加起来是 000，系数全是 1（不全为 0），所以 S 线性相关。';}},
+ {t:'张成有多大？程序真的把所有组合拼一遍：',v:function(){var S=spanOf([6,3,5]);return '张成 = {'+S.map(b3).join(', ')+'}，共 '+S.length+' 个，维数 = <b>2</b>（不是 3）。S 不是基：缺了方向。';}},
+ {t:'扩成基：保留无关的 {110,011}，再添一个不在张成里的向量，比如 100。',v:function(){var S=spanOf([6,3,4]);return '{110,011,100} 的张成有 <b>'+S.length+'</b> 个 = 2³，且 2³=2^3 说明无关 → 这是 F₂³ 的一组基，dim=3。';}}
+],'无关的组可以不断添加“新方向”扩成基；相关组里一定有多余的向量；基的个数就是维数。');
+mkQuiz('quizBox',[
+ {q:'在模 6 的“数系”{0,1,2,3,4,5} 里，2 有乘法倒数吗？它是域吗？',o:['有，倒数是 3；是域','没有；不是域','有，倒数是 4；是域','没有；但仍是域'],a:1,w:'2×1=2, 2×2=4, 2×3=0, 2×4=2, 2×5=4，永远不得 1（因为 2 和 6 有公因数）。有一个非零数没倒数，所以不是域。'},
+ {q:'F₂³ 里取 {110, 011}，它们的张成里有几个向量？',o:['2','3','4','8'],a:2,w:'两个无关向量，系数各 0/1 共 2²=4 种：000,110,011,101。'},
+ {q:'R² 里最多能有几个线性无关的向量？',o:['1 个','2 个','3 个','无穷多个'],a:1,w:'dim(R²)=2，任何线性无关组不会超过 dim，3 个向量必有一个能被另两个拼出来。'}
+]);
+</script></body></html>

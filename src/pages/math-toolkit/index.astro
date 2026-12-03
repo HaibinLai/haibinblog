@@ -3,6 +3,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const base = import.meta.env.BASE_URL;
 const lessons = [
+  { icon: '🧱', hue: 200, id: 'l01-fields-vector-spaces', tag: 'L1', title: '域与向量空间', desc: '域、向量空间、基与维数，以及“模 p 算术”和有限域的直觉。' },
+  { icon: '🔀', hue: 170, id: 'l02-linear-transformations', tag: 'L2', title: '向量空间应用与线性变换', desc: '插值、秘密共享、纠错码；线性变换、核与像。' },
+  { icon: '🧭', hue: 140, id: 'l03-eigenvalues', tag: 'L3', title: '特征值与特征向量', desc: '“变换后方向不变”的向量；对角化与反复乘矩阵。' },
+  { icon: '📐', hue: 110, id: 'l04-orthogonality', tag: 'L4', title: '正交性与伴随', desc: '内积与夹角、正交基、Gram–Schmidt、伴随（转置）。' },
+  { icon: '🪞', hue: 80, id: 'l05-spectral-theorem', tag: 'L5', title: '实谱定理', desc: '对称矩阵的特征向量互相垂直；谱分解与 Rayleigh 商。' },
+  { icon: '🌀', hue: 50, id: 'l06-svd', tag: 'L6', title: '奇异值分解（SVD）', desc: '单位圆变椭圆：奇异值与左右奇异向量。' },
+  { icon: '🖼️', hue: 20, id: 'l07-svd-matrices', tag: 'L7', title: '矩阵的 SVD', desc: '瘦版与完整版 SVD，低秩近似与图像压缩。' },
+  { icon: '📈', hue: 350, id: 'l08-svd-applications', tag: 'L8', title: 'SVD 应用', desc: '最佳拟合子空间、主成分降维、Gershgorin 圆盘。' },
   { icon: '🎲', hue: 350, id: 'l09-probability-basics', tag: 'L9', title: '概率基础', desc: '期望、线性性、条件概率、独立性、通用哈希、二项分布与几何分布。' },
   { icon: '🎯', hue: 20, id: 'l10-probabilistic-method', tag: 'L10', title: '概率方法', desc: '“期望如此，所以一定存在”：最大割、k-CNF、优惠券收集、多项式恒等检验与完美匹配。' },
   { icon: '📉', hue: 40, id: 'l11-tail-inequalities-1', tag: 'L11', title: '尾部不等式（一）', desc: '方差、Markov 与 Chebyshev 不等式，以及随机图里 4-团的阈值。' },
@@ -11,16 +19,16 @@ const lessons = [
   { icon: '🔔', hue: 215, id: 'l14-continuous-probability-jl', tag: 'L14', title: '连续概率与 JL 引理', desc: 'σ-代数、高斯分布，以及随机投影降维的 Johnson–Lindenstrauss 引理。' },
   { icon: '🚶', hue: 260, id: 'l15-random-walks-1', tag: 'L15', title: '图上的随机游走（一）', desc: '击中时间、通勤时间、覆盖时间，以及 Cov ≤ 2m(n−1)。' },
   { icon: '⚡', hue: 295, id: 'l16-random-walks-2', tag: 'L16', title: '图上的随机游走（二）与电网络', desc: '平稳分布、电压电流与随机游走的对应、整学期小结。' },
-  { icon: '🔍', hue: 320, id: 'review-concentration', tag: '复习', title: '浓度与反浓度', desc: 'Hoeffding、Bernstein、McDiarmid，以及 Paley–Zygmund、Littlewood–Offord。' },
+  { icon: '🔍', hue: 320, id: 'review-concentration', tag: '复习', title: '浓度与反浓度', desc: 'Hoeffding、Bernstein、McDiarmid，以及 Paley–Zygmund、Littlewood–Offord。' }
 ];
 ---
 
-<BaseLayout title="Mathematical Toolkit · Haibin's Blog" description="TTIC 31150 Mathematical Toolkit 下半学期的互动笔记：概率基础、尾部不等式、随机游走。">
+<BaseLayout title="Mathematical Toolkit · Haibin's Blog" description="TTIC 31150 Mathematical Toolkit 的互动笔记：线性代数（L1–L8）与概率（L9–L16）。">
   <section class="mt-page content-shell">
     <header class="mt-header">
       <p class="mt-eyebrow">GLHF · INTERACTIVE NOTES</p>
       <h1>Mathematical Toolkit</h1>
-      <p>TTIC 31150 / CMSC 31150（Fall 2026）下半学期的学习笔记，主线是：概率基础 → 尾部不等式 → 随机游走。每一课都是可以拖滑块、点按钮的互动页：先看直觉，再动手玩，最后把公式翻成人话。</p>
+      <p>TTIC 31150 / CMSC 31150（Fall 2026）的学习笔记：前半是线性代数（L1–L8，从向量空间到 SVD），后半是概率（L9–L16，从概率基础、尾部不等式到随机游走）。每一课都是可以拖滑块、点按钮的互动页：先列出本课公式并逐个解释符号，再动手玩，最后做自测。</p>
       <p class="mt-note">讲解与演示为本人整理，课程内容归原课程与讲师所有。</p>
     </header>
     <div class="mt-grid">

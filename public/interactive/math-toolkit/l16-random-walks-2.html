@@ -34,11 +34,36 @@ th{background:#f1f3f5}
 .nav{display:flex;justify-content:space-between;margin-top:30px}
 .nav a{color:#2f6fed;text-decoration:none;font-weight:700}
 @media(max-width:600px){body{font-size:16px}input[type=range]{width:130px}}
+
+details.fcwrap>summary,details.gloss>summary{cursor:pointer;font-size:19px;font-weight:700;color:#2f6fed;margin-bottom:6px}
+.fc{background:#fff;border:1px solid #c5d8ff;border-left:6px solid #2f6fed;border-radius:12px;padding:10px 14px;margin:12px 0}
+.fc h4{margin:0 0 6px;font-size:17px;color:#e8590c}
+.fc .eq{font:600 18px/1.6 Consolas,"Microsoft YaHei",monospace;background:#f6f9ff;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto}
+.fc table.sym{width:100%;font-size:15px;margin:6px 0}
+.fc table.sym td{text-align:left}.fc table.sym td:first-child{white-space:nowrap;font-family:Consolas,monospace;font-weight:700;color:#2f6fed;width:1%}
+.fc .say{background:#fff3bf;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .ex{background:#f4fbf4;border-left:4px solid #2b8a3e;border-radius:0 8px 8px 0;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .where{font-size:15px;margin-top:6px}.fc .where a{color:#2f6fed;font-weight:700;text-decoration:none}
+.gloss ul{margin:4px 0;padding-left:20px}.gloss li{margin:3px 0}
+.watch{background:#fff8e6;border:1px dashed #f08c00;border-radius:10px;padding:8px 12px;margin:10px 0 4px;font-size:15.5px}
+.hint{font-size:14.5px;color:#444;background:#eef8ef;border-left:4px solid #2b8a3e;padding:6px 10px;border-radius:0 8px 8px 0;margin:8px 0 2px}
 </style></head><body><div class="wrap">
 
 <h1>L16 随机游走（2）：电网络 → 马尔可夫链 → 快速混合</h1>
 <div class="card hero"><b>这一课一句话：</b>先把上节课"电压 = 概率、通勤时间 = 2m × 电阻"再玩透一遍；然后把"图上随机游走"推广成<b>马尔可夫链</b>（用一个表格 P 描述"今天在哪、明天去哪"），问：<b>要走多少步，才能让你的位置分布和"长期分布"几乎没区别？</b>答案藏在一个矩阵的特征值里。</div>
 <div class="card"><b>本课路线：</b>① 回顾 → ② 电网络再玩一遍（电池电压、电压=概率、读电阻）→ ③ 定理 3.1 的证明复习 → ④ 马尔可夫链（转移矩阵 P、qP、平稳分布）→ ⑤ 对称链 → ⑥ 快速混合定理与证明 → ⑦ 整学期小结与期末考试提醒。</div>
+
+<details open class="card gloss"><summary>🧰 先备知识 / 术语表（刚学完基础概率就够了）</summary><ul><li><b>概率与分布</b>："占比"。把所有可能结果的概率列成一排、加起来 = 1，就叫一个<b>分布</b>。例：今天在"写作业/邮件/网页"的概率 (0.9, 0.1, 0)。</li><li><b>向量（Vector）</b>：就是"一排数"。(0.9, 0.1, 0) 是一个 3 维行向量；把一个概率分布写成向量，用 q 表示。</li><li><b>矩阵（Matrix）</b>：一个数字表格，n×n 就是 n 行 n 列。P<sub>ij</sub> 表示"第 i 行第 j 列"那个格子。行向量乘矩阵：qP 的第 j 个数 = Σ<sub>i</sub> q<sub>i</sub>·P<sub>ij</sub>（用 q 的每个数去加权 P 的每一行再加起来）。</li><li><b>图、度数、邻居</b>：点 = 路口，边 = 马路；deg(v) = 点 v 连着几条边；n = 点数，m = 边数；"邻居"= 用一条边直接相连的点。</li><li><b>电压、电流、电阻</b>：水渠比喻：电压 = 水位高度，电流 = 水流量，电阻 = 管子阻力。欧姆定律 V = I·R。本课每条边的电阻默认 1 欧姆。</li><li><b>特征值 / 特征向量</b>：对一个矩阵 P，若某个向量 v 乘上 P 后<b>方向不变，只是被拉长 λ 倍</b>（vP = λv），v 叫特征向量，λ 叫特征值。例：vP = 0.5v 说明每走一步 v 就缩小一半。</li><li><b>距离（范数）</b>：‖x‖₂ = √(各分量平方和)，就是平面上两点间的直线距离的推广；|x|₁ = 各分量绝对值之和。用来衡量"两个分布差多远"。</li></ul></details>
+<details open class="card fcwrap" id="formulas"><summary>📌 本课公式卡（先看懂这几条，再去玩下面的小游戏）</summary><div class="small" style="color:#555;font-size:14.5px">每张卡都有：公式 → 每个符号是什么 → 大白话 → 代数字算一遍 → 去哪个小游戏里亲眼看到它。</div>
+<div class="fc"><h4>① 邻居平均原理：电压 = 概率</h4><div class="eq">V<sub>u</sub> = (1/deg u) · Σ<sub>v∼u</sub> V<sub>v</sub>　　V<sub>A</sub> = 1，V<sub>B</sub> = 0</div><table class="sym"><tr><td>V<sub>u</sub></td><td>点 u 的电压；同时也等于"从 u 出发的随机游走先到 A 再到 B"的概率 p<sub>u</sub></td></tr><tr><td>v∼u</td><td>v 是 u 的邻居</td></tr><tr><td>Σ<sub>v∼u</sub></td><td>对 u 的所有邻居求和；除以 deg(u) 就是取平均</td></tr><tr><td>A, B</td><td>电池的正、负极（电压固定为 1、0 的两个点）</td></tr></table><div class="say"><b>大白话：</b>没接电池的点，电压 = 邻居电压的平均；随机游走先到 A 的概率 = 邻居的该概率的平均。两个方程完全一样，所以答案一样。</div><div class="ex"><b>带数字的小例子：</b>四点路径 A—x—y—B：x = (1+y)/2，y = (x+0)/2 ⇒ x = 2/3，y = 1/3。含义：从 x 出发先到 A 的概率是 2/3。</div><div class="where">🎮 在哪玩：<a href="#s2">第 2 节 动手玩 B（反复取平均）</a></div></div>
+<div class="fc"><h4>② 通勤时间 = 2m × 有效电阻</h4><div class="eq">C<sub>uv</sub> = H<sub>uv</sub> + H<sub>vu</sub> = 2m · R<sub>uv</sub></div><table class="sym"><tr><td>C<sub>uv</sub></td><td>通勤时间：从 u 走到 v 再走回 u 的平均步数</td></tr><tr><td>H<sub>uv</sub></td><td>击中时间：从 u 出发平均几步才第一次踩到 v</td></tr><tr><td>m</td><td>图的边数</td></tr><tr><td>R<sub>uv</sub></td><td>有效电阻 = 电池电压 ÷ 总电流</td></tr></table><div class="say"><b>大白话：</b>随机游走"来回一趟"要多久，等于 2m 乘以这两点之间的"电阻"。电阻大，路就难走。</div><div class="ex"><b>带数字的小例子：</b>三角形：m=3，两顶点间 R = 1 与 2 并联 = 2/3，所以 C = 2×3×2/3 = 4（每个方向 H=2）。</div><div class="where">🎮 在哪玩：<a href="#s3">第 3 节 动手玩（验证 I = 2m）</a></div></div>
+<div class="fc"><h4>③ 转移矩阵 P 与"走一步"qP</h4><div class="eq">P<sub>ij</sub> = P[下一步在 j | 现在在 i]　　(qP)<sub>j</sub> = Σ<sub>i</sub> q<sub>i</sub> · P<sub>ij</sub></div><table class="sym"><tr><td>P<sub>ij</sub></td><td>现在在状态 i，下一步跳到状态 j 的概率（矩阵第 i 行第 j 列）；每行加起来 = 1</td></tr><tr><td>q</td><td>行向量：q<sub>i</sub> = 现在在状态 i 的概率</td></tr><tr><td>qP</td><td>走一步以后的分布（也是行向量）</td></tr><tr><td>Σ<sub>i</sub></td><td>对所有状态 i 求和：把"从各个状态流进 j"的概率加起来</td></tr><tr><td>P[…|…]</td><td>"在已知…的条件下…的概率"</td></tr></table><div class="say"><b>大白话：</b>把分布 q 当作"一堆沙子"，每个状态的沙子按 P 那一行的比例分给各状态；qP 就是分完以后每个状态的沙子量。</div><div class="ex"><b>带数字的小例子：</b>默认表：第一行 (0.9, 0.1, 0)，第二行 (0.2, 0.7, 0.1)，第三行 (0.2, 0.2, 0.6)。q=(1,0,0)：qP = (0.9, 0.1, 0)。再走一步，写作业 = 0.9×0.9 + 0.1×0.2 = 0.83；邮件 = 0.9×0.1 + 0.1×0.7 = 0.16；网页 = 0.1×0.1 = 0.01。三个相加 = 1 ✓。</div><div class="where">🎮 在哪玩：<a href="#s4">第 4 节 动手玩（改 P 看分布）</a></div></div>
+<div class="fc"><h4>④ 平稳分布</h4><div class="eq">π = πP　　图上随机游走：π(v) = deg(v) / (2m)</div><table class="sym"><tr><td>π</td><td>行向量：长期站在各状态的概率</td></tr><tr><td>πP</td><td>π 走一步之后的分布；等于 π 说明"再走也不变"</td></tr><tr><td>deg(v)</td><td>点 v 的度数</td></tr><tr><td>2m</td><td>所有度数之和，保证 π 加起来 = 1</td></tr><tr><td>特征值 1</td><td>π 是 P 的、特征值为 1 的"左特征向量"（πP = 1·π）</td></tr></table><div class="say"><b>大白话：</b>先把沙子按 π 分好，再让大家按 P 搬一轮，每个状态的沙子量还是原来那么多——这个分法就是平稳的。</div><div class="ex"><b>带数字的小例子：</b>默认表的 π = (2/3, 4/15, 1/15)：检验"写作业"这一格 = (2/3)(0.9) + (4/15)(0.2) + (1/15)(0.2) = 0.6 + 0.0533 + 0.0133 = 0.6667 = 2/3 ✓。</div><div class="where">🎮 在哪玩：<a href="#s4">第 4 节两个动手玩（改 P、验证 deg/2m）</a></div></div>
+<div class="fc"><h4>⑤ P 不会放大绝对值总量：|vP|₁ ≤ |v|₁（所以特征值 |λ| ≤ 1）</h4><div class="eq">|vP|₁ ≤ |v|₁　　若 vP = λv，则 |λ| ≤ 1</div><table class="sym"><tr><td>v</td><td>一个允许有正有负的行向量</td></tr><tr><td>|v|₁</td><td>各分量绝对值之和 Σ|v<sub>i</sub>|</td></tr><tr><td>P</td><td>转移矩阵，每行和 = 1，元素 ≥ 0</td></tr><tr><td>λ</td><td>特征值（vP = λv 中的那个倍数）</td></tr></table><div class="say"><b>大白话：</b>正负数相加会抵消，而 P 只是"重新分配"，不会凭空放大绝对值总量。</div><div class="ex"><b>带数字的小例子：</b>v = (1, −1, 0)，用默认 P：vP = (0.9−0.2, 0.1−0.7, −0.1) = (0.7, −0.6, −0.1)。|vP|₁ = 0.7+0.6+0.1 = 1.4 ≤ |v|₁ = 2 ✓。</div><div class="where">🎮 在哪玩：<a href="#s4">第 4 节最后一个动手玩（随机抽 v）</a></div></div>
+<div class="fc"><h4>⑥ 对称链：均匀分布是平稳分布</h4><div class="eq">P<sub>ij</sub> = P<sub>ji</sub> ⇒ π = (1/n, 1/n, …, 1/n)</div><table class="sym"><tr><td>P<sub>ij</sub> = P<sub>ji</sub></td><td>P 关于对角线对称：i→j 的概率 = j→i 的概率</td></tr><tr><td>n</td><td>状态个数</td></tr><tr><td>1/n</td><td>每个状态等可能</td></tr><tr><td>列和</td><td>对称使每一列的和也等于 1（因为列 j 就是行 j）</td></tr></table><div class="say"><b>大白话：</b>来去对称的"公平搬运"不会让哪个地方越堆越高，最后大家一样多。</div><div class="ex"><b>带数字的小例子：</b>3 个状态：留在原地 ½，去另外每个状态 ¼，P 对称。π = (⅓,⅓,⅓)：第 j 个数 = ⅓·½ + ⅓·¼ + ⅓·¼ = ⅓ ✓。</div><div class="where">🎮 在哪玩：<a href="#s5">第 5 节（用上一节"验证 π=πP"的动手玩，选对称图）</a></div></div>
+<div class="fc"><h4>⑦ 快速混合：距离每步缩小 |λ₂| 倍</h4><div class="eq">‖q(T) − π‖₂ ≤ |λ₂|<sup>T</sup></div><table class="sym"><tr><td>q(T)</td><td>走 T 步以后的分布 = q(0)·P<sup>T</sup></td></tr><tr><td>π</td><td>平稳分布（长期分布）</td></tr><tr><td>‖ · ‖₂</td><td>两个分布之间的欧氏距离：各分量差的平方和再开方</td></tr><tr><td>T</td><td>走的步数</td></tr><tr><td>λ₂</td><td>和 π 垂直的特征向量里绝对值最大的特征值（第二大特征值）</td></tr><tr><td>|λ₂|<sup>T</sup></td><td>"每步缩小到 |λ₂| 倍"，T 步后缩小到 |λ₂| 的 T 次方</td></tr></table><div class="say"><b>大白话：</b>|λ₂| 是"每走一步，距离平稳还剩百分之几"；|λ₂| 越小，混合越快。</div><div class="ex"><b>带数字的小例子：</b>两个状态：P = [[0.75, 0.25],[0.25, 0.75]]，π = (½,½)，λ₂ = 0.5。从 q(0)=(1,0)：q(1) = (0.75, 0.25)，距离 = ‖(0.25, −0.25)‖₂ = 0.354 ≤ 0.5 ✓；q(2) = (0.625, 0.375)，距离 = 0.177 ≤ 0.25 ✓。</div><div class="where">🎮 在哪玩：<a href="#s6">第 6 节 动手玩（立方体 + 蓝线/橙线）</a></div></div>
+<div class="fc"><h4>⑧ 混合时间 T = O(log n / ε)</h4><div class="eq">|λ₂| ≤ 1 − ε ⇒ T = c · ln n / ε 时，距离 ≤ 1/n<sup>c</sup></div><table class="sym"><tr><td>ε</td><td>特征值间隙：1 − |λ₂|</td></tr><tr><td>n</td><td>状态总数</td></tr><tr><td>ln n</td><td>n 的自然对数</td></tr><tr><td>c</td><td>你想要的精度常数（c 越大越精确）</td></tr><tr><td>(1−ε)<sup>T</sup> ≤ e<sup>−εT</sup></td><td>用到的不等式：1−ε ≤ e<sup>−ε</sup></td></tr></table><div class="say"><b>大白话：</b>只要每步都能缩小一个固定比例，缩小到"只剩 1/n 的 c 次方"所需的步数只和 ln n 成正比——哪怕 n 是天文数字，ln n 也很小。</div><div class="ex"><b>带数字的小例子：</b>ε = 0.1，n = 1000，c = 1：T = ln1000/0.1 = 6.91/0.1 ≈ 70。检验：0.9<sup>70</sup> = e<sup>70·ln0.9</sup> = e<sup>−7.37</sup> ≈ 0.0006 ≤ 1/1000 ✓。</div><div class="where">🎮 在哪玩：<a href="#s6">第 6 节 动手玩（拖 d 看下降速度）</a></div></div>
+</details>
 
 <h2>1. 回顾上节课</h2>
 <div class="card sec-intu"><span class="tag">🧠 四句话回顾</span>
@@ -47,15 +72,16 @@ th{background:#f1f3f5}
 • 把"状态"放在有向边上，平稳分布是 2m 条有向边上均匀；换成点：每点概率 ∝ 度数，π(v)=deg(v)/2m。<br>
 • 电网络：电压=先到 A 的概率；C<sub>uv</sub> = 2m·R<sub>uv</sub>。</div>
 
-<h2>2. 电网络再玩一遍（"看起来完全不相干"的东西）</h2>
+<h2 id="s2">2. 电网络再玩一遍（"看起来完全不相干"的东西）</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 给每条边装一个电阻（本课默认 1 欧姆），在 A、B 两点接电池：A 比 B 高 V<sub>batt</sub>。于是每个点有"高度"（电压，也叫电势 potential），每条边有"水流"（电流）。<br>
 <b>电压像高度，电流像水往低处流，电阻像水车 / 滤网。</b>两条规则：基尔霍夫（没接电池的点，流进=流出）；欧姆 V=I·R（边上的高度差 = 电流 × 电阻）。<br>
 有效电阻 R<sub>uv</sub> = 电池电压 ÷ 总电流。</div>
+<div class="watch">👀 <b>你要观察什么：</b>拖 V<sub>batt</sub> 滑块。你应该看到：总电流 I 随着电压成比例变大，但 R = V/I 一直不变，说明电阻只取决于图的形状（欧姆定律 V=IR）。换图和 A、B 再试，对应公式卡 ① 的"电压"与卡 ② 的 R。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 A：拖电池电压——电流跟着等比例变，但 R = V/I 不变</span>
-<div class="ctl">图：<select id="a_sel"></select> A=<select id="a_a"></select> B=<select id="a_b"></select>　V<sub>batt</sub>=<input type="range" id="a_v" min="1" max="10" value="1"> <b id="a_vv">1</b> 伏</div>
+<div class="ctl">图：<select id="a_sel"></select> 正极 A=<select id="a_a"></select> 负极 B=<select id="a_b"></select>　V<sub>batt</sub>（电池电压）=<input type="range" id="a_v" min="1" max="10" value="1"> <b id="a_vv">1</b> 伏</div>
 <svg id="a_svg" viewBox="0 0 420 230"></svg>
-<div class="out" id="a_out"></div></div>
+<div class="out" id="a_out"></div><div class="hint">📖 <b>读图提示：</b>橙色箭头 = 电流方向，边上的数 = 电流；R = 电池电压 ÷ 总电流。三角形两顶点时 R 应该是 2/3。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 欧姆定律 V=IR 是"一次函数"：电压翻倍，电流翻倍，所以<b>电阻（比值）不变</b>——它只取决于图的形状。<br>
 你拖的滑块就是 V<sub>batt</sub>。橙色箭头指向水流方向，数字是该边电流（= 两端电压差，因为 R=1）。<br>
@@ -68,23 +94,25 @@ th{background:#f1f3f5}
 没接电池的点，水流进流出相等 ⇒ 电压 = 邻居电压的<b>平均</b>。<br>
 随机游走：从 v 出发，先到 A 的概率 p<sub>v</sub>：第一步等概率去邻居 ⇒ p<sub>v</sub> = 邻居 p 的<b>平均</b>；p<sub>A</sub>=1，p<sub>B</sub>=0。<br>
 两个问题的方程一模一样，所以 V<sub>u</sub> = p<sub>u</sub>。</div>
+<div class="watch">👀 <b>你要观察什么：</b>点"平均 1 轮"几次，再点"平均 20 轮"。你应该看到：每个点的数字（电压）一轮轮在变，最后停下来，误差趋近 0；再点"随机游走验证"，两行数几乎相同。这就是公式卡 ① 的"电压 = 邻居平均 = 概率"。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 B：一遍遍"取邻居平均"，电压就自己长出来了；再用随机游走验证</span>
-<div class="ctl">图：<select id="b_sel"></select> A=<select id="b_a"></select> B=<select id="b_b"></select></div>
+<div class="ctl">图：<select id="b_sel"></select> 正极 A（固定 1）=<select id="b_a"></select> 负极 B（固定 0）=<select id="b_b"></select></div>
 <div class="ctl"><button id="b_1">平均 1 轮</button><button id="b_2">平均 20 轮</button><button id="b_r" class="gray">重置</button><button id="b_s" class="alt">随机游走验证（每点 3000 次）</button></div>
 <svg id="b_svg" viewBox="0 0 420 230"></svg>
-<div class="out" id="b_out"></div></div>
+<div class="out" id="b_out"></div><div class="hint">📖 <b>读图提示：</b>图上点的数字是当前电压；"最大误差"趋近 0 说明已经收敛；随机游走验证表的两行越接近，说明电压 = 概率。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>p<sub>u</sub> = (1/deg u)·Σ<sub>v∼u</sub> p<sub>v</sub>（u 不是 A 或 B），p<sub>A</sub>=1，p<sub>B</sub>=0</b>。<br>
 Σ<sub>v∼u</sub> 是"对 u 的所有邻居求和"，除以 deg(u) 就是平均。"平均 1 轮"按钮就是反复把每个自由点换成邻居的平均，直到不再变化——这时它同时满足电压方程和概率方程。<br>
 补充（课上提过）：这个解也是"最小化 Σ<sub>边</sub>(p<sub>u</sub>−p<sub>v</sub>)²（A 处 1、B 处 0）"的最优解：越"平滑"能量越小。</div>
 
-<h2>3. 通勤时间 = 2m × 有效电阻（定理 3.1 复习）</h2>
+<h2 id="s3">3. 通勤时间 = 2m × 有效电阻（定理 3.1 复习）</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 <b>定理：每边 1 欧姆的连通图，C<sub>uv</sub> = 2m·R<sub>uv</sub>。</b>例：n 点路径两端，R=n−1，C=2(n−1)²。邻居 u、v：R ≤ 1（那条边和图的其余部分并联），所以 C ≤ 2m——这正是上节课主引理的另一个证明。<br>
 证明用"两个思想实验相加"：实验 1，把每点 x 的电压设为 H<sub>xv</sub>（v 接地）；实验 2，对 u 做同样的事但电池反接；相加后中间点全抵消。</div>
+<div class="watch">👀 <b>你要观察什么：</b>选图、起点 u、终点 v。你应该看到：表里"用 H 拼出来的电压"和"直接解电路的电压"两列一样；下方的电流 I 恰好等于 2m。把 I 和 V=C<sub>uv</sub> 代入 V=I·R 就得到公式卡 ② 的 C=2mR。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：在 u、v 间接一块电压 C<sub>uv</sub> 的电池，每个点 x 的电压是否等于 H<sub>xv</sub> − H<sub>xu</sub> + H<sub>vu</sub>？流出 u 的电流是否是 2m？</span>
-<div class="ctl">图：<select id="c_sel"></select> u=<select id="c_u"></select> v=<select id="c_v"></select></div>
-<div class="out" id="c_out"></div></div>
+<div class="ctl">图：<select id="c_sel"></select> 起点 u=<select id="c_u"></select> 终点 v=<select id="c_v"></select></div>
+<div class="out" id="c_out"></div><div class="hint">📖 <b>读图提示：</b>表里第 2 列（用击中时间拼出）和第 3 列（解电路）应该完全一样；I = 2m 是证明的关键。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 H<sub>xv</sub> = 从 x 到 v 的击中时间。表格第 2 列是用 H 拼出来的公式，第 3 列是直接解电路（把 u 钉在 C<sub>uv</sub>、v 钉在 0）得到的电压，<b>两列相同</b>。<br>
 电流 I = 2m 和 V = C<sub>uv</sub> 代入 V=I·R<sub>uv</sub> 即 C<sub>uv</sub> = 2m·R<sub>uv</sub>。</div>
@@ -92,16 +120,17 @@ H<sub>xv</sub> = 从 x 到 v 的击中时间。表格第 2 列是用 H 拼出来
 <h3>课上例题 2：定理 3.1 的证明（含两个关键引理）</h3>
 <div class="card" id="exB"></div>
 
-<h2>4. 马尔可夫链：把"随机游走"推广到任意转移概率</h2>
+<h2 id="s4">4. 马尔可夫链：把"随机游走"推广到任意转移概率</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 你打算写作业，但很容易分心：在"写作业"状态下，90% 继续写、10% 去查邮件；在"邮件"状态下，20% 回去写、70% 继续看、10% 去刷网页；在"网页"状态下，20% 回去写、20% 看邮件、60% 继续刷。<br>
 这就是一个<b>马尔可夫链（Markov chain）</b>：n 个状态，每步按"当前状态对应的那一行概率"跳到下一个状态，<b>只依赖当前状态，不依赖过去</b>。图上随机游走是它的特例（从 i 到每个邻居概率 1/deg i）。</div>
+<div class="watch">👀 <b>你要观察什么：</b>先点"走 20 步"，再改 P 里的数字（每行和要 = 1），换起点再走。你应该看到：无论从哪个状态出发，分布最后都趋向同一个 π（默认是 (0.667, 0.267, 0.067)）。这说明 qP 不断重复，会收敛到平稳分布（公式卡 ③④）。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：改转移概率 P，选起点，点"走一步"，看你在三个状态的概率怎么变，最终趋向哪里</span>
 <div style="overflow-x:auto"><table id="d_tab"></table></div>
-<div class="ctl">起点：<button id="d_s0" class="gray">写作业</button><button id="d_s1" class="gray">邮件</button><button id="d_s2" class="gray">网页</button>
+<div class="ctl">起点（现在站在哪个状态，那个状态概率 = 1）：<button id="d_s0" class="gray">写作业</button><button id="d_s1" class="gray">邮件</button><button id="d_s2" class="gray">网页</button>
 <button id="d_1">走 1 步</button><button id="d_20" class="alt">走 20 步</button></div>
 <svg id="d_svg" viewBox="0 0 420 200"></svg>
-<div class="out" id="d_out"></div></div>
+<div class="out" id="d_out"></div><div class="hint">📖 <b>读图提示：</b>柱子/数字是三个状态的概率，每走一步就更新一次；最终趋向的稳定值就是 π。红字提示说明某行和不等于 1。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>转移矩阵 P</b>：n×n 的表，<b>P<sub>ij</sub> = 现在在状态 i，下一步去状态 j 的概率</b>。所以每个数 ≥ 0，<b>每一行加起来 = 1</b>（上面的表如果你把某行改得不等于 1，会有红字提示）。<br>
 <b>q</b>：一排数（行向量），q<sub>i</sub> = 现在在状态 i 的概率。走一步以后的分布是 <b>qP</b>：新的第 j 个数 = Σ<sub>i</sub> q<sub>i</sub>·P<sub>ij</sub>（"从各状态流进 j 的概率总和"）。<br>
@@ -114,18 +143,20 @@ H<sub>xv</sub> = 从 x 到 v 的击中时间。表格第 2 列是用 H 拼出来
 • 反例：连通的<b>二部图</b>（点分左右两堆，边只在两堆之间）上的随机游走是不可约但<b>周期的</b>：从左边出发，偶数步一定在左边，奇数步一定在右边，永远不会"到处都有概率"。给每个点加<b>自环</b>（有概率原地不动）就变成非周期。（下面"快速混合"的滑块可以亲眼看到。）<br>
 • <b>平稳分布 π</b>：满足 <b>π = πP</b> 的分布；用线性代数的话说，π 是 P 的、特征值为 1 的<b>左特征向量</b>（"特征向量" = 乘上矩阵后只被拉长/缩短、方向不变的向量；这里被拉长了 1 倍，即不变）。</div>
 
+<div class="watch">👀 <b>你要观察什么：</b>选不同的图。你应该看到：π = deg/2m 与 πP 的两行数完全一样（"最大差"约 0）；度数处处相同的图 P 是对称的（公式卡 ④⑥）。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：图上随机游走就是马尔可夫链，P<sub>ij</sub> = 1/deg(i)（i、j 相邻）。验证 π = deg/2m 满足 π = πP</span>
 <div class="ctl">图：<select id="e_sel"></select></div>
 <div style="overflow-x:auto" id="e_tab"></div>
-<div class="out" id="e_out"></div></div>
+<div class="out" id="e_out"></div><div class="hint">📖 <b>读图提示：</b>两行向量一样（最大差约 0）说明 π = πP 成立；"P 是否对称"告诉你均匀分布是不是平稳分布。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 验证 π<sub>j</sub> = Σ<sub>i∼j</sub> π<sub>i</sub>·(1/deg i) = Σ<sub>i∼j</sub> (deg i/2m)(1/deg i) = deg(j)/(2m)：j 有 deg(j) 个邻居，每个贡献 1/(2m)。这就是上节课"点上概率 ∝ 度数"的另一种说法。<br>
 <b>所以平稳分布 π=πP 就是"特征值 1"。它也是最大的特征值：</b>对任何向量 v（可以有负数），|v|<sub>1</sub>（绝对值之和）乘上 P 不会变大：|vP|<sub>1</sub> = Σ<sub>j</sub>|Σ<sub>i</sub> v<sub>i</sub>P<sub>ij</sub>| ≤ Σ<sub>i</sub>|v<sub>i</sub>|Σ<sub>j</sub>P<sub>ij</sub> = Σ<sub>i</sub>|v<sub>i</sub>| = |v|<sub>1</sub>（用到每行和为 1）。若 vP=λv，则 |λ||v|<sub>1</sub> ≤ |v|<sub>1</sub>，故 |λ| ≤ 1。</div>
+<div class="watch">👀 <b>你要观察什么：</b>多点几次"随机抽一个 v"。你应该看到：|vP|₁ 永远不大于 |v|₁；当 v 全非负时两者相等，有正有负时变小（抵消）。对应公式卡 ⑤。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：随机抽一个带正负号的 v，对课件里的 P 验证 |vP|₁ ≤ |v|₁</span>
 <div class="ctl"><button id="f_go" class="alt">随机抽一个 v</button></div>
-<div class="out" id="f_out"></div></div>
+<div class="out" id="f_out"></div><div class="hint">📖 <b>读图提示：</b>|vP|₁ ≤ |v|₁ 打勾说明成立；"全是非负数"时等号成立。</div></div>
 
-<h2>5. 对称马尔可夫链</h2>
+<h2 id="s5">5. 对称马尔可夫链</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 如果表 P 关于对角线对称（P<sub>ij</sub> = P<sub>ji</sub>），就叫<b>对称马尔可夫链</b>。典型例子：每个点度数都相同的图上的随机游走（比如圈、完全图、立方体）。<br>
 对称时"每一列的和也是 1"，所以<b>均匀分布 (1/n,…,1/n) 一定是平稳分布</b>：它乘 P，第 j 个数 = (1/n)·(第 j 列的和) = 1/n。<br>
@@ -133,15 +164,16 @@ H<sub>xv</sub> = 从 x 到 v 的击中时间。表格第 2 列是用 H 拼出来
 <div class="card sec-math"><span class="tag">📐 说人话</span>
 我们本课专注对称链，因为对称矩阵有好性质（线性代数中的"谱定理"，直接用）：<b>特征值都是实数，并且可以选出一组互相垂直的特征向量 v₁=π, v₂, …, vₙ</b>。"互相垂直"就是两两点积为 0，像平面上的 x 轴和 y 轴那样；这样任何向量都可以"拆成沿各个垂直方向的分量"。下面的证明就靠这个拆分。</div>
 
-<h2>6. 快速混合（Rapid mixing）</h2>
+<h2 id="s6">6. 快速混合（Rapid mixing）</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 有些马尔可夫链的"状态"是指数级多的，比如"n 个开关的所有开/关组合"有 2ⁿ 个状态。你不可能把它们全走一遍（走遍需要 ≥ 2ⁿ 步），但也许<b>很快</b>就能让"你现在在哪"的概率分布和长期分布 π 几乎一样（模拟退火等算法用的就是这个）。<br>
 <b>快速混合</b>：从任何起点出发，polylog(n) 步（即 (log n)的若干次方步）就接近平稳分布。注意"接近平稳"比"走遍"快得多。<br>
 典型例子：<b>立方体 {0,1}ᵈ 上的游走</b>（n=2ᵈ 个状态，每步改一位）。为了非周期，每步以概率 h 原地不动（课上取 ½）。它等价于："随机选一个坐标，把它换成随机的 0/1"。（检查：选中第 i 位并换成随机位，位会变的概率是 ½，所以去每个邻居概率 1/(2d)，原地 ½。）</div>
+<div class="watch">👀 <b>你要观察什么：</b>把 h 拖到 0：蓝线（实际距离）不下降，因为链是周期的。把 h 拖到 0.5：蓝线迅速下降，且总在橙线（理论上界 |λ₂|ᵀ）下方。再把 d 拖大：下降变慢，但仍然很快。对应公式卡 ⑦⑧。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：立方体上的游走，从全 0 出发。拖 d（n=2ᵈ）和"原地不动概率 h"，看离平稳分布的距离多快下降</span>
-<div class="ctl">d=<input type="range" id="g_d" min="1" max="8" value="5"> <b id="g_dv">5</b>　h=<input type="range" id="g_h" min="0" max="0.9" step="0.05" value="0.5"> <b id="g_hv">0.5</b></div>
+<div class="ctl">d（开关个数，状态数 n=2ᵈ）=<input type="range" id="g_d" min="1" max="8" value="5"> <b id="g_dv">5</b>　h（每步原地不动的概率）=<input type="range" id="g_h" min="0" max="0.9" step="0.05" value="0.5"> <b id="g_hv">0.5</b></div>
 <svg id="g_svg" viewBox="0 0 420 240"></svg>
-<div class="out" id="g_out"></div></div>
+<div class="out" id="g_out"></div><div class="hint">📖 <b>读图提示：</b>蓝线 = 实际算出的 ‖q(T)−π‖₂；橙线 = 理论上界 |λ₂|ᵀ。蓝线在橙线下面，说明定理成立；横轴是步数 T。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>‖q(T) − π‖₂</b> = "走 T 步后的分布 q(T) 与平稳分布 π 的欧氏距离"（对应分量的差的平方和再开方）——这就是图里蓝线。<br>
 <b>定理 2.1</b>：设 P 的特征值是实数、特征向量互相垂直（对称链满足），则对任何起点分布 q(0)，<br>

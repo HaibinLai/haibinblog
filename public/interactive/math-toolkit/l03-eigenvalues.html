@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L03 特征值与特征向量 Â· TTIC 31150 Mathematical Toolkit</title><style>:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:200px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
+details.fc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:8px 14px;margin:10px 0}
+details.fc>summary{cursor:pointer;font-weight:700}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#f4f8ea;border-radius:8px;padding:6px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+.look{background:#e7f5ff;border:1px solid #a5d8ff;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:15.5px}
+.q{margin:14px 0}
+svg.pl{touch-action:none;max-width:440px;margin:auto;cursor:crosshair}
+.fc p{margin:4px 0}
+</style></head><body><div class="wrap"><h1>Lecture 3 · 特征值与特征向量（外加内积）</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版</div>
+<div class="hero"><b>🎯 这一课一句话</b>
+<p>上一课说矩阵能把整个平面“捏一捏”。大多数向量被捏完会<b>转个方向</b>，但总有几个特殊方向，被捏完<b>只是变长或变短，方向不变</b>——这些方向就是<b>特征向量</b>，伸缩的倍数就是<b>特征值</b>。找到它们，复杂的矩阵就变成几根“独立伸缩的轴”，一下子好算（对角化）。本课最后补充<b>内积</b>：怎样在一般空间里定义“长度”和“夹角”，以及一个最有用的不等式——柯西-施瓦茨。</p></div>
+<div class="toc"><a href="#gl">先备知识</a><a href="#fcard">公式卡</a><a href="#s1">1 特征向量</a><a href="#s2">2 反复乘 A</a><a href="#s3">3 对角化</a><a href="#s4">4 内积</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a></div>
+
+<div class="card" id="gl"><h2>🧰 先备知识 / 术语表</h2><div class="scroll"><table class="gl">
+<tr><td>矩阵乘向量</td><td>A·v：用 v 的坐标去混合 A 的各列。例：[[2,1],[1,2]]·(1,1)=(2+1, 1+2)=(3,3)。</td></tr>
+<tr><td>线性变换</td><td>上一课：保持加法与数乘的“捏平面”操作，由矩阵表示。</td></tr>
+<tr><td>共线 / 平行</td><td>两个向量在同一条直线上，一个是另一个的倍数。(1,1) 与 (3,3) 共线。</td></tr>
+<tr><td>迹 tr(A)</td><td>主对角线元素之和。[[2,1],[1,2]] 的迹 = 2+2 = 4。</td></tr>
+<tr><td>行列式 det(A)</td><td>2×2：ad−bc。它是面积放大倍数。例：2·2−1·1=3。</td></tr>
+<tr><td>对角矩阵</td><td>只有对角线非零，如 diag(3,1)，作用是“各坐标分别乘一个数”。</td></tr>
+<tr><td>点积 / 内积</td><td>对应坐标相乘再加：(1,2)·(3,1)=1·3+2·1=5。内积为 0 表示垂直。</td></tr>
+<tr><td>复数 ℂ</td><td>形如 a+bi，其中 i²=−1。旋转矩阵的特征值会是复数。</td></tr></table></div></div>
+
+<div class="card" id="fcard"><h2>📌 本课公式卡</h2>
+<details class="fc" open><summary>卡 1 · 特征值与特征向量：Av = λv</summary>
+<div class="fm">A·v = λ·v　　（v ≠ 0）</div>
+<table class="gl"><tr><td>A</td><td>一个方阵（把空间变到自己）。</td></tr><tr><td>v</td><td>特征向量：<b>不是零向量</b>，被 A 作用后仍指向同一条直线。</td></tr><tr><td>λ</td><td>特征值（读 lambda）：伸缩倍数，可正可负；负表示掉头。</td></tr><tr><td>spec(A)</td><td>谱：所有特征值的集合。</td></tr></table>
+<p><b>大白话：</b>A 作用在 v 上，只相当于“把 v 乘一个数”。</p>
+<p><b>小例子：</b>A=[[2,1],[1,2]]，v=(1,1)：A·v=(3,3)=3·v，所以 λ=3。再取 v=(1,−1)：A·v=(2−1, 1−2)=(1,−1)=1·v，所以 λ=1。</p>
+<p>👉 在哪玩：<a href="#s1">第 1 节</a></p></details>
+
+<details class="fc" open><summary>卡 2 · 怎么求：λ² − tr(A)·λ + det(A) = 0</summary>
+<div class="fm">det(A − λI) = 0　⇒　λ² − (a+d)λ + (ad−bc) = 0</div>
+<table class="gl"><tr><td>I</td><td>单位矩阵 [[1,0],[0,1]]。</td></tr><tr><td>A−λI</td><td>把 A 的对角线都减 λ。要有非零 v 使 (A−λI)v=0，它必须“压扁”，即 det = 0。</td></tr><tr><td>a,b,c,d</td><td>A=[[a,b],[c,d]] 的四个数。</td></tr><tr><td>tr(A)=a+d</td><td>迹；两个特征值之和。</td></tr><tr><td>det(A)=ad−bc</td><td>行列式；两个特征值之积。</td></tr></table>
+<p><b>大白话：</b>Av=λv 等于 (A−λI)v=0；有非零解就要求 A−λI 压扁，行列式为 0。</p>
+<p><b>小例子：</b>A=[[2,1],[1,2]]：tr=4，det=3，λ²−4λ+3=0 → (λ−1)(λ−3)=0，λ=1 或 3。</p>
+<p>👉 在哪玩：<a href="#s1">第 1 节输出栏</a></p></details>
+
+<details class="fc" open><summary>卡 3 · 对角化：A = P D P⁻¹，Aᵏ = P Dᵏ P⁻¹</summary>
+<div class="fm">A = P · D · P⁻¹　⇒　Aᵏ = P · Dᵏ · P⁻¹</div>
+<table class="gl"><tr><td>P</td><td>把特征向量当列排成的矩阵（“换坐标轴”）。</td></tr><tr><td>D</td><td>对角矩阵，对角线是特征值 λ₁,λ₂。</td></tr><tr><td>P⁻¹</td><td>P 的逆（把结果换回原坐标）。</td></tr><tr><td>k</td><td>乘的次数。Dᵏ 只是每个 λ 变成 λᵏ。</td></tr></table>
+<p><b>大白话：</b>换到特征向量坐标系，A 就只是各轴独立伸缩，乘 k 次只需把倍数自乘 k 次。可对角化 = 存在一组由特征向量组成的基。</p>
+<p><b>小例子：</b>A=[[2,1],[1,2]]，P=[[1,1],[1,−1]]，D=diag(3,1)。A²：D²=diag(9,1)，P·D²·P⁻¹=[[5,4],[4,5]]；直接算 A·A=[[2·2+1·1, 2·1+1·2],[…]]=[[5,4],[4,5]] ✓。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节</a>、<a href="#s3">第 3 节</a></p></details>
+
+<details class="fc" open><summary>卡 4 · 不同特征值的特征向量线性无关</summary>
+<div class="fm">λ₁,…,λₖ 两两不同，v₁,…,vₖ 是对应特征向量 ⇒ {v₁,…,vₖ} 线性无关</div>
+<table class="gl"><tr><td>λᵢ</td><td>互不相同的特征值。</td></tr><tr><td>vᵢ</td><td>对应 λᵢ 的特征向量。</td></tr><tr><td>k</td><td>有几个不同的特征值。</td></tr></table>
+<p><b>大白话：</b>伸缩倍数不同的方向，必然不在同一条线上，也不能互相拼出。</p>
+<p><b>小例子：</b>n×n 矩阵若有 n 个不同的特征值，就有 n 个线性无关特征向量，必然可对角化。上面 λ=3 的 (1,1) 与 λ=1 的 (1,−1) 不共线。</p>
+<p>👉 在哪玩：<a href="#s3">第 3 节</a></p></details>
+
+<details class="fc" open><summary>卡 5 · 内积、长度与柯西-施瓦茨</summary>
+<div class="fm">‖v‖ = √⟨v,v⟩　　|⟨u,v⟩|² ≤ ⟨u,u⟩·⟨v,v⟩</div>
+<table class="gl"><tr><td>⟨u,v⟩</td><td>内积：对两个向量给出一个数（标准版：Σ uᵢvᵢ）。要求对每个位置线性、对称、⟨v,v⟩≥0 且仅 v=0 时为 0。</td></tr><tr><td>‖v‖</td><td>范数（长度）。</td></tr><tr><td>|·|</td><td>绝对值。</td></tr><tr><td>≤</td><td>左边（内积的平方）不会超过右边（两个长度平方之积）。</td></tr></table>
+<p><b>大白话：</b>“投影不会比原向量更长”：|⟨u,v⟩| ≤ ‖u‖‖v‖，等号当且仅当两向量共线。</p>
+<p><b>小例子：</b>u=(1,2)，v=(3,1)：⟨u,v⟩=5，⟨u,u⟩=5，⟨v,v⟩=10。25 ≤ 5·10=50 ✓。若 v=(2,4)=2u：⟨u,v⟩=10，100 = 5·20=100，取到等号。</p>
+<p>👉 在哪玩：<a href="#s4">第 4 节</a></p></details></div>
+
+<div class="card" id="s1"><h2>1 特征向量：哪个方向“不转弯”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>想象转动一根橡皮筋指针，同时用矩阵 A 去“推”它。大多数时候，推完的指针和原来不在同一条线上。但在某些特别的方向上，推完的指针仍然在同一条线上，只是变长或变短——这些方向就是特征方向。旋转矩阵会把<b>每个</b>方向都转歪，所以它没有实特征向量。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：找“不转弯”的方向</div>
+<div class="look">👀 <b>你要观察什么：</b>拖绿色向量 v，红色向量是 A·v。当红、绿<b>共线</b>时，页面提示“特征向量！”并显示 λ（卡 1）。下面的曲线是“v 和 Av 的叉积”随方向变化：它<b>穿过 0 的地方</b>就是特征方向。试试预设：对称矩阵有 2 条特征线，剪切只有 1 条，旋转 0 条，3I 每个方向都是。</div>
+<div class="ctl">预设：<button class="alt" data-e="2,1,1,2">[[2,1],[1,2]]</button><button class="alt" data-e="2,0,0,0.5">对角 [[2,0],[0,0.5]]</button><button class="alt" data-e="1,1,0,1">剪切 [[1,1],[0,1]]</button><button class="alt" data-e="0,-1,1,0">旋转 90°</button><button class="alt" data-e="1.5,0,0,1.5">1.5·I</button></div>
+<div id="egUI"></div>
+<svg id="egSvg"></svg>
+<svg id="egCur" viewBox="0 0 440 150" style="margin-top:8px"></svg>
+<div class="out" id="egOut"></div>
+<div class="leg">读图提示：虚线 = 计算出的特征方向；下图横轴是 v 的方向角 θ（0°–360°），纵轴 = 叉积 v×Av，竖线是你当前的 θ。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>把 Av=λv 移项：(A−λI)v=0。要有<b>非零</b> v，矩阵 A−λI 必须把平面压扁，所以 det(A−λI)=0，即 λ²−tr(A)λ+det(A)=0（卡 2）；判别式 tr²/4−det<0 时没有实根，就是旋转的情况。输出栏的“特征值”就是解这条二次方程，“λ ≈”是用 (Av·v)/(v·v) 估计的伸缩倍数。特征向量对应同一 λ 的全体 U_λ={v : Av=λv} 是子空间，其维数叫几何重数。不只矩阵：对函数求导 d/dx，每个 c·e^(λx) 都是特征向量（求导后还是自己的 λ 倍）；多项式空间里求导的唯一特征值是 0。</p>
+<div class="key">✨ 记住这一句：特征向量 = 被 A 作用后只伸缩、不转向的方向；特征值 = 伸缩倍数，由 λ²−tr·λ+det=0 求出。</div></div></div>
+
+<div class="card" id="s2"><h2>2 反复乘 A：为什么最终都冲向“最大”的特征方向</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>把同一个矩阵一遍又一遍地乘在向量上，伸得最厉害的方向会越来越占主导，其他方向相对来说被“稀释”掉了。斐波那契数列 1,1,2,3,5,8… 相邻两项的比 → 黄金分割 1.618，就是这个道理。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：乘 k 次 A</div>
+<div class="look">👀 <b>你要观察什么：</b>拖橙点设定初始向量 v₀，点“乘一次 A”，每次得到 Aᵏv₀（图中画它的<b>方向</b>，点上写 k）。方向会越来越贴近虚线（最大特征值对应的特征方向）。选“斐波那契”，下面显示 F(k+1)/F(k) 逼近 1.618。对应卡 3 的 Aᵏ。</div>
+<div class="ctl">矩阵：<select id="pwM"><option value="2,1,1,2">[[2,1],[1,2]]</option><option value="1,1,1,0" selected>斐波那契 [[1,1],[1,0]]</option><option value="1.5,0,0,0.5">[[1.5,0],[0,0.5]]</option></select><button id="pwOne">乘一次 A</button><button id="pwTen">乘 10 次</button><button class="alt" id="pwRst">重置</button></div>
+<svg id="pwSvg"></svg><div class="out" id="pwOut"></div>
+<div class="leg">读图提示：点颜色由浅到深表示 k 变大；虚线是特征方向（λ 大的那条红色，小的灰色）。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>若 v₀=c₁u₁+c₂u₂（u 是特征向量），则 Aᵏv₀ = c₁λ₁ᵏu₁ + c₂λ₂ᵏu₂。哪个 |λ| 大，哪一项就越来越大，向量的方向就趋向那条特征线（输出里的“与特征方向夹角”）。斐波那契：向量 (F(k+1),F(k)) 每乘一次 [[1,1],[1,0]] 就得下一对；特征值满足 λ²=λ+1，即 φ=(1+√5)/2≈1.618 和 ψ=(1−√5)/2≈−0.618。</p>
+<div class="key">✨ 记住这一句：Aᵏv = Σ cᵢλᵢᵏuᵢ，λ 最大的那项最终说了算。</div></div></div>
+
+<div class="card" id="s3"><h2>3 对角化：换一套坐标轴，矩阵变成“各自伸缩”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>如果特征向量够多，能当一组基，就把坐标轴换成它们。在新坐标里，A 的作用就是“第一个坐标乘 λ₁，第二个乘 λ₂”，互不干扰，求 100 次方也只是 λ₁¹⁰⁰、λ₂¹⁰⁰。如果特征向量不够（剪切），或者没有实特征向量（旋转），这条路就走不通。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：用特征基算 Aᵏ</div>
+<div class="look">👀 <b>你要观察什么：</b>选一个矩阵，拖绿点 v。图中橙/蓝线是特征轴；v 在特征基下的坐标 (c₁,c₂) 显示在下面。滑动 k，看“P·Dᵏ·P⁻¹·v”与“A 直接乘 k 次”结果一样（卡 3）。选“剪切”或“旋转”会提示为什么不能对角化。</div>
+<div class="ctl">矩阵：<select id="dgM"><option value="2,1,1,2">[[2,1],[1,2]]（可）</option><option value="3,1,0,2">[[3,1],[0,2]]（可，非对称）</option><option value="1,1,0,1">[[1,1],[0,1]]（剪切：不可）</option><option value="0,-1,1,0">旋转 90°（不可）</option><option value="2,0,0,2">2I（可）</option></select>　k = <input type="range" id="dgK" min="1" max="8" value="3"> <b id="dgKv">3</b></div>
+<svg id="dgSvg"></svg><div class="out" id="dgOut"></div>
+<div class="leg">读图提示：灰色网格是“特征基坐标网”；绿点 v，红点 = Aᵏv。两种算法的结果应一致（误差 ≈ 0）。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>D=diag(λ₁,λ₂)，P=[u₁ u₂]。A·u₁=λ₁u₁、A·u₂=λ₂u₂ 合起来就是 A·P=P·D，两边右乘 P⁻¹ 得 A=P D P⁻¹。于是 A²=P D P⁻¹ P D P⁻¹=P D² P⁻¹。你看到的“c₁,c₂”是 P⁻¹v（v 在特征基下的坐标），“λ₁ᵏc₁, λ₂ᵏc₂”就是 Dᵏ 作用的结果。<b>什么时候可行</b>：特征值互不相同（卡 4）就一定可行；重复特征值时要看特征向量够不够（2I 够、剪切不够）。例：斐波那契平移 φ_left 的特征向量是等比数列 (λⁿ)，f(n)=(φⁿ⁺¹−ψⁿ⁺¹)/√5。</p>
+<div class="key">✨ 记住这一句：对角化 = 换到特征向量坐标系；Aᵏ 只需把特征值自乘 k 次。</div></div></div>
+
+<div class="card" id="s4"><h2>4 内积：定义“长度”和“夹角”的规则</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>“内积”是一台机器：喂进两个向量，吐出一个数，表示它们“有多同向”。标准内积是 u·v=u₁v₁+u₂v₂；但只要满足三条规矩（线性、对称、自己和自己的内积 ≥0 且仅 0 向量为 0），任何规则都算内积，它会重新定义“什么叫长度 1、什么叫垂直”。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：换一种内积看世界</div>
+<div class="look">👀 <b>你要观察什么：</b>选内积的类型（矩阵 G，⟨u,v⟩=uᵀGv），拖橙色 u 和蓝色 v。紫色曲线是 ‖v‖=1 的“单位圆”：标准内积下是圆，讲义里的第二种是椭圆。柯西-施瓦茨一栏会逐项算出两边（卡 5）。选“非法”那种，会出现 ⟨v,v⟩<0，说明它<b>不是</b>内积。</div>
+<div class="ctl">内积类型：<select id="ipM"><option value="1,0,0,1">标准 x₁y₁+x₂y₂</option><option value="2,0.5,0.5,1">讲义例 2x₁y₁+x₂y₂+x₁y₂/2+x₂y₁/2</option><option value="1,2,2,1">非法 x₁y₁+2x₁y₂+2x₂y₁+x₂y₂</option></select></div>
+<svg id="ipSvg"></svg><div class="out" id="ipOut"></div>
+<div class="leg">读图提示：当 ⟨u,v⟩≈0 时在这套内积下“垂直”（不一定看起来垂直）；共线时柯西-施瓦茨取等号。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>对 G=[[g₁₁,g₁₂],[g₂₁,g₂₂]]，⟨u,v⟩=u₁(g₁₁v₁+g₁₂v₂)+u₂(g₂₁v₁+g₂₂v₂)。合法内积要求 G 对称，且对任意 v≠0，⟨v,v⟩>0（2×2 时：g₁₁>0 且 det G>0）。证明柯西-施瓦茨的思路：对 w=u−(⟨v,u⟩/⟨v,v⟩)v 用 ⟨w,w⟩≥0，展开就是 ⟨u,u⟩−|⟨u,v⟩|²/⟨v,v⟩≥0（例题 3 带数字做一遍）。有了内积就有长度 ‖v‖=√⟨v,v⟩，也就有三角不等式 ‖u−w‖≤‖u−v‖+‖v−w‖ 和“收敛”的概念。</p>
+<div class="key">✨ 记住这一句：内积决定“长度”和“垂直”；柯西-施瓦茨说 |⟨u,v⟩| ≤ ‖u‖‖v‖。</div></div></div>
+
+<div class="card" id="ex"><h2>课上例题（一步一步点）</h2>
+<h3>例题 1：求 [[2,1],[1,2]] 的特征值与特征向量</h3><div class="steps" id="ex1"></div>
+<h3>例题 2：斐波那契数列的通项（练习 1.7）</h3><div class="steps" id="ex2"></div>
+<h3>例题 3：柯西-施瓦茨的证明思路（数字版）</h3><div class="steps" id="ex3"></div></div>
+<div class="card" id="quiz"><h2>自测</h2><div id="quizBox"></div></div>
+<div class="card" id="sum"><h2>本课小结：一句话速查卡</h2><div class="scroll"><table>
+<tr><th>概念</th><th>公式</th><th>一句话</th></tr>
+<tr><td>特征值/向量</td><td>Av=λv，v≠0</td><td>只伸缩、不转向的方向</td></tr>
+<tr><td>求法</td><td>λ²−tr·λ+det=0</td><td>解二次方程；判别式&lt;0 时无实特征值</td></tr>
+<tr><td>对角化</td><td>A=PDP⁻¹，Aᵏ=PDᵏP⁻¹</td><td>换到特征基，k 次方只是 λᵏ</td></tr>
+<tr><td>不同 λ</td><td>特征向量线性无关</td><td>n 个不同特征值 ⇒ 可对角化</td></tr>
+<tr><td>内积</td><td>‖v‖=√⟨v,v⟩</td><td>定义长度、垂直</td></tr>
+<tr><td>柯西-施瓦茨</td><td>|⟨u,v⟩|²≤⟨u,u⟩⟨v,v⟩</td><td>投影不会比原向量长</td></tr></table></div>
+<div class="nav"><a href="l02-linear-transformations.html">← 上一课：L02 向量空间应用与线性变换</a><a href="l04-orthogonality.html">下一课：L04 正交性与伴随 →</a></div></div>
+</div><script>"use strict";
+function $(id){return document.getElementById(id);}
+function f(x,d){d=d===undefined?2:d;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function Ln(x1,y1,x2,y2,c,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';}
+function Ar(x1,y1,x2,y2,c,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return '';var ux=dx/l,uy=dy/l,h=Math.min(11,l*0.5);
+  return Ln(x1,y1,x2-ux*h*0.6,y2-uy*h*0.6,c,w||2.5)+'<polygon points="'+x2+','+y2+' '+(x2-ux*h+uy*h*0.45)+','+(y2-uy*h-ux*h*0.45)+' '+(x2-ux*h-uy*h*0.45)+','+(y2-uy*h+ux*h*0.45)+'" fill="'+c+'"/>';}
+function Ci(x,y,r,c,s){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"'+(s?' stroke="'+s+'" stroke-width="2"':'')+'/>';}
+/* 平面坐标系：数学坐标 [-R,R] */
+function Pl(id,R,W){var s=$(id),H=W;s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('class','pl');
+  var k=W/(2*R),P={svg:s,k:k,W:W,H:H,R:R};
+  P.X=function(x){return W/2+x*k;};P.Y=function(y){return H/2-y*k;};
+  P.grid=function(){var h='';for(var i=-Math.floor(R);i<=Math.floor(R);i++){h+=Ln(P.X(i),0,P.X(i),H,i?'#e9e9e0':'#999',i?1:1.5)+Ln(0,P.Y(i),W,P.Y(i),i?'#e9e9e0':'#999',i?1:1.5);}return h;};
+  P.vec=function(x,y,c,w,x0,y0){x0=x0||0;y0=y0||0;return Ar(P.X(x0),P.Y(y0),P.X(x),P.Y(y),c,w);};
+  P.pt=function(x,y,c,r){return Ci(P.X(x),P.Y(y),r||5,c);};
+  P.h=function(q){return Ci(P.X(q.x),P.Y(q.y),9,q.c||'#2f6fed','#fff')+T(P.X(q.x)+12,P.Y(q.y)-10,q.n||'',{size:14,fill:q.c,w:700,anchor:'start'});};
+  P.poly=function(a,fill,st,op){return '<polygon points="'+a.map(function(p){return P.X(p[0])+','+P.Y(p[1]);}).join(' ')+'" fill="'+fill+'" fill-opacity="'+(op||0.3)+'" stroke="'+(st||'none')+'" stroke-width="2"/>';};
+  P.line=function(dx,dy,c,w,d){var m=3*R,l=Math.hypot(dx,dy);dx/=l;dy/=l;return Ln(P.X(-m*dx),P.Y(-m*dy),P.X(m*dx),P.Y(m*dy),c,w||2,d);};
+  P.txt=function(x,y,s,o){return T(P.X(x),P.Y(y),s,o);};
+  return P;}
+function mkDrag(P,pts,cb){var cur=-1,s=P.svg;
+  function pos(e){var r=s.getBoundingClientRect();return [(e.clientX-r.left)*P.W/r.width,(e.clientY-r.top)*P.H/r.height];}
+  function mv(e){if(cur<0)return;var p=pos(e),q=pts[cur];var x=(p[0]-P.W/2)/P.k,y=(P.H/2-p[1])/P.k;x=Math.max(-P.R,Math.min(P.R,x));y=Math.max(-P.R,Math.min(P.R,y));
+    if(!q.lockX)q.x=Math.round(x*10)/10;if(!q.lockY)q.y=Math.round(y*10)/10;cb(cur);}
+  s.addEventListener('pointerdown',function(e){var p=pos(e),best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot(P.X(q.x)-p[0],P.Y(q.y)-p[1]);if(d<bd){bd=d;best=i;}});if(bd<30){cur=best;try{s.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();mv(e);}});
+  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',function(){cur=-1;});s.addEventListener('pointercancel',function(){cur=-1;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function mv2(A,v){return [A[0][0]*v[0]+A[0][1]*v[1],A[1][0]*v[0]+A[1][1]*v[1]];}
+function mmul(A,B){return A.map(function(r){return B[0].map(function(_,j){var s=0;for(var k=0;k<B.length;k++)s+=r[k]*B[k][j];return s;});});}
+function mtxt(A){return '['+A.map(function(r){return '['+r.map(function(x){return f(x,2);}).join(', ')+']';}).join(', ')+']';}
+function det2(A){return A[0][0]*A[1][1]-A[0][1]*A[1][0];}
+function eig2(A){var tr=A[0][0]+A[1][1],d=det2(A),disc=tr*tr/4-d;
+  if(disc<-1e-12)return {real:false,re:tr/2,im:Math.sqrt(-disc),l:[]};var s=Math.sqrt(Math.max(0,disc));return {real:true,l:[tr/2+s,tr/2-s]};}
+function evec(A,l){var a=A[0][0]-l,b=A[0][1],c=A[1][0],d=A[1][1]-l,v;
+  if(Math.abs(a)>1e-9||Math.abs(b)>1e-9)v=[-b,a];else if(Math.abs(c)>1e-9||Math.abs(d)>1e-9)v=[-d,c];else v=[1,0];var n=nrm(v);return [v[0]/n,v[1]/n];}
+function mat2UI(box,A,cb,lim){lim=lim||3;box=$(box);box.innerHTML='';box.className='ctl';var ins=[];
+  'abcd'.split('').forEach(function(nm,i){var r=i>>1,c=i&1,w=document.createElement('span'),inp=document.createElement('input'),b=document.createElement('b');
+    w.appendChild(document.createTextNode(nm+'='));inp.type='range';inp.min=-lim;inp.max=lim;inp.step=0.1;inp.value=A[r][c];inp.style.width='105px';b.textContent=f(A[r][c],1);
+    inp.oninput=function(){A[r][c]=+inp.value;b.textContent=f(A[r][c],1);cb();};w.appendChild(inp);w.appendChild(b);box.appendChild(w);ins.push([inp,b]);});
+  return {set:function(M){for(var i=0;i<4;i++){var r=i>>1,c=i&1;A[r][c]=M[r][c];ins[i][0].value=M[r][c];ins[i][1].textContent=f(M[r][c],1);}cb();}};}
+function mkSteps(id,steps,note){var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};$(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};show();}
+function mkQuiz(id,qs){var box=$(id);qs.forEach(function(q,i){var d=document.createElement('div');d.className='q';d.innerHTML='<b>第 '+(i+1)+' 题　</b>'+q.q;
+  var fb=document.createElement('div');fb.className='fb';var bs=[];
+  q.o.forEach(function(t,j){var b=document.createElement('button');b.className='opt';b.innerHTML=t;bs.push(b);
+    b.onclick=function(){if(d.done)return;d.done=1;bs[q.a].className='opt right';if(j!==q.a)b.className='opt wrong';fb.style.display='block';fb.innerHTML=(j===q.a?'<span class="ok">答对了！</span> ':'<span class="bad">不对。</span> ')+q.w;};d.appendChild(b);});
+  d.appendChild(fb);box.appendChild(d);});}
+
+function parse4(s){var m=s.split(',').map(Number);return [[m[0],m[1]],[m[2],m[3]]];}
+function eigLines(P,A,e,s,cols){if(!e.real)return s;e.l.forEach(function(l,i){var v=evec(A,l);s+=P.line(v[0],v[1],cols?cols[i]:'#777',2,'7 5');});return s;}
+function evStr(e){return e.real?'λ₁ = <b>'+f(e.l[0],3)+'</b>，λ₂ = <b>'+f(e.l[1],3)+'</b>':'<span class="bad">没有实特征值</span>（复数 '+f(e.re,2)+' ± '+f(e.im,2)+'i）';}
+/* ---- 1 特征向量猎手 ---- */
+var egA=[[2,1],[1,2]],egP=Pl('egSvg',4,440),egV={x:1.5,y:0.5,c:'#2b8a3e',n:'v'},egUI;
+function egDraw(){
+  var A=egA,v=[egV.x,egV.y],Av=mv2(A,v),e=eig2(A),s=egP.grid();
+  s=eigLines(egP,A,e,s)+egP.vec(Av[0],Av[1],'#c92a2a',3)+egP.vec(v[0],v[1],'#2b8a3e',3)+egP.h(egV)+egP.txt(Av[0],Av[1]+0.3,'A·v',{size:13,fill:'#c92a2a',w:700});
+  var nv=nrm(v),na=nrm(Av),cr=v[0]*Av[1]-v[1]*Av[0],sin=nv*na>1e-9?Math.abs(cr)/(nv*na):0,col=nv>0.05&&na>1e-6&&sin<0.03;
+  egP.svg.innerHTML=s;
+  /* 曲线 */
+  var W=440,H=150,L=34,pw=W-L-8,n=240,g=[],mx=1,i;
+  for(i=0;i<=n;i++){var th=2*Math.PI*i/n,u=[Math.cos(th),Math.sin(th)],au=mv2(A,u),c=u[0]*au[1]-u[1]*au[0];g.push(c);mx=Math.max(mx,Math.abs(c));}
+  function X(t){return L+pw*t/(2*Math.PI);}function Y(c){return 75-60*c/mx;}
+  var h=Ln(L,75,W-8,75,'#999',1.5),d='';
+  for(i=0;i<=360;i+=90)h+=Ln(X(i*Math.PI/180),70,X(i*Math.PI/180),80,'#999')+T(X(i*Math.PI/180),H-6,i+'°',{size:11});
+  for(i=0;i<=n;i++)d+=(i?'L':'M')+X(2*Math.PI*i/n).toFixed(1)+' '+Y(g[i]).toFixed(1);
+  h+='<path d="'+d+'" fill="none" stroke="#2f6fed" stroke-width="2.5"/>';
+  for(i=1;i<=n;i++)if(g[i-1]*g[i]<0||g[i]===0)h+=Ci(X(2*Math.PI*i/n),75,5,'#e8590c');
+  var ang=Math.atan2(v[1],v[0]);if(ang<0)ang+=2*Math.PI;h+=Ln(X(ang),5,X(ang),135,'#2b8a3e',2)+T(34,12,'叉积 v×Av',{size:11,anchor:'start'});
+  $('egCur').innerHTML=h;
+  var o='A = '+mtxt(A)+'；特征值：'+evStr(e)+'（tr='+f(A[0][0]+A[1][1],2)+'，det='+f(det2(A),2)+'）。<br>v = ('+f(v[0],1)+','+f(v[1],1)+')，A·v = ('+f(Av[0],2)+','+f(Av[1],2)+')，叉积 = <b>'+f(cr,2)+'</b>。';
+  if(nv<0.05)o+='<br>v 太短了，拖远一点。';
+  else if(col){var lam=dot(Av,v)/dot(v,v);o+='<br><span class="ok">共线！v 是特征向量，λ ≈ '+f(lam,3)+'</span>（A·v ≈ λ·v）。';}
+  else o+='<br>不共线：A 把 v 转了 '+f(Math.asin(Math.min(1,sin))*180/Math.PI,1)+'° 左右，v 不是特征向量。';
+  $('egOut').innerHTML=o;
+}
+egUI=mat2UI('egUI',egA,egDraw,3);mkDrag(egP,[egV],egDraw);
+Array.prototype.forEach.call(document.querySelectorAll('[data-e]'),function(b){b.onclick=function(){egUI.set(parse4(b.getAttribute('data-e')));};});egDraw();
+/* ---- 2 反复乘 A ---- */
+var pwP=Pl('pwSvg',4,440),pwV={x:1,y:0,c:'#e8590c',n:'v₀'},pwSeq=[];
+function pwA(){return parse4($('pwM').value);}
+function pwReset(){pwSeq=[[pwV.x,pwV.y]];pwDraw();}
+function pwStep(k){var A=pwA();for(var i=0;i<k;i++)pwSeq.push(mv2(A,pwSeq[pwSeq.length-1]));pwDraw();}
+function big(x){return Math.abs(x)>=1e6?x.toExponential(2):f(x,2);}
+function pwDraw(){
+  var A=pwA(),e=eig2(A),s=pwP.grid(),dom=null;
+  if(e.real){var dl=Math.abs(e.l[0])>=Math.abs(e.l[1])?e.l[0]:e.l[1];dom=evec(A,dl);s+=pwP.line(dom[0],dom[1],'#c92a2a',2,'7 5');var ol=dl===e.l[0]?e.l[1]:e.l[0];var ov=evec(A,ol);s+=pwP.line(ov[0],ov[1],'#999',2,'7 5');}
+  var n=pwSeq.length,i;
+  for(i=0;i<n;i++){var w=pwSeq[i],nw=nrm(w);if(nw<1e-12)continue;var x=3.3*w[0]/nw,y=3.3*w[1]/nw,a=0.25+0.75*i/Math.max(1,n-1);
+    s+='<circle cx="'+pwP.X(x)+'" cy="'+pwP.Y(y)+'" r="6" fill="#2f6fed" fill-opacity="'+a+'"/>'+(i<=12?T(pwP.X(x*1.1),pwP.Y(y*1.1)+4,i,{size:12,fill:'#1c4fb5'}):'');}
+  s+=pwP.h(pwV);pwP.svg.innerHTML=s;
+  var w2=pwSeq[n-1],o='k = <b>'+(n-1)+'</b>：Aᵏ·v₀ = ('+big(w2[0])+', '+big(w2[1])+')。';
+  if(dom&&nrm(w2)>1e-12){var cs=Math.abs(dot(w2,dom))/nrm(w2);o+='<br>与最大特征方向的夹角 = <b>'+f(Math.acos(Math.min(1,cs))*180/Math.PI,2)+'°</b>。';}
+  if($('pwM').value==='1,1,1,0'&&Math.abs(w2[1])>1e-9)o+='<br>斐波那契：F(k+1)/F(k) = '+f(w2[0]/w2[1],5)+'，黄金分割 φ = '+f((1+Math.sqrt(5))/2,5)+'。';
+  else if(n>1&&nrm(pwSeq[n-2])>1e-12)o+='<br>最近一步长度放大倍数 = '+f(nrm(w2)/nrm(pwSeq[n-2]),4)+'（逼近最大 |λ|='+(e.real?f(Math.max(Math.abs(e.l[0]),Math.abs(e.l[1])),4):'—')+'）。';
+  $('pwOut').innerHTML=o+'<br>矩阵 '+mtxt(A)+' 的特征值：'+evStr(e)+'。';
+}
+mkDrag(pwP,[pwV],pwReset);$('pwM').onchange=pwReset;$('pwOne').onclick=function(){pwStep(1);};$('pwTen').onclick=function(){pwStep(10);};$('pwRst').onclick=pwReset;pwReset();pwStep(6);
+/* ---- 3 对角化 ---- */
+var dgP=Pl('dgSvg',4,440),dgV={x:1,y:2,c:'#2b8a3e',n:'v'};
+function matpow(A,k){var v=[[1,0],[0,1]];for(var i=0;i<k;i++)v=mmul(v,A);return v;}
+function dgDraw(){
+  var A=parse4($('dgM').value),k=+$('dgK').value;$('dgKv').textContent=k;
+  var e=eig2(A),s=dgP.grid(),o='A = '+mtxt(A)+'；特征值：'+evStr(e)+'。<br>',v=[dgV.x,dgV.y];
+  var ok=false,u1,u2;
+  if(e.real){var l1=e.l[0],l2=e.l[1];
+    if(Math.abs(l1-l2)>1e-9){ok=true;u1=evec(A,l1);u2=evec(A,l2);}
+    else if(Math.abs(A[0][1])<1e-9&&Math.abs(A[1][0])<1e-9&&Math.abs(A[0][0]-A[1][1])<1e-9){ok=true;u1=[1,0];u2=[0,1];}}
+  if(ok){
+    for(var j=-6;j<=6;j++){s+=Ln(dgP.X(j*u2[0]-9*u1[0]),dgP.Y(j*u2[1]-9*u1[1]),dgP.X(j*u2[0]+9*u1[0]),dgP.Y(j*u2[1]+9*u1[1]),'#ffd8a8',1)+Ln(dgP.X(j*u1[0]-9*u2[0]),dgP.Y(j*u1[1]-9*u2[1]),dgP.X(j*u1[0]+9*u2[0]),dgP.Y(j*u1[1]+9*u2[1]),'#a5c4ff',1);}
+    s+=dgP.line(u1[0],u1[1],'#e8590c',2.5)+dgP.line(u2[0],u2[1],'#2f6fed',2.5);
+    var P=[[u1[0],u2[0]],[u1[1],u2[1]]],dt=det2(P),Pi=[[P[1][1]/dt,-P[0][1]/dt],[-P[1][0]/dt,P[0][0]/dt]];
+    var c=mv2(Pi,v),dk=[e.l[0]===undefined?0:Math.pow(e.l[0],k)*c[0],Math.pow(e.l[1],k)*c[1]],a1=mv2(P,dk);
+    var Ak=matpow(A,k),a2=mv2(Ak,v),err=Math.max(Math.abs(a1[0]-a2[0]),Math.abs(a1[1]-a2[1]));
+    s+=dgP.vec(v[0],v[1],'#2b8a3e',3)+dgP.h(dgV)+dgP.vec(a2[0],a2[1],'#c92a2a',3);
+    o+='<span class="ok">可对角化</span>：特征向量 u₁=('+f(u1[0],2)+','+f(u1[1],2)+')（λ₁='+f(e.l[0],2)+'），u₂=('+f(u2[0],2)+','+f(u2[1],2)+')（λ₂='+f(e.l[1],2)+'）；P 的列就是 u₁,u₂，D=diag('+f(e.l[0],2)+', '+f(e.l[1],2)+')。<br>v=('+f(v[0],1)+','+f(v[1],1)+') 在特征基下的坐标 (c₁,c₂) = (<b>'+f(c[0],3)+'</b>, <b>'+f(c[1],3)+'</b>)。<br>k='+k+'：P·Dᵏ·P⁻¹·v = ('+big(a1[0])+', '+big(a1[1])+')；A 直接乘 '+k+' 次 = ('+big(a2[0])+', '+big(a2[1])+')；差 = '+(err<1e-6*(1+Math.abs(a2[0])+Math.abs(a2[1]))?'<span class="ok">≈ 0 ✓</span>':f(err,6));
+  }else{
+    s+=eigLines(dgP,A,e,'')+dgP.vec(v[0],v[1],'#2b8a3e',3)+dgP.h(dgV);
+    o+='<span class="bad">不能对角化。</span>'+(e.real?'特征值重复（λ='+f(e.l[0],2)+'），但特征向量只有一条线（几何重数 1 &lt; 代数重数 2），凑不出一组基。':'没有实特征值，所以没有实特征向量，更凑不出基。');
+  }
+  dgP.svg.innerHTML=s;$('dgOut').innerHTML=o;
+}
+mkDrag(dgP,[dgV],dgDraw);$('dgM').onchange=dgDraw;$('dgK').oninput=dgDraw;dgDraw();
+/* ---- 4 内积 ---- */
+var ipP=Pl('ipSvg',3,440),ipU={x:1.5,y:0.5,c:'#e8590c',n:'u'},ipW={x:0.5,y:1.5,c:'#2f6fed',n:'v'};
+function ipDraw(){
+  var G=parse4($('ipM').value);function ip(a,b){return a[0]*(G[0][0]*b[0]+G[0][1]*b[1])+a[1]*(G[1][0]*b[0]+G[1][1]*b[1]);}
+  var u=[ipU.x,ipU.y],v=[ipW.x,ipW.y],pd=G[0][0]>0&&det2(G)>0,s=ipP.grid(),i;
+  if(pd){var d='';for(i=0;i<=120;i++){var t=6.2832*i/120,w=[Math.cos(t),Math.sin(t)],r=1/Math.sqrt(ip(w,w));d+=(i?'L':'M')+ipP.X(w[0]*r).toFixed(1)+' '+ipP.Y(w[1]*r).toFixed(1);}s+='<path d="'+d+'" fill="none" stroke="#9c36b5" stroke-width="2.5"/>';}
+  s+=ipP.vec(u[0],u[1],'#e8590c',3)+ipP.vec(v[0],v[1],'#2f6fed',3)+ipP.h(ipU)+ipP.h(ipW);ipP.svg.innerHTML=s;
+  var uv=ip(u,v),uu=ip(u,u),vv=ip(v,v),neg=[1,-1],nn=ip(neg,neg);
+  var o='⟨u,v⟩ = <b>'+f(uv,3)+'</b>，⟨u,u⟩ = '+f(uu,3)+'，⟨v,v⟩ = '+f(vv,3)+'。<br>';
+  if(pd){var nu=Math.sqrt(uu),nv=Math.sqrt(vv);o+='<span class="ok">合法内积</span>（g₁₁>0 且 det G>0）。长度 ‖u‖=<b>'+f(nu,3)+'</b>，‖v‖=<b>'+f(nv,3)+'</b>，夹角余弦 = ⟨u,v⟩/(‖u‖‖v‖) = <b>'+f(uv/(nu*nv),3)+'</b>'+(Math.abs(uv)<0.05?'，<span class="ok">几乎垂直（正交）</span>':'')+'。<br>柯西-施瓦茨：|⟨u,v⟩|² = '+f(uv*uv,3)+' ≤ ⟨u,u⟩·⟨v,v⟩ = '+f(uu*vv,3)+' <span class="ok">✓</span>（差 '+f(uu*vv-uv*uv,3)+'；差为 0 ⇔ 共线）。';}
+  else o+='<span class="bad">不是合法内积</span>：比如 v=(1,−1) 时 ⟨v,v⟩ = '+f(nn,2)+' &lt; 0，“长度²”居然是负数，违反“⟨v,v⟩≥0”。所以没有长度、夹角和柯西-施瓦茨可言。';
+  $('ipOut').innerHTML=o;
+}
+mkDrag(ipP,[ipU,ipW],ipDraw);$('ipM').onchange=ipDraw;ipDraw();
+/* ---- 例题 ---- */
+mkSteps('ex1',[
+ {t:'A=[[2,1],[1,2]]。要找 λ 使 det(A−λI)=0。先算迹和行列式。',v:function(){return 'tr(A)=2+2=<b>4</b>，det(A)=2·2−1·1=<b>3</b>。';}},
+ {t:'写出方程 λ²−4λ+3=0，分解 (λ−1)(λ−3)=0。',v:function(){var e=eig2([[2,1],[1,2]]);return '程序解得 λ = <b>'+f(e.l[0],0)+'</b> 和 <b>'+f(e.l[1],0)+'</b>。';}},
+ {t:'对 λ=3 解 (A−3I)v=0：A−3I=[[−1,1],[1,−1]]，两行都说 −x+y=0，所以 y=x，取 v₁=(1,1)。',v:function(){var r=mv2([[2,1],[1,2]],[1,1]);return '验算 A·(1,1) = ('+r[0]+','+r[1]+') = 3·(1,1) ✓';}},
+ {t:'对 λ=1：A−I=[[1,1],[1,1]]，x+y=0，取 v₂=(1,−1)。',v:function(){var r=mv2([[2,1],[1,2]],[1,-1]);return '验算 A·(1,−1) = ('+r[0]+','+r[1]+') = 1·(1,−1) ✓。注意 v₁·v₂=1−1=0：两个特征向量还互相垂直（L5 的主题）。';}}
+],'求特征值 = 解 λ²−tr·λ+det=0；求特征向量 = 对每个 λ 解 (A−λI)v=0。');
+mkSteps('ex2',[
+ {t:'斐波那契型数列：f(n)=f(n−1)+f(n−2)。“向左平移” φ_left(f)(n)=f(n+1) 是这类数列空间上的线性变换。我们找它的特征向量：等比数列 f(n)=λⁿ。'},
+ {t:'λⁿ 要满足递推：λⁿ=λⁿ⁻¹+λⁿ⁻²，两边除以 λⁿ⁻²：λ²=λ+1。',v:function(){var s5=Math.sqrt(5),p=(1+s5)/2,q=(1-s5)/2;return 'λ²−λ−1=0 的两个根：φ=(1+√5)/2 = <b>'+f(p,4)+'</b>，ψ=(1−√5)/2 = <b>'+f(q,4)+'</b>。两个不同特征值 ⇒ 两个无关特征向量，维数是 2，所以它们是基（可对角化）。';}},
+ {t:'把 f(0)=1, f(1)=1 的数列写成 a·φⁿ+b·ψⁿ：n=0：a+b=1；n=1：aφ+bψ=1。解得 a=φ/√5，b=−ψ/√5。',v:function(){var s5=Math.sqrt(5),p=(1+s5)/2,q=(1-s5)/2;return 'a = '+f(p/s5,4)+'，b = '+f(-q/s5,4)+'；检查 a+b = '+f(p/s5-q/s5,4)+' ✓。';}},
+ {t:'所以 f(n) = (φⁿ⁺¹−ψⁿ⁺¹)/√5。对比递推：',v:function(){var s5=Math.sqrt(5),p=(1+s5)/2,q=(1-s5)/2,r=[1,1],h='<table class="mat"><tr><th>n</th>',a='<tr><th>递推</th>',b='<tr><th>公式</th>';for(var n=0;n<9;n++){if(n>1)r.push(r[n-1]+r[n-2]);h+='<th>'+n+'</th>';a+='<td>'+r[n]+'</td>';b+='<td>'+Math.round((Math.pow(p,n+1)-Math.pow(q,n+1))/s5)+'</td>';}return '<div class="scroll">'+h+'</tr>'+a+'</tr>'+b+'</tr></table></div>';}}
+],'递推数列的“特征向量”是等比数列；把初值拆到特征基里，通项一下就出来。');
+mkSteps('ex3',[
+ {t:'取 u=(1,2)，v=(3,1)，标准内积。目标：|⟨u,v⟩|² ≤ ⟨u,u⟩⟨v,v⟩。',v:function(){return '⟨u,v⟩=1·3+2·1=<b>5</b>，⟨u,u⟩=1+4=<b>5</b>，⟨v,v⟩=9+1=<b>10</b>。'; }},
+ {t:'构造 w = u − (⟨v,u⟩/⟨v,v⟩)·v，即从 u 里减去它在 v 方向上的部分。',v:function(){var c=5/10;return 'w = (1,2) − '+c+'·(3,1) = (<b>'+f(1-c*3,2)+'</b>, <b>'+f(2-c*1,2)+'</b>)。';}},
+ {t:'唯一用到的不等式是 ⟨w,w⟩ ≥ 0（长度²不为负）。',v:function(){var w=[1-1.5,2-0.5];return '⟨w,w⟩ = '+f(w[0]*w[0],2)+' + '+f(w[1]*w[1],2)+' = <b>'+f(dot(w,w),2)+'</b> ≥ 0 ✓。';}},
+ {t:'展开 ⟨w,w⟩ = ⟨u,u⟩ − |⟨u,v⟩|²/⟨v,v⟩，所以 ⟨u,u⟩⟨v,v⟩ − |⟨u,v⟩|² ≥ 0。',v:function(){return '代入：5 − 25/10 = <b>2.5</b>，与 ⟨w,w⟩ 相同 ✓；两边乘 ⟨v,v⟩=10：50 − 25 = 25 ≥ 0，即 25 ≤ 50。';}}
+],'柯西-施瓦茨只用到了“⟨w,w⟩≥0”这一条；w 就是 u 去掉“沿 v 的分量”后剩下的部分。');
+mkQuiz('quizBox',[
+ {q:'A=[[3,0],[0,5]]，它的特征值是？',o:['3 和 5','8 和 15','3 和 0','只有 5'],a:0,w:'tr=8，det=15，λ²−8λ+15=(λ−3)(λ−5)=0；也可直接看出 A·e₁=3e₁，A·e₂=5e₂。'},
+ {q:'旋转 90° 的矩阵 [[0,−1],[1,0]] 有实特征向量吗？',o:['有，λ=1','有，λ=−1','没有','有，λ=0'],a:2,w:'它把每个非零向量都转了 90°，不会留在原来那条线上。方程 λ²+1=0 无实根。'},
+ {q:'v 是 A 的特征向量，λ=2。那么 A³v = ？',o:['6v','8v','2v','9v'],a:1,w:'A v=2v，A²v=A(2v)=2·2v=4v，A³v=8v=2³v。这就是 Aᵏ=PDᵏP⁻¹ 的原因。'}
+]);
+</script></body></html>

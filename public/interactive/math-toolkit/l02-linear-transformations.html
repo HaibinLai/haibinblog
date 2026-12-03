@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L02 向量空间应用与线性变换 Â· TTIC 31150 Mathematical Toolkit</title><style>:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:200px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
+details.fc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:8px 14px;margin:10px 0}
+details.fc>summary{cursor:pointer;font-weight:700}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#f4f8ea;border-radius:8px;padding:6px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+.look{background:#e7f5ff;border:1px solid #a5d8ff;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:15.5px}
+.q{margin:14px 0}
+svg.pl{touch-action:none;max-width:440px;margin:auto;cursor:crosshair}
+.fc p{margin:4px 0}
+</style></head><body><div class="wrap"><h1>Lecture 2 · 向量空间的应用与线性变换</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版</div>
+<div class="hero"><b>🎯 这一课一句话</b>
+<p>上一课我们学了“基”：选好坐标轴，每个向量就是一串坐标。这一课先看基的两个妙用——<b>过几个点画出唯一的曲线</b>（拉格朗日插值），以及<b>把一个秘密拆成碎片分给大家</b>（秘密共享）。然后进入主角：<b>线性变换</b>——“把整个平面按规则拉伸、旋转、压扁”的操作；它完全由“两根基向量被送到哪”决定，也就是一个矩阵。最后问：被压成 0 的是什么（核），能到达的是什么（像），两者的维数加起来恰好是原空间的维数（秩-零度定理）。</p></div>
+<div class="toc"><a href="#gl">先备知识</a><a href="#fcard">公式卡</a><a href="#s1">1 插值</a><a href="#s2">2 秘密共享</a><a href="#s3">3 线性变换</a><a href="#s4">4 核与像</a><a href="#s5">5 汉明码</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a></div>
+
+<div class="card" id="gl"><h2>🧰 先备知识 / 术语表</h2><div class="scroll"><table class="gl">
+<tr><td>多项式</td><td>形如 c₀ + c₁x + c₂x² 的式子。例：x²−2x+3；“次数 ≤ 2”意思是最高到 x²。</td></tr>
+<tr><td>矩阵 Matrix</td><td>一张数表。A=[[2,0],[1,1]] 表示第一行 2,0，第二行 1,1。</td></tr>
+<tr><td>矩阵乘向量</td><td>A·v 把 v 的每个坐标当“份数”去拼 A 的各列。例：A·(3,2)=3·(2,1)+2·(0,1)=(6,5)。</td></tr>
+<tr><td>标准基 eᵢ</td><td>第 i 位是 1、其余是 0 的向量：e₁=(1,0)，e₂=(0,1)。</td></tr>
+<tr><td>线性变换 Linear map</td><td>一个函数 φ：把向量变成向量，且保持“加法”和“数乘”。例：旋转、拉伸；平移不是。</td></tr>
+<tr><td>子空间</td><td>向量空间里自己也构成向量空间的一部分，如过原点的直线。</td></tr>
+<tr><td>秩 rank</td><td>“变换后还剩几维”。例：把平面压成一条线，秩是 1。</td></tr>
+<tr><td>mod p</td><td>只保留除以 p 的余数；p 质数时（如 11）可以做加减乘除（见 L1）。</td></tr></table></div></div>
+
+<div class="card" id="fcard"><h2>📌 本课公式卡</h2>
+<details class="fc" open><summary>卡 1 · 拉格朗日插值</summary>
+<div class="fm">p(x) = Σᵢ [ bᵢ / fᵢ(aᵢ) ] · fᵢ(x)，fᵢ(x) = ∏ⱼ≠ᵢ (x − aⱼ)</div>
+<table class="gl"><tr><td>a₁…aₙ</td><td>n 个互不相同的横坐标。</td></tr><tr><td>bᵢ</td><td>要求曲线在 aᵢ 处的高度，即 p(aᵢ)=bᵢ。</td></tr><tr><td>fᵢ(x)</td><td>“去掉第 i 个因子”的乘积：在 aⱼ（j≠i）处都是 0，只在 aᵢ 处不为 0。</td></tr><tr><td>Σ, ∏</td><td>求和 / 连乘。</td></tr><tr><td>p(x)</td><td>次数 ≤ n−1 的那条唯一的曲线。</td></tr></table>
+<p><b>大白话：</b>每个 fᵢ 像“只在第 i 个点亮灯”的开关，乘上高度 bᵢ/fᵢ(aᵢ) 把灯调到刚好 bᵢ，全部加起来就过所有点。</p>
+<p><b>小例子：</b>点 (1,2),(2,3),(3,6)。f₁=(x−2)(x−3)，f₁(1)=2；f₂=(x−1)(x−3)，f₂(2)=−1；f₃=(x−1)(x−2)，f₃(3)=2。p = 2/2·f₁ + 3/(−1)·f₂ + 6/2·f₃ = f₁ − 3f₂ + 3f₃ = x²−2x+3。验算 p(2)=4−4+3=3 ✓。</p>
+<p>👉 在哪玩：<a href="#s1">第 1 节</a></p></details>
+
+<details class="fc" open><summary>卡 2 · 秘密共享</summary>
+<div class="fm">Q(x) = s + b₁x + … + b_{d−1}x^{d−1}（mod p），第 i 人拿 (i, Q(i))</div>
+<table class="gl"><tr><td>s</td><td>要保密的数（0…M）。</td></tr><tr><td>p</td><td>一个比 n 和 M 都大的质数，所有运算在 F_p 里。</td></tr><tr><td>b₁…b_{d−1}</td><td>随机选的系数。</td></tr><tr><td>d</td><td>门槛：至少 d 个人合作才能还原。</td></tr><tr><td>n</td><td>总人数。</td></tr><tr><td>(i, Q(i))</td><td>第 i 个人持有的“碎片”。</td></tr></table>
+<p><b>大白话：</b>秘密藏在曲线与 y 轴的交点 Q(0)。d 个点唯一确定一条曲线，d−1 个点则对每个可能的秘密都有一条曲线能解释，所以什么也泄露不了。</p>
+<p><b>小例子：</b>p=11，d=2，s=7，随机 b₁=3：Q(x)=7+3x。碎片：(1,10)，(2,13 mod 11=2)，(3,16 mod 11=5)。两人 (1,10)、(2,2)：斜率 (2−10)/(2−1)=−8≡3，Q(0)=10−3=7 ✓。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节</a></p></details>
+
+<details class="fc" open><summary>卡 3 · 线性变换 = 矩阵</summary>
+<div class="fm">φ(v₁+v₂)=φ(v₁)+φ(v₂)，φ(c·v)=c·φ(v)；A 的第 i 列 = φ(eᵢ)</div>
+<table class="gl"><tr><td>φ</td><td>变换（函数）。</td></tr><tr><td>v₁,v₂</td><td>任意两个输入向量。</td></tr><tr><td>c</td><td>任意一个数。</td></tr><tr><td>eᵢ</td><td>标准基向量。</td></tr><tr><td>A</td><td>矩阵；A·v = φ(v)。</td></tr></table>
+<p><b>大白话：</b>只要知道两根基向量被送到哪，其他向量就“跟着走”，因为每个向量都是基向量的组合。</p>
+<p><b>小例子：</b>φ(e₁)=(2,1)，φ(e₂)=(0,1)，所以 A=[[2,0],[1,1]]。φ((3,2)) = 3·(2,1)+2·(0,1) = (6,5)，直接 A·(3,2)=(2·3+0·2, 1·3+1·2)=(6,5) ✓。</p>
+<p>👉 在哪玩：<a href="#s3">第 3 节</a></p></details>
+
+<details class="fc" open><summary>卡 4 · 核与像</summary>
+<div class="fm">ker φ = { v : φ(v) = 0 }　　im φ = { φ(v) : v ∈ V }</div>
+<table class="gl"><tr><td>ker</td><td>核 Kernel：被“压成零”的所有输入。</td></tr><tr><td>im</td><td>像 Image：所有可能输出。</td></tr><tr><td>{ v : … }</td><td>“满足 … 的所有 v 组成的集合”。</td></tr></table>
+<p><b>大白话：</b>把平面压成一条线时，被压掉的那个方向就是核，压出来的那条线就是像。两者都是子空间。</p>
+<p><b>小例子：</b>A=[[1,2],[2,4]]：A·(−2,1)=(−2+2, −4+4)=(0,0)，所以 (−2,1) 在核里；A·(x,y)=(x+2y)·(1,2)，输出全是 (1,2) 的倍数，像是一条线。</p>
+<p>👉 在哪玩：<a href="#s4">第 4 节</a></p></details>
+
+<details class="fc" open><summary>卡 5 · 秩-零度定理</summary>
+<div class="fm">dim(ker φ) + dim(im φ) = dim(V)</div>
+<table class="gl"><tr><td>dim(ker φ)</td><td>零度 nullity：被压掉的维数。</td></tr><tr><td>dim(im φ)</td><td>秩 rank：剩下的维数。</td></tr><tr><td>dim V</td><td>输入空间的维数。</td></tr></table>
+<p><b>大白话：</b>输入的“自由度”不会凭空消失：要么被压掉，要么保留到输出。</p>
+<p><b>小例子：</b>上面 A 把 R²（dim 2）压到线上：秩 1 + 零度 1 = 2 ✓。汉明码的 3×7 矩阵（F₂ 上）：秩 3 + 零度 4 = 7 ✓。</p>
+<p>👉 在哪玩：<a href="#s4">第 4 节</a>、<a href="#s5">第 5 节</a></p></details></div>
+
+<div class="card" id="s1"><h2>1 拉格朗日插值：过 n 个点的唯一曲线</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>两点确定一条直线，三点确定一条抛物线……n 个点确定一条次数 ≤ n−1 的曲线。多项式“次数 ≤ n−1”的全体是一个<b>维数为 n</b> 的向量空间，而 f₁…fₙ（上一课例题 2）是它的一组基，所以曲线一定存在而且唯一。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：拖点看曲线</div>
+<div class="look">👀 <b>你要观察什么：</b>上下拖动圆点（bᵢ，即要求的高度），蓝色粗线是 p(x)；细彩线是每个“开关” bᵢ/fᵢ(aᵢ)·fᵢ(x)，加起来正好是蓝线。注意每条细线在<b>别的点处都是 0</b>。对应卡 1。</div>
+<div class="ctl">n（点的个数）= <input type="range" id="lgN" min="2" max="5" value="3"> <b id="lgNv">3</b>　<button class="alt" id="lgRst">复位</button></div>
+<svg id="lgSvg"></svg><div class="out" id="lgOut"></div>
+<div class="leg">读图提示：灰色竖线是 aᵢ；曲线越“弯”，系数越大；点太极端时曲线会冲出图外，这是正常的。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>设 p=Σcᵢfᵢ。代入 x=aᵢ，别的 fⱼ(aᵢ) 全是 0，只剩 bᵢ=cᵢ·fᵢ(aᵢ)，所以 cᵢ=bᵢ/fᵢ(aᵢ)。你拖的每个点高度就是这里的 bᵢ；输出里的“系数”就是展开后的 c₀+c₁x+…。整个推导只用了“n 个横坐标互不相同、而且能做除法”，所以在任何至少有 n 个元素的域上都成立——包括 F_p，这就是下一节的基础。</p>
+<div class="key">✨ 记住这一句：n 个点唯一确定一条次数 ≤ n−1 的多项式；公式就是“基的线性组合”。</div></div></div>
+
+<div class="card" id="s2"><h2>2 秘密共享：d 个人合作才能开锁</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>把秘密藏在曲线与 y 轴的交点 Q(0)，给每个人曲线上的一个点。d 个点够确定曲线，从而读出 Q(0)。少一个点呢？过这些点、又经过 y 轴上<b>任何</b>你想要的高度的曲线都恰好存在，所以每个候选秘密都同样可能——一点信息也没有。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：谁在一起能开锁</div>
+<div class="look">👀 <b>你要观察什么：</b>在 p=11 的世界里，设门槛 d，勾选几个人。人数 ≥ d：下面还原出秘密；人数 = d−1：11 个可能的秘密每个都“有且仅有 11^(d−1−人数)=1 条曲线”能解释，大家无法分辨。对应卡 2。</div>
+<div class="ctl">s（秘密）= <input type="number" id="ssS" min="0" max="10" value="7" style="width:64px">　d（门槛）= <input type="range" id="ssD" min="2" max="4" value="3"> <b id="ssDv">3</b>　<button class="alt" id="ssNew">重新随机多项式</button></div>
+<div>n=5 个人，点击选择谁聚在一起：<span id="ssChips"></span></div>
+<div class="scroll" id="ssTab"></div><div class="out" id="ssOut"></div>
+<div class="leg">读图提示：碎片 (i,Q(i)) 都是 mod 11 的结果；“绿”=能还原，“红”=信息不够。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>对任意固定的秘密 s，满足 Q(0)=s 的多项式共有 p^(d−1) 个（b₁…b_{d−1} 随便取）。d−1 个人的碎片再加一条“Q(0)=s′”就是 d 个点，唯一确定一条曲线；所以每个 s′ 对应的曲线数相同，持有 d−1 个碎片的人看到的数据对每个 s′ 的“可能性”一样大，什么都推不出。还原用的就是卡 1 在 x=0 处求值（在 F_p 里做除法）。</p>
+<div class="key">✨ 记住这一句：d 个点唯一确定曲线，d−1 个点对秘密毫无信息——因为有限域里每种取值都有一条曲线。</div></div></div>
+
+<div class="card" id="s3"><h2>3 线性变换：把平面“捏一捏”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>想象平面是一张画着方格的橡皮膜。线性变换就是“拉着膜但保持格线仍是直线、等距、原点不动”：可以旋转、拉伸、剪切、压成一条线，但不能弯折、不能平移。要说清怎么变，只需要说<b>两根基向量 e₁、e₂ 被送到哪</b>，它们的新位置就是矩阵的两列。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：拖动矩阵的两列</div>
+<div class="look">👀 <b>你要观察什么：</b>拖蓝色箭头 A·e₁ 和橙色箭头 A·e₂（或拖滑块 a,b,c,d），看灰色方格变成斜的蓝色网格，黄色单位正方形变成平行四边形，面积 = |行列式|。拖绿点 v，红箭头 A·v 总是“x 份蓝 + y 份橙”（卡 3）。点预设看旋转、剪切、压扁。</div>
+<div class="ctl">预设：<button class="alt" data-m="0.707,-0.707,0.707,0.707">旋转 45°</button><button class="alt" data-m="2,0,0,0.5">拉伸</button><button class="alt" data-m="1,1,0,1">剪切</button><button class="alt" data-m="1,0,0,0">压到 x 轴</button><button class="alt" data-m="1,2,2,4">压成一条斜线</button><button class="alt" data-m="1,0,0,1">恒等</button></div>
+<div id="ltUI"></div>
+<svg id="ltSvg"></svg><div class="out" id="ltOut"></div>
+<div class="leg">读图提示：矩阵 [[a,b],[c,d]] 的第 1 列 (a,c) = A·e₁（蓝箭头），第 2 列 (b,d) = A·e₂（橙箭头）。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>A·v 的算法：v=(x,y)，则 A·v = x·(第 1 列) + y·(第 2 列) = (a·x+b·y, c·x+d·y)。你拖的绿点 v 的坐标就是 x、y 两个“份数”。<b>定理（命题 3.3）</b>：只要规定了基向量的去向，线性变换就唯一确定——因为每个向量都是基向量的唯一组合。反过来，矩阵也能看作线性变换。线性变换不止矩阵：求导 d/dx 是多项式空间上的线性变换，f(x)↦f(1−x) 是函数空间上的线性变换。</p>
+<div class="key">✨ 记住这一句：矩阵的第 i 列 = 第 i 根基向量变成了什么；A·v = 用 v 的坐标去“混合”各列。</div></div></div>
+
+<div class="card" id="s4"><h2>4 核与像：被压掉的和能到达的</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>把平面压成一条线（像投影仪把影子打在墙上）。线上每一点都有一整条“来源线”，其中过原点的那条线被压成原点，叫<b>核</b>；墙上所有影子的集合叫<b>像</b>。压得越狠，像越小，核越大，但“像的维数 + 核的维数”永远等于原来的维数。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：核、像、秩-零度</div>
+<div class="look">👀 <b>你要观察什么：</b>左图是输入空间，右图是输出空间。拖左边的绿点 x，右边出现它的像 A·x。选“压成一条斜线”：核（橙线）上的 x 对应像 = 原点；右图像（蓝线）只是一条线。下面显示 秩 + 零度 = 2（卡 5）。</div>
+<div class="ctl">预设：<button class="alt" data-k="1,0,0,1">可逆</button><button class="alt" data-k="1,2,2,4">压成斜线</button><button class="alt" data-k="1,0,0,0">压到 x 轴</button><button class="alt" data-k="0,0,0,0">零矩阵</button></div>
+<div id="knUI"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><svg id="knL" style="flex:1 1 250px"></svg><svg id="knR" style="flex:1 1 250px"></svg></div>
+<div class="out" id="knOut"></div>
+<div class="leg">读图提示：左图橙线 = 核（输入里被压成 0 的方向）；右图蓝线 = 像（输出能到达的范围）；红点是 A·x。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>核与像都是<b>子空间</b>：若 A·u=0、A·w=0，则 A(u+w)=0，A(cu)=0，所以核对加法和数乘封闭；像也类似。秩-零度定理的证明思路：先取核的基 v₁…v_k，扩成整个 V 的基 v₁…vₙ；前 k 个被压成 0，剩下 n−k 个的像线性无关并张成像，所以像的维数是 n−k。你在图里看到的“核 1 维 + 像 1 维 = 2”就是 k+(n−k)=n。</p>
+<div class="key">✨ 记住这一句：输入的维数 = 被压掉的维数（核）+ 保留下来的维数（像，即秩）。</div></div></div>
+
+<div class="card" id="s5"><h2>5 汉明码：用核来纠错</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>发 7 个比特，传输中可能错 1 位。设计一个 3×7 的 0/1 矩阵 A，约定“合法消息”必须满足 A·x=0（在 F₂ 里算，即核）。如果收到的 r 里错了第 j 位，那么 A·r 恰好等于 A 的第 j 列——而第 j 列正好是数字 j 的二进制！于是一算就知道错在哪。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：找出翻转的那一位</div>
+<div class="look">👀 <b>你要观察什么：</b>点“随机合法码字”得到核里的一个向量（症状 000）；再点击某一位把它翻转，下面“症状 A·r”变成那一位编号的二进制，点“纠错”就复原。全部 128 个输入里有 16 个满足 A·x=0（核，维数 4），像有 8 个元素（秩 3），3+4=7（卡 5）。</div>
+<div class="ctl"><button id="hmRnd">随机合法码字</button><button class="org" id="hmFix">纠错</button><button class="alt" id="hmClr">全 0</button></div>
+<div>收到的 r（点击翻转某一位）：<span id="hmChips"></span></div>
+<div class="scroll" id="hmMat"></div><div class="out" id="hmOut"></div>
+<div class="leg">读图提示：位置编号 1…7 从左到右；症状 (s₁,s₂,s₃) 当作二进制数就是出错位置，000 = 无错。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>A 的第 j 列是 j 的二进制。若合法码字 c（A·c=0）第 j 位出错变成 r=c+e_j（e_j 是只有第 j 位为 1 的标准基向量），则 A·r = A·c + A·e_j = 0 + (A 的第 j 列) = j 的二进制。这里用到了线性：A(c+e_j)=Ac+Ae_j。这类码叫汉明码，A 叫校验矩阵。</p>
+<div class="key">✨ 记住这一句：线性变换的核可以当“纠错码”，错一位的症状 = 对应的那一列。</div></div></div>
+
+<div class="card" id="ex"><h2>课上例题（一步一步点）</h2>
+<h3>例题 1：拉格朗日插值（点 (1,2),(2,3),(3,6)）</h3><div class="steps" id="ex1"></div>
+<h3>例题 2：秘密共享（p=11，d=2）</h3><div class="steps" id="ex2"></div>
+<h3>例题 3：汉明矩阵的秩与零度</h3><div class="steps" id="ex3"></div></div>
+<div class="card" id="quiz"><h2>自测</h2><div id="quizBox"></div></div>
+<div class="card" id="sum"><h2>本课小结：一句话速查卡</h2><div class="scroll"><table>
+<tr><th>概念</th><th>公式</th><th>一句话</th></tr>
+<tr><td>插值</td><td>p=Σ bᵢ/fᵢ(aᵢ)·fᵢ</td><td>n 点唯一确定次数 ≤ n−1 的曲线</td></tr>
+<tr><td>秘密共享</td><td>Q(0)=s，碎片 (i,Q(i))</td><td>d 个点还原，d−1 个点零信息</td></tr>
+<tr><td>线性变换</td><td>A 的第 i 列 = φ(eᵢ)</td><td>基向量去哪，全体就去哪</td></tr>
+<tr><td>核/像</td><td>ker={φ(v)=0}，im={φ(v)}</td><td>压掉的 / 到达的，都是子空间</td></tr>
+<tr><td>秩-零度</td><td>dim ker + dim im = dim V</td><td>维数守恒</td></tr></table></div>
+<div class="nav"><a href="l01-fields-vector-spaces.html">← 上一课：L01 域与向量空间</a><a href="l03-eigenvalues.html">下一课：L03 特征值与特征向量 →</a></div></div>
+</div><script>"use strict";
+function $(id){return document.getElementById(id);}
+function f(x,d){d=d===undefined?2:d;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function Ln(x1,y1,x2,y2,c,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';}
+function Ar(x1,y1,x2,y2,c,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return '';var ux=dx/l,uy=dy/l,h=Math.min(11,l*0.5);
+  return Ln(x1,y1,x2-ux*h*0.6,y2-uy*h*0.6,c,w||2.5)+'<polygon points="'+x2+','+y2+' '+(x2-ux*h+uy*h*0.45)+','+(y2-uy*h-ux*h*0.45)+' '+(x2-ux*h-uy*h*0.45)+','+(y2-uy*h+ux*h*0.45)+'" fill="'+c+'"/>';}
+function Ci(x,y,r,c,s){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"'+(s?' stroke="'+s+'" stroke-width="2"':'')+'/>';}
+/* 平面坐标系：数学坐标 [-R,R] */
+function Pl(id,R,W){var s=$(id),H=W;s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('class','pl');
+  var k=W/(2*R),P={svg:s,k:k,W:W,H:H,R:R};
+  P.X=function(x){return W/2+x*k;};P.Y=function(y){return H/2-y*k;};
+  P.grid=function(){var h='';for(var i=-Math.floor(R);i<=Math.floor(R);i++){h+=Ln(P.X(i),0,P.X(i),H,i?'#e9e9e0':'#999',i?1:1.5)+Ln(0,P.Y(i),W,P.Y(i),i?'#e9e9e0':'#999',i?1:1.5);}return h;};
+  P.vec=function(x,y,c,w,x0,y0){x0=x0||0;y0=y0||0;return Ar(P.X(x0),P.Y(y0),P.X(x),P.Y(y),c,w);};
+  P.pt=function(x,y,c,r){return Ci(P.X(x),P.Y(y),r||5,c);};
+  P.h=function(q){return Ci(P.X(q.x),P.Y(q.y),9,q.c||'#2f6fed','#fff')+T(P.X(q.x)+12,P.Y(q.y)-10,q.n||'',{size:14,fill:q.c,w:700,anchor:'start'});};
+  P.poly=function(a,fill,st,op){return '<polygon points="'+a.map(function(p){return P.X(p[0])+','+P.Y(p[1]);}).join(' ')+'" fill="'+fill+'" fill-opacity="'+(op||0.3)+'" stroke="'+(st||'none')+'" stroke-width="2"/>';};
+  P.line=function(dx,dy,c,w,d){var m=3*R,l=Math.hypot(dx,dy);dx/=l;dy/=l;return Ln(P.X(-m*dx),P.Y(-m*dy),P.X(m*dx),P.Y(m*dy),c,w||2,d);};
+  P.txt=function(x,y,s,o){return T(P.X(x),P.Y(y),s,o);};
+  return P;}
+function mkDrag(P,pts,cb){var cur=-1,s=P.svg;
+  function pos(e){var r=s.getBoundingClientRect();return [(e.clientX-r.left)*P.W/r.width,(e.clientY-r.top)*P.H/r.height];}
+  function mv(e){if(cur<0)return;var p=pos(e),q=pts[cur];var x=(p[0]-P.W/2)/P.k,y=(P.H/2-p[1])/P.k;x=Math.max(-P.R,Math.min(P.R,x));y=Math.max(-P.R,Math.min(P.R,y));
+    if(!q.lockX)q.x=Math.round(x*10)/10;if(!q.lockY)q.y=Math.round(y*10)/10;cb(cur);}
+  s.addEventListener('pointerdown',function(e){var p=pos(e),best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot(P.X(q.x)-p[0],P.Y(q.y)-p[1]);if(d<bd){bd=d;best=i;}});if(bd<30){cur=best;try{s.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();mv(e);}});
+  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',function(){cur=-1;});s.addEventListener('pointercancel',function(){cur=-1;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function mv2(A,v){return [A[0][0]*v[0]+A[0][1]*v[1],A[1][0]*v[0]+A[1][1]*v[1]];}
+function mmul(A,B){return A.map(function(r){return B[0].map(function(_,j){var s=0;for(var k=0;k<B.length;k++)s+=r[k]*B[k][j];return s;});});}
+function mtxt(A){return '['+A.map(function(r){return '['+r.map(function(x){return f(x,2);}).join(', ')+']';}).join(', ')+']';}
+function det2(A){return A[0][0]*A[1][1]-A[0][1]*A[1][0];}
+function eig2(A){var tr=A[0][0]+A[1][1],d=det2(A),disc=tr*tr/4-d;
+  if(disc<-1e-12)return {real:false,re:tr/2,im:Math.sqrt(-disc),l:[]};var s=Math.sqrt(Math.max(0,disc));return {real:true,l:[tr/2+s,tr/2-s]};}
+function evec(A,l){var a=A[0][0]-l,b=A[0][1],c=A[1][0],d=A[1][1]-l,v;
+  if(Math.abs(a)>1e-9||Math.abs(b)>1e-9)v=[-b,a];else if(Math.abs(c)>1e-9||Math.abs(d)>1e-9)v=[-d,c];else v=[1,0];var n=nrm(v);return [v[0]/n,v[1]/n];}
+function mat2UI(box,A,cb,lim){lim=lim||3;box=$(box);box.innerHTML='';box.className='ctl';var ins=[];
+  'abcd'.split('').forEach(function(nm,i){var r=i>>1,c=i&1,w=document.createElement('span'),inp=document.createElement('input'),b=document.createElement('b');
+    w.appendChild(document.createTextNode(nm+'='));inp.type='range';inp.min=-lim;inp.max=lim;inp.step=0.1;inp.value=A[r][c];inp.style.width='105px';b.textContent=f(A[r][c],1);
+    inp.oninput=function(){A[r][c]=+inp.value;b.textContent=f(A[r][c],1);cb();};w.appendChild(inp);w.appendChild(b);box.appendChild(w);ins.push([inp,b]);});
+  return {set:function(M){for(var i=0;i<4;i++){var r=i>>1,c=i&1;A[r][c]=M[r][c];ins[i][0].value=M[r][c];ins[i][1].textContent=f(M[r][c],1);}cb();}};}
+function mkSteps(id,steps,note){var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};$(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};show();}
+function mkQuiz(id,qs){var box=$(id);qs.forEach(function(q,i){var d=document.createElement('div');d.className='q';d.innerHTML='<b>第 '+(i+1)+' 题　</b>'+q.q;
+  var fb=document.createElement('div');fb.className='fb';var bs=[];
+  q.o.forEach(function(t,j){var b=document.createElement('button');b.className='opt';b.innerHTML=t;bs.push(b);
+    b.onclick=function(){if(d.done)return;d.done=1;bs[q.a].className='opt right';if(j!==q.a)b.className='opt wrong';fb.style.display='block';fb.innerHTML=(j===q.a?'<span class="ok">答对了！</span> ':'<span class="bad">不对。</span> ')+q.w;};d.appendChild(b);});
+  d.appendChild(fb);box.appendChild(d);});}
+
+/* ---- 多项式工具 ---- */
+function pmul(a,b){var r=[];for(var i=0;i<a.length+b.length-1;i++)r.push(0);for(var j=0;j<a.length;j++)for(var k=0;k<b.length;k++)r[j+k]+=a[j]*b[k];return r;}
+function peval(c,x){var s=0;for(var i=c.length-1;i>=0;i--)s=s*x+c[i];return s;}
+function lagTerms(xs,ys){return xs.map(function(a,i){var c=[1];xs.forEach(function(b,j){if(j!==i)c=pmul(c,[-b,1]);});var s=ys[i]/peval(c,a);return c.map(function(v){return v*s;});});}
+function psum(ts){var n=ts[0].length,r=[];for(var i=0;i<n;i++){var s=0;ts.forEach(function(t){s+=t[i];});r.push(s);}return r;}
+function pstr(c){var s=[];for(var i=c.length-1;i>=0;i--){var v=c[i];if(Math.abs(v)<5e-3)continue;var t=f(Math.abs(v),2)+(i?'x'+(i>1?'<sup>'+i+'</sup>':''):'');s.push((s.length?(v<0?' − ':' + '):(v<0?'−':''))+t);}return s.join('')||'0';}
+/* ---- 1 拉格朗日 ---- */
+var lgP=Pl('lgSvg',5,440),lgY=[2,3,6,-1,1],lgPts=[],lgCol=['#e8590c','#2b8a3e','#9c36b5','#0c8599','#c2255c'];
+function lgBuild(){var n=+$('lgN').value;$('lgNv').textContent=n;lgPts=[];for(var i=0;i<n;i++)lgPts.push({x:Math.round((-3+6*i/(n-1))*100)/100,y:Math.max(-5,Math.min(5,lgY[i])),lockX:true,c:lgCol[i],n:'b'+(i+1)});lgDraw();}
+function lgDraw(){
+  var xs=lgPts.map(function(q){return q.x;}),ys=lgPts.map(function(q){return q.y;});lgPts.forEach(function(q,i){lgY[i]=q.y;});
+  var ts=lagTerms(xs,ys),P=psum(ts),s=lgP.grid();
+  xs.forEach(function(x){s+=Ln(lgP.X(x),0,lgP.X(x),lgP.H,'#bbb',1,'4 4');});
+  function path(c,col,w){var d='';for(var i=0;i<=200;i++){var x=-5+10*i/200,y=peval(c,x);d+=(i?'L':'M')+lgP.X(x).toFixed(1)+' '+Math.max(-2000,Math.min(2000,lgP.Y(y))).toFixed(1);}return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"'+(w<2?' opacity=".7"':'')+'/>';}
+  ts.forEach(function(t,i){s+=path(t,lgCol[i],1.5);});s+=path(P,'#2f6fed',4);
+  lgPts.forEach(function(q){s+=lgP.h(q);});lgP.svg.innerHTML=s;
+  var chk=xs.map(function(x,i){return 'p('+f(x,1)+')='+f(peval(P,x),2);}).join('，');
+  $('lgOut').innerHTML='p(x) = <b>'+pstr(P)+'</b><br>验算：'+chk+'（应分别等于 '+ys.map(function(y){return f(y,2);}).join('，')+'）。';
+}
+mkDrag(lgP,lgPts,lgDraw);$('lgN').oninput=lgBuild;$('lgRst').onclick=function(){lgY=[2,3,6,-1,1];lgBuild();};lgBuild();
+/* ---- 2 秘密共享 ---- */
+var PP=11,ssB=[3,5,2],ssSel={1:true,2:true};
+function mp(a,e){var r=1;a=((a%PP)+PP)%PP;for(var i=0;i<e;i++)r=r*a%PP;return r;}
+function minv(a){return mp(a,PP-2);}
+function modp(x){return ((x%PP)+PP)%PP;}
+function lagM(pts,x0){var s=0;pts.forEach(function(a,i){var num=1,den=1;pts.forEach(function(b,j){if(i!==j){num=modp(num*(x0-b[0]));den=modp(den*(a[0]-b[0]));}});s=modp(s+a[1]*num*minv(den));});return s;}
+function ssQ(x,s,d){var v=s;for(var k=1;k<d;k++)v+=ssB[k-1]*mp(x,k);return modp(v);}
+function ssDraw(){
+  var s=modp(+$('ssS').value||0),d=+$('ssD').value;$('ssDv').textContent=d;
+  var chips='';for(var i=1;i<=5;i++)chips+='<span class="chip'+(ssSel[i]?' on':'')+'" onclick="ssSel['+i+']=!ssSel['+i+'];ssDraw()">人 '+i+'</span>';$('ssChips').innerHTML=chips;
+  var terms=['s='+s];for(var k=1;k<d;k++)terms.push(ssB[k-1]+'x'+(k>1?'<sup>'+k+'</sup>':''));
+  var h='<div class="leg">当前多项式 Q(x) = '+terms.join(' + ')+'（mod 11，次数 ≤ '+(d-1)+'）</div><table class="mat"><tr><th>人</th>';for(var j=1;j<=5;j++)h+='<th>'+j+'</th>';h+='</tr><tr><th>碎片 Q(i)</th>';
+  for(var j2=1;j2<=5;j2++)h+='<td'+(ssSel[j2]?' style="background:#fff3bf"':'')+'>'+ssQ(j2,s,d)+'</td>';h+='</tr></table>';$('ssTab').innerHTML=h;
+  var sel=[];for(var m=1;m<=5;m++)if(ssSel[m])sel.push([m,ssQ(m,s,d)]);var c=sel.length,o='聚在一起的有 <b>'+c+'</b> 人，门槛 d=<b>'+d+'</b>。<br>';
+  if(c>=d){var pts=sel.slice(0,d),r=lagM(pts,0);o+='<span class="ok">人数够了：</span>用前 '+d+' 个人的点做插值，在 x=0 处求值得 Q(0) = <b>'+r+'</b>'+(r===s?'，等于秘密 s='+s+' ✓':'')+'。';}
+  else{var per=Math.pow(PP,d-1-c);o+='<span class="bad">人数不够：</span>对每个候选秘密 s′∈{0,…,10}，都恰有 <b>'+per+'</b> 条次数 ≤ '+(d-1)+' 的曲线同时经过他们的点和 (0,s′)，11 个候选一样可能。';
+    if(c===d-1){var miss=1;while(ssSel[miss])miss++;if(miss<=5){o+='<br>例：若秘密是 s′，则缺席的人 '+miss+' 的碎片必须是：<br>';var row='';for(var t=0;t<PP;t++){var pts2=[[0,t]].concat(sel);row+='s′='+t+'→'+lagM(pts2,miss)+(t===s?'(真)':'')+'　';}o+=row+'<br>每个 s′ 都对应一个可能的世界，他们无法区分。';}}}
+  $('ssOut').innerHTML=o;
+}
+$('ssS').oninput=ssDraw;$('ssD').oninput=ssDraw;$('ssNew').onclick=function(){ssB=[1,2,3].map(function(){return Math.floor(Math.random()*PP);});ssDraw();};ssDraw();
+/* ---- 3 线性变换 ---- */
+var ltA=[[1,1],[0,1]],ltP=Pl('ltSvg',4,440),ltPts=[{x:1,y:0,c:'#2f6fed',n:'A·e₁'},{x:1,y:1,c:'#e8590c',n:'A·e₂'},{x:1,y:1,c:'#2b8a3e',n:'v'}],ltUI;
+function ltDraw(){
+  var A=ltA;ltPts[0].x=A[0][0];ltPts[0].y=A[1][0];ltPts[1].x=A[0][1];ltPts[1].y=A[1][1];
+  var s=ltP.grid(),i;function T2(x,y){return mv2(A,[x,y]);}
+  for(i=-6;i<=6;i++){var a=T2(i,-8),b=T2(i,8),c=T2(-8,i),d=T2(8,i);s+=Ln(ltP.X(a[0]),ltP.Y(a[1]),ltP.X(b[0]),ltP.Y(b[1]),i?'#a5c4ff':'#2f6fed',i?1:2)+Ln(ltP.X(c[0]),ltP.Y(c[1]),ltP.X(d[0]),ltP.Y(d[1]),i?'#ffd8a8':'#e8590c',i?1:2);}
+  s+=ltP.poly([[0,0],[1,0],[1,1],[0,1]],'#ccc','#999',0.2);
+  s+=ltP.poly([[0,0],T2(1,0),T2(1,1),T2(0,1)].map(function(p,k){return k===0?p:p;}),'#fcc419','#e8590c',0.4);
+  var v=[ltPts[2].x,ltPts[2].y],Av=T2(v[0],v[1]);
+  s+=ltP.vec(A[0][0],A[1][0],'#2f6fed',3)+ltP.vec(A[0][1],A[1][1],'#e8590c',3)+ltP.vec(v[0],v[1],'#2b8a3e',2)+ltP.vec(Av[0],Av[1],'#c92a2a',3)+ltP.h(ltPts[0])+ltP.h(ltPts[1])+ltP.h(ltPts[2]);
+  ltP.svg.innerHTML=s;var dt=det2(A);
+  $('ltOut').innerHTML='A = '+mtxt(A)+'；行列式 = <b>'+f(dt,2)+'</b>（单位正方形的面积变成 <b>'+f(Math.abs(dt),2)+'</b>）'+(Math.abs(dt)<0.005?'，<span class="bad">面积为 0：整个平面被压扁成线或点</span>':'')+'。<br>v = ('+f(v[0],1)+', '+f(v[1],1)+')：A·v = '+f(v[0],1)+'·('+f(A[0][0],2)+', '+f(A[1][0],2)+') + '+f(v[1],1)+'·('+f(A[0][1],2)+', '+f(A[1][1],2)+') = (<b>'+f(Av[0],2)+'</b>, <b>'+f(Av[1],2)+'</b>)。';
+}
+ltUI=mat2UI('ltUI',ltA,ltDraw,4);
+mkDrag(ltP,ltPts,function(i){if(i<2){ltA[0][i]=ltPts[i].x;ltA[1][i]=ltPts[i].y;ltUI.set(ltA);}else ltDraw();});
+Array.prototype.forEach.call(document.querySelectorAll('[data-m]'),function(b){b.onclick=function(){var m=b.getAttribute('data-m').split(',').map(Number);ltUI.set([[m[0],m[1]],[m[2],m[3]]]);};});
+ltDraw();
+/* ---- 4 核与像 ---- */
+var knA=[[1,2],[2,4]],knL=Pl('knL',4,300),knR=Pl('knR',4,300),knX={x:1,y:1,c:'#2b8a3e',n:'x'},knUI;
+function knDraw(){
+  var A=knA,a=A[0][0],b=A[0][1],c=A[1][0],d=A[1][1],r=2;
+  if(Math.max(Math.abs(a),Math.abs(b),Math.abs(c),Math.abs(d))<1e-9)r=0;else if(Math.abs(det2(A))<0.005)r=1;
+  var sl=knL.grid(),sr=knR.grid();
+  if(r===0){sl+='<rect width="300" height="300" fill="#e8590c" fill-opacity=".15"/>';sr+=knR.pt(0,0,'#2f6fed',8);}
+  if(r===1){var kd=(Math.abs(a)>1e-9||Math.abs(b)>1e-9)?[-b,a]:[-d,c],im=(Math.abs(a)>1e-9||Math.abs(c)>1e-9)?[a,c]:[b,d];sl+=knL.line(kd[0],kd[1],'#e8590c',5);sr+=knR.line(im[0],im[1],'#2f6fed',5);}
+  if(r===2){sl+=knL.pt(0,0,'#e8590c',8);sr+='<rect width="300" height="300" fill="#2f6fed" fill-opacity=".12"/>';}
+  var y=mv2(A,[knX.x,knX.y]);
+  sl+=knL.vec(knX.x,knX.y,'#2b8a3e',2)+knL.h(knX)+knL.txt(-3.8,3.6,'输入空间 V',{size:13,anchor:'start'});
+  sr+=knR.vec(y[0],y[1],'#c92a2a',3)+knR.pt(y[0],y[1],'#c92a2a',6)+knR.txt(-3.8,3.6,'输出空间 W',{size:13,anchor:'start'});
+  knL.svg.innerHTML=sl;knR.svg.innerHTML=sr;
+  $('knOut').innerHTML='A = '+mtxt(A)+'。 核的维数（零度）= <b>'+(2-r)+'</b>，像的维数（秩）= <b>'+r+'</b>，和 = <b>2</b> = dim V ✓。<br>A·x = ('+f(y[0],2)+', '+f(y[1],2)+')'+(Math.hypot(y[0],y[1])<1e-6?'，<span class="ok">x 在核里，被压成了 0</span>':'')+'。';
+}
+knUI=mat2UI('knUI',knA,knDraw,4);mkDrag(knL,[knX],knDraw);
+Array.prototype.forEach.call(document.querySelectorAll('[data-k]'),function(b){b.onclick=function(){var m=b.getAttribute('data-k').split(',').map(Number);knUI.set([[m[0],m[1]],[m[2],m[3]]]);};});
+knDraw();
+/* ---- 5 汉明码 ---- */
+var HA=[[0,0,0,1,1,1,1],[0,1,1,0,0,1,1],[1,0,1,0,1,0,1]],hm=[0,0,0,0,0,0,0];
+function hsyn(x){return HA.map(function(r){var s=0;for(var j=0;j<7;j++)s+=r[j]*x[j];return s%2;});}
+function hall(){var ker=[],ims={};for(var n=0;n<128;n++){var x=[];for(var j=0;j<7;j++)x.push((n>>(6-j))&1);var s=hsyn(x);ims[s.join('')]=1;if(s.join('')==='000')ker.push(x);}return {ker:ker,im:Object.keys(ims).length};}
+var HALL=hall();
+function hmDraw(){
+  var s=hsyn(hm),pos=s[0]*4+s[1]*2+s[2],h='';
+  for(var j=0;j<7;j++)h+='<span class="chip'+(hm[j]?' on':'')+'" onclick="hm['+j+']^=1;hmDraw()">'+hm[j]+'</span>';$('hmChips').innerHTML=h;
+  var t='<table class="mat"><tr><th>A</th>';for(var c=0;c<7;c++)t+='<th>列 '+(c+1)+'</th>';t+='</tr>';
+  HA.forEach(function(r){t+='<tr><th></th>';r.forEach(function(v,c){t+='<td'+(pos===c+1?' style="background:#ffd8a8"':'')+'>'+v+'</td>';});t+='</tr>';});$('hmMat').innerHTML=t+'</table>';
+  $('hmOut').innerHTML='r = '+hm.join('')+'；症状 A·r (mod 2) = ('+s.join(',')+')ᵀ，当作二进制 = <b>'+pos+'</b>。'+(pos?'→ 说明<b>第 '+pos+' 位</b>错了，翻转它就得到合法码字。':'→ <span class="ok">症状为 0，r 是合法码字（在核里）</span>。')+'<br>枚举全部 2⁷=128 个输入：核里有 <b>'+HALL.ker.length+'</b> 个向量（维数 4），像有 <b>'+HALL.im+'</b> 个向量（维数 3），3+4=7 ✓。';
+}
+$('hmRnd').onclick=function(){hm=HALL.ker[Math.floor(Math.random()*HALL.ker.length)].slice();hmDraw();};
+$('hmFix').onclick=function(){var s=hsyn(hm),p=s[0]*4+s[1]*2+s[2];if(p)hm[p-1]^=1;hmDraw();};$('hmClr').onclick=function(){hm=[0,0,0,0,0,0,0];hmDraw();};hmDraw();
+/* ---- 例题 ---- */
+mkSteps('ex1',[
+ {t:'点 (a,b)=(1,2),(2,3),(3,6)。先造三个“开关”fᵢ：只在第 i 个点不为 0。',v:function(){return 'f₁=(x−2)(x−3)，f₂=(x−1)(x−3)，f₃=(x−1)(x−2)。';}},
+ {t:'算每个开关在“自己的点”的值 fᵢ(aᵢ)：',v:function(){var xs=[1,2,3];return xs.map(function(a,i){var v=1;xs.forEach(function(b,j){if(j!==i)v*=(a-b);});return 'f'+(i+1)+'('+a+') = <b>'+v+'</b>';}).join('，');}},
+ {t:'配上系数 bᵢ/fᵢ(aᵢ)：2/2=1，3/(−1)=−3，6/2=3。所以 p = 1·f₁ − 3·f₂ + 3·f₃。'},
+ {t:'展开：',v:function(){var P=psum(lagTerms([1,2,3],[2,3,6]));return 'p(x) = <b>'+pstr(P)+'</b>；验算 p(1)='+f(peval(P,1),1)+'，p(2)='+f(peval(P,2),1)+'，p(3)='+f(peval(P,3),1)+'。';}}
+],'每个 fᵢ 只在自己的点“亮”，系数把亮度调到 bᵢ，相加就同时满足所有点。');
+mkSteps('ex2',[
+ {t:'p=11，门槛 d=2，秘密 s=7，随机取 b₁=3，所以 Q(x)=7+3x（mod 11）。'},
+ {t:'发碎片：人 i 拿 (i, Q(i) mod 11)。',v:function(){var h='';for(var i=1;i<=3;i++)h+='人 '+i+'：Q('+i+') = '+(7+3*i)+' → <b>'+((7+3*i)%11)+'</b>　';return h;}},
+ {t:'人 1 和人 2 合作（2 个点 = d）：用插值在 x=0 求值。',v:function(){var r=lagM([[1,10],[2,2]],0);return '斜率 (2−10)/(2−1) = −8 ≡ 3 (mod 11)；Q(0)=10−3 = <b>'+r+'</b> = 秘密 ✓。';}},
+ {t:'人 1 单独（d−1=1 个点）想猜：对每个候选秘密 s′，过 (0,s′) 和 (1,10) 都有一条直线。',v:function(){var h='';for(var t=0;t<11;t++)h+='s′='+t+' → 斜率 '+modp(10-t)+'　';return h+'<br>11 个候选各有一条直线，毫无区别。';}}
+],'d 个点够还原；d−1 个点下，每个秘密都能被某条曲线解释，等可能。');
+mkSteps('ex3',[
+ {t:'矩阵 A（3×7，F₂ 上）把 F₂⁷（有 128 个向量）送到 F₂³（8 个向量）。第 j 列是 j 的二进制。'},
+ {t:'枚举 128 个输入，数核（A·x=0）里有几个：',v:function(){return '核里 <b>'+HALL.ker.length+'</b> 个向量 = 2⁴，所以 dim(ker)=<b>4</b>。';}},
+ {t:'数输出里出现了几种不同的值：',v:function(){return '像里 <b>'+HALL.im+'</b> 个向量 = 2³，所以 dim(im)=<b>3</b>。';}},
+ {t:'秩-零度：4 + 3 = 7 = dim F₂⁷ ✓。纠错：收到 0000000 的第 5 位翻成 0000100，症状 A·r = 第 5 列 = (1,0,1)=5。',v:function(){var r=[0,0,0,0,1,0,0],s=hsyn(r);return '计算得症状 ('+s.join(',')+')，二进制 = <b>'+(s[0]*4+s[1]*2+s[2])+'</b>，指向第 5 位。';}}
+],'核 4 维 + 像 3 维 = 7 维；汉明码的核是“合法消息”，症状告诉你错在哪一位。');
+mkQuiz('quizBox',[
+ {q:'给定 4 个横坐标互不相同的点，次数 ≤ 3 的多项式能经过它们的有几条？',o:['0 条','恰好 1 条','4 条','无穷多条'],a:1,w:'次数 ≤ 3 的多项式空间维数是 4，f₁…f₄ 是基，系数由 bᵢ/fᵢ(aᵢ) 唯一确定。'},
+ {q:'线性变换 φ 满足 φ(e₁)=(2,1)，φ(e₂)=(0,1)，则 φ((1,3)) = ？',o:['(2,3)','(2,4)','(3,4)','(0,3)'],a:1,w:'φ((1,3)) = 1·φ(e₁)+3·φ(e₂) = (2,1)+(0,3) = (2,4)。'},
+ {q:'φ: R⁵ → R³ 的秩（像的维数）是 2，则核的维数是？',o:['2','3','5','0'],a:1,w:'秩-零度：dim ker + 2 = 5，所以 dim ker = 3。'}
+]);
+</script></body></html>

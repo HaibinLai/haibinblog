@@ -46,6 +46,19 @@ td.l,th.l{text-align:left}
 .toc a{margin-right:10px;white-space:nowrap;font-size:14px}
 code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
 @media(max-width:600px){body{font-size:16px}.ctl input[type=range]{width:150px}}
+
+details.fcwrap>summary,details.gloss>summary{cursor:pointer;font-size:19px;font-weight:700;color:#2f6fed;margin-bottom:6px}
+.fc{background:#fff;border:1px solid #c5d8ff;border-left:6px solid #2f6fed;border-radius:12px;padding:10px 14px;margin:12px 0}
+.fc h4{margin:0 0 6px;font-size:17px;color:#e8590c}
+.fc .eq{font:600 18px/1.6 Consolas,"Microsoft YaHei",monospace;background:#f6f9ff;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto}
+.fc table.sym{width:100%;font-size:15px;margin:6px 0}
+.fc table.sym td{text-align:left}.fc table.sym td:first-child{white-space:nowrap;font-family:Consolas,monospace;font-weight:700;color:#2f6fed;width:1%}
+.fc .say{background:#fff3bf;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .ex{background:#f4fbf4;border-left:4px solid #2b8a3e;border-radius:0 8px 8px 0;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .where{font-size:15px;margin-top:6px}.fc .where a{color:#2f6fed;font-weight:700;text-decoration:none}
+.gloss ul{margin:4px 0;padding-left:20px}.gloss li{margin:3px 0}
+.watch{background:#fff8e6;border:1px dashed #f08c00;border-radius:10px;padding:8px 12px;margin:10px 0 4px;font-size:15.5px}
+.hint{font-size:14.5px;color:#444;background:#eef8ef;border-left:4px solid #2b8a3e;padding:6px 10px;border-radius:0 8px 8px 0;margin:8px 0 2px}
 </style>
 </head>
 <body>
@@ -64,20 +77,33 @@ code{background:#f1f3f5;padding:1px 4px;border-radius:4px}
 <a href="#s1">1 热身与界限对比</a><a href="#s2">2 √n 窗口</a><a href="#s3">3 统一思想</a><a href="#s4">4 Chernoff 方法</a><a href="#s5">5 Hoeffding 引理</a><a href="#s6">6 Hoeffding 不等式</a><a href="#s7">7 Bernstein</a><a href="#s8">8 McDiarmid</a><a href="#s9">9 Paley–Zygmund</a><a href="#s10">10 反向 Chernoff</a><a href="#s11">11 Berry–Esseen</a><a href="#s12">12 Littlewood–Offord</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
 </div>
 
+<details open class="card gloss"><summary>🧰 先备知识 / 术语表（刚学完基础概率就够了）</summary><ul><li><b>随机变量 X</b>：把随机试验的每种结果变成一个数。例：抛 100 枚硬币，X = 正面的个数（可能是 0 到 100）。</li><li><b>期望 E[X] 与 µ</b>："长期平均值"：Σ 每个取值 × 它的概率。100 枚公平硬币：E[X] = 50，常记作 µ。</li><li><b>方差 Var[X] 与标准差 σ</b>：方差 = E[(X−µ)²]，衡量"典型偏离有多大"；标准差 σ = √方差。100 枚公平硬币：Var = 100×¼ = 25，σ = 5。</li><li><b>独立（Independent）</b>：一个的结果不影响另一个。两枚硬币互不干扰；独立变量的期望可以拆开：E[XY] = E[X]·E[Y]。</li><li><b>二项分布 Bin(n,p)</b>：n 次独立试验，每次成功概率 p，X = 成功次数。例：Bin(3, ½)：抛 3 次硬币数正面，P[X=2] = 3/8。</li><li><b>尾概率（Tail probability）</b>：X 跑得"很远"的概率，如 P[X ≥ µ+t]。本课全部在为尾概率画<b>上限</b>（浓度）或<b>下限</b>（反浓度）。</li><li><b>指数函数 e<sup>x</sup> 与 exp(x)</b>：e ≈ 2.718；exp(x) 就是 e<sup>x</sup>。负指数 e<sup>−2</sup> ≈ 0.135，指数里的数越负，值越小，下降得非常快。</li><li><b>范数 ‖a‖、正态分布 Φ</b>：‖a‖ = √(a₁²+a₂²+…)，向量的"长度"；Φ(x) = 标准正态（钟形）分布"≤ x 的概率"，Φ(0) = ½，Φ(2) ≈ 0.977。</li></ul></details>
+<details open class="card fcwrap" id="formulas"><summary>📌 本课公式卡（先看懂这几条，再去玩下面的小游戏）</summary><div class="small" style="color:#555;font-size:14.5px">每张卡都有：公式 → 每个符号是什么 → 大白话 → 代数字算一遍 → 去哪个小游戏里亲眼看到它。</div>
+<div class="fc"><h4>① Markov 不等式（所有方法的起点）</h4><div class="eq">P[X ≥ a] ≤ E[X] / a　（X ≥ 0, a > 0）</div><table class="sym"><tr><td>X</td><td>一个<b>非负</b>随机变量</td></tr><tr><td>a</td><td>你关心的门槛（正数）</td></tr><tr><td>E[X]</td><td>X 的平均值</td></tr><tr><td>P[X ≥ a]</td><td>X 至少 a 的概率</td></tr></table><div class="say"><b>大白话：</b>平均身高 1.7 米，则"身高 ≥ 3.4 米的人"不会超过一半（1.7/3.4）：只知道平均值，就能卡一个粗糙的上限。</div><div class="ex"><b>带数字的小例子：</b>100 枚公平硬币，X = 正面数，E[X]=50，a=60：P[X ≥ 60] ≤ 50/60 = 0.83（很松，真实值约 0.03）。</div><div class="where">🎮 在哪玩：<a href="#s1">第 1 节（Markov 与其它界对比）</a>、<a href="#s3">第 3 节</a></div></div>
+<div class="fc"><h4>② Chernoff 方法一般形式</h4><div class="eq">P[X−µ ≥ t] ≤ min<sub>λ>0</sub> e<sup>−λt</sup> · E[e<sup>λ(X−µ)</sup>]</div><table class="sym"><tr><td>X, µ</td><td>X 是随机变量，µ = E[X]</td></tr><tr><td>t</td><td>你关心的"超出平均"的距离</td></tr><tr><td>λ</td><td>你自己选的"放大倍率"（λ>0）：越大越放大偏离</td></tr><tr><td>E[e<sup>λ(X−µ)</sup>]</td><td>矩母函数 MGF：把 X−µ 的各阶矩打包</td></tr><tr><td>min<sub>λ>0</sub></td><td>对所有 λ>0 取最小：选让上限最小的那个 λ</td></tr><tr><td>e<sup>−λt</sup></td><td>Markov 里的分母 e<sup>λt</sup> 取倒数</td></tr></table><div class="say"><b>大白话：</b>把"偏离 ≥ t"这件事用指数放大后再套 Markov；λ 像收音机旋钮，调到上限最小的位置。</div><div class="ex"><b>带数字的小例子：</b>100 枚公平硬币，t=10，E[e<sup>λ(X−µ)</sup>] = cosh(λ/2)<sup>100</sup>：λ=0.2 → e<sup>−2</sup>·1.647 = 0.223；λ=0.4 → e<sup>−4</sup>·7.29 = 0.134。换个 λ，上限就变了，所以要选最优。</div><div class="where">🎮 在哪玩：<a href="#s4">第 4 节（拖 λ 找最低点）</a></div></div>
+<div class="fc"><h4>③ Hoeffding 不等式</h4><div class="eq">P[S−E[S] ≥ t] ≤ exp( −2t² / Σ(bᵢ−aᵢ)² )</div><table class="sym"><tr><td>X₁…Xₙ</td><td>n 个<b>独立</b>随机变量</td></tr><tr><td>[aᵢ, bᵢ]</td><td>第 i 个变量的取值范围：aᵢ ≤ Xᵢ ≤ bᵢ</td></tr><tr><td>bᵢ−aᵢ</td><td>第 i 个变量的"范围宽度"</td></tr><tr><td>S</td><td>S = ΣXᵢ，所有变量之和</td></tr><tr><td>E[S]</td><td>S 的平均</td></tr><tr><td>t</td><td>偏离平均的距离</td></tr><tr><td>exp(·)</td><td>e 的幂</td></tr></table><div class="say"><b>大白话：</b>只要每个变量"被关在一个盒子里"且互相独立，加起来偏离平均的概率就被指数界住——盒子越窄、t 越大，上限越小。</div><div class="ex"><b>带数字的小例子：</b>n=100 枚硬币：每个 Xᵢ∈[0,1]，宽度 1，Σ(bᵢ−aᵢ)² = 100。t=10：exp(−2·100/100) = e<sup>−2</sup> = 0.135。（下尾：把每个 Xᵢ 换成 −Xᵢ，宽度不变，得同样的界。）</div><div class="where">🎮 在哪玩：<a href="#s6">第 6 节（各种界的擂台）</a></div></div>
+<div class="fc"><h4>④ Bernstein 不等式</h4><div class="eq">P[ΣXᵢ ≥ t] ≤ exp( −t² / (2(σ² + b·t/3)) )</div><table class="sym"><tr><td>Xᵢ</td><td>独立变量，已减去均值：E[Xᵢ] = 0</td></tr><tr><td>b</td><td>每个 |Xᵢ| 的上限：|Xᵢ| ≤ b</td></tr><tr><td>σ²</td><td>总方差 σ² = ΣE[Xᵢ²]</td></tr><tr><td>t</td><td>偏离平均的距离</td></tr><tr><td>σ² + bt/3</td><td>分母里"方差"和"范围×偏离"两项，谁大谁决定速度</td></tr></table><div class="say"><b>大白话：</b>稀有事件（几乎不发生）方差很小，把这个小方差填进去，上限比只看范围的 Hoeffding 紧得多。</div><div class="ex"><b>带数字的小例子：</b>10000 个用户，每人点击概率 0.001，µ=10，想估 ≥20 次：t=10，σ² ≈ 10，b=1。分母 = 2·(10+10/3) = 26.7，界 = exp(−100/26.7) = e<sup>−3.75</sup> = 0.023；Hoeffding 给 exp(−2·100/10000) = 0.98（几乎没说话）。</div><div class="where">🎮 在哪玩：<a href="#s7">第 7 节（稀有事件擂台）</a></div></div>
+<div class="fc"><h4>⑤ McDiarmid 不等式</h4><div class="eq">P[ f(X) − E[f(X)] ≥ t ] ≤ exp( −2t² / Σcᵢ² )</div><table class="sym"><tr><td>X = (X₁…Xₙ)</td><td>n 个<b>独立</b>输入（可以是球落进哪个箱子这类，不一定是数）</td></tr><tr><td>f(X)</td><td>由这些输入算出的一个数，如"空箱子的个数"</td></tr><tr><td>cᵢ</td><td>只改第 i 个输入、其它不动时，f 最多变多少</td></tr><tr><td>E[f(X)]</td><td>f 的平均</td></tr><tr><td>t</td><td>偏离平均的距离</td></tr></table><div class="say"><b>大白话：</b>如果挪动任何一个输入对结果影响有限，结果就很稳。Hoeffding 是它的特例（f = 求和，cᵢ = 宽度）。</div><div class="ex"><b>带数字的小例子：</b>把 m=100 个球扔进 n=100 个箱子，Z = 空箱数。挪一个球最多让 Z 变 1，所以 cⱼ = 1，Σcⱼ² = 100。t=10：P[Z−E[Z] ≥ 10] ≤ exp(−2·100/100) = e<sup>−2</sup> = 0.135（两侧都算则 ≤ 0.27）。</div><div class="where">🎮 在哪玩：<a href="#s8">第 8 节（球扔箱子数空箱）</a></div></div>
+<div class="fc"><h4>⑥ Paley–Zygmund 不等式</h4><div class="eq">P[ X > θ·E[X] ] ≥ (1−θ)² · (E[X])² / E[X²]</div><table class="sym"><tr><td>X</td><td>非负随机变量，且 E[X²] 有限</td></tr><tr><td>θ</td><td>0 到 1 之间的比例，门槛 = θ 倍均值</td></tr><tr><td>E[X]</td><td>X 的平均</td></tr><tr><td>E[X²]</td><td>X 平方的平均（二阶矩）</td></tr><tr><td>(E[X])²/E[X²]</td><td>越接近 1，说明 X 越稳定</td></tr></table><div class="say"><b>大白话：</b>前面的不等式说"不会太大"；这条说"至少有一个不小的概率，X 不会太小"（反浓度）。</div><div class="ex"><b>带数字的小例子：</b>E[X]=10，E[X²]=200：θ=0：P[X>0] ≥ 100/200 = ½；θ=½：P[X>5] ≥ (½)²·½ = ⅛。加权硬币 S：取 X=S²，θ=¼ 得 P[|S| > ½‖a‖] ≥ 3/16。</div><div class="where">🎮 在哪玩：<a href="#s9">第 9 节（加权硬币 S 的分布）</a></div></div>
+<div class="fc"><h4>⑦ Berry–Esseen 定理</h4><div class="eq">| P[Sₙ ≤ x·σ√n] − Φ(x) | ≤ C·ρ / (σ³·√n)</div><table class="sym"><tr><td>Sₙ</td><td>n 个独立同分布、均值 0 的变量之和</td></tr><tr><td>σ</td><td>每个变量的标准差</td></tr><tr><td>ρ</td><td>ρ = E[|X₁|³]，三阶绝对矩</td></tr><tr><td>Φ(x)</td><td>标准正态分布 ≤ x 的概率</td></tr><tr><td>C</td><td>绝对常数，C < 0.48</td></tr><tr><td>x</td><td>你问的位置（标准化后的刻度）</td></tr></table><div class="say"><b>大白话：</b>中心极限定理说"和越来越像钟形"，这条说"差多远"：差距大约和 1/√n 一样大，而且这个速度没法再快。</div><div class="ex"><b>带数字的小例子：</b>抛 n=100 次 ±1 硬币：σ=1，ρ=1，误差 ≤ 0.48/√100 = 0.048。单个点概率 0.08 比 0.048 的两倍还小，所以对单点用不了，要靠下一个。</div><div class="where">🎮 在哪玩：<a href="#s11">第 11 节（阶梯 vs 钟形）</a></div></div>
+<div class="fc"><h4>⑧ Littlewood–Offord 定理</h4><div class="eq">P[ S ∈ I ] ≤ C(n, ⌊n/2⌋) / 2ⁿ　　S = Σ εᵢaᵢ</div><table class="sym"><tr><td>εᵢ</td><td>独立随机符号，各以 ½ 取 +1 或 −1</td></tr><tr><td>aᵢ</td><td>权重（实数），要求 |aᵢ| ≥ 1</td></tr><tr><td>S</td><td>带权随机符号和</td></tr><tr><td>I</td><td>任意一个长度为 2 的开区间</td></tr><tr><td>C(n,⌊n/2⌋)</td><td>组合数：从 n 个里取 ⌊n/2⌋ 个的方法数（⌊ ⌋ 表示向下取整）</td></tr><tr><td>2ⁿ</td><td>n 个符号的所有组合数</td></tr></table><div class="say"><b>大白话：</b>无论怎么给硬币加权（只要不小于 1），S 撞到某个长为 2 的小窗口的概率，都不会超过"所有权重都是 1"时的概率。</div><div class="ex"><b>带数字的小例子：</b>n=4，所有权重 1：S 的取值 −4,−2,0,2,4，对应方法数 1,4,6,4,1（共 16）。S=0 的概率 = C(4,2)/16 = 6/16 = 0.375，任何权重选法撞到长 2 开区间的概率都 ≤ 0.375。n=100 时这个数 ≈ 0.08。</div><div class="where">🎮 在哪玩：<a href="#s12">第 12 节（自己挑权重去挑战 8%）</a></div></div>
+</details>
+
 <!-- ============ 1 ============ -->
 <div class="card sec" id="s1">
 <h2><span class="n">1</span>热身：100 枚公平硬币，各种"上限"有多准？</h2>
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 抛 100 枚公平硬币，X = 正面个数。平均 50 个，"典型波动"（标准差）= √(100×¼) = 5。60 个正面 = 比平均多 2 个标准差，大概 3% 的可能。我们手里有一堆不等式，都能给"≥60 个正面"的概率画一条上限，但<b>有的松得离谱，有的几乎贴着真实值</b>。哪条更准？看图。</div>
 <div class="seg play"><b class="t">🎮 动手玩：把所有界与精确尾概率画在同一张图上</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 t（比平均 n/2 多出的正面数）：t 小时各条曲线都很高；t 变大时 Markov、Chebyshev 下降慢，Chernoff/Hoeffding（指数型）下降很快，并紧贴真实尾概率（精确值）。每条界都必须在精确值上方。这说明"信息越多、上限越紧"（公式卡 ①②③）。</div>
 <div class="ctl">
-<label>硬币数 n = <b id="c1nv">100</b> <input type="range" id="c1n" min="20" max="1000" step="2" value="100"></label>
+<label>n（硬币数）= <b id="c1nv">100</b> <input type="range" id="c1n" min="20" max="1000" step="2" value="100"></label>
 <label>偏离 t = <b id="c1tv">10</b> <input type="range" id="c1t" min="1" max="50" step="1" value="10"></label>
 </div>
 <div class="ctl small" id="c1leg"></div>
 <svg class="chart" id="c1svg" viewBox="0 0 640 340"></svg>
 <div class="small">横轴：比平均 n/2 多出 t 个正面；纵轴：P[X ≥ n/2 + t]（对数刻度，每格是 10 倍）。竖线是你选的 t。</div>
-<div class="out" id="c1tab"></div>
+<div class="out" id="c1tab"></div><div class="hint">📖 <b>读图提示：</b>蓝/绿/红等曲线是各种上界，灰/黑曲线是精确尾概率；曲线越靠近精确值越"紧"。竖线是你选的 t，表格给出竖线处的数值。</div>
 <b>怎么读这张表？</b>
 <ul>
 <li>每个"界"都必须<b>≥ 精确值</b>（否则它就是错的）。比精确值大得越多，说明它越浪费。</li>
@@ -106,11 +132,12 @@ X ~ Bin(n, ½) 表示 n 枚公平硬币的正面数；µ = E[X] = n/2；Var[X] =
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 令 D = 正面数 − 反面数 = 2X − n。猜猜：100 次抛币里"恰好 50 正 50 反"的概率有多大？50%？8%？答案是 <b>8%</b>——看起来很小，但这是 D=0 这<b>单个点</b>的概率。D 的值大致散落在 −10 ~ +10（即 ±√n）之间，所以每个点分到几个百分点。</div>
 <div class="seg play"><b class="t">🎮 动手玩</b>
-<div class="ctl"><label>n = <b id="c2nv">100</b> <input type="range" id="c2n" min="10" max="1000" step="2" value="100"></label></div>
+<div class="watch">👀 <b>你要观察什么：</b>拖 n：蓝色的是 D=正面数−反面数 的概率柱，橙色柱在窗口 |d| ≤ √n 内。你会看到：窗口内每根柱差不多高、约 0.8/√n，窗口外迅速变矮。说明"波动尺度是 √n"（第 2 节公式）。</div>
+<div class="ctl"><label>n（硬币数）= <b id="c2nv">100</b> <input type="range" id="c2n" min="10" max="1000" step="2" value="100"></label></div>
 <svg class="chart" id="c2svg" viewBox="0 0 640 300"></svg>
 <div class="small">橙色柱：落在窗口 |d| ≤ √n 内的取值；蓝色：窗口外。</div>
 <div class="out" id="c2out"></div>
-<table id="c2tab"></table>
+<table id="c2tab"></table><div class="hint">📖 <b>读图提示：</b>橙柱是窗口 |d| ≤ √n，蓝柱是窗口外；表格告诉你窗口内、外各占多少概率。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
 P[D = d] ≈ √(2/(πn)) · e^(−d²/(2n))。<br>
@@ -126,15 +153,16 @@ P[D = d] ≈ √(2/(πn)) · e^(−d²/(2n))。<br>
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 要证明"X 很难比平均大 t"，想办法把"大"放大：令 φ 是一个越来越陡的递增函数，X−µ 一旦 ≥ t，φ(X−µ) 就 ≥ φ(t)，再用 Markov。φ 越陡，"放大"越狠，上限越小。</div>
 <div class="seg play"><b class="t">🎮 动手玩：乘法随机游走</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 ε 和 k，点"抛一批"。你会看到：Y 的均值是 1，但绝大多数路径很低；"Markov 给的上限"在某个 ε 附近最小，这个 ε 对应最优 λ。说明 Chernoff = 对指数函数用 Markov（公式卡 ②）。</div>
 从 Y₀ = 1 出发，抛正面乘 (1+ε)，抛反面乘 (1−ε)，100 步。每步期望乘 ½(1+ε)+½(1−ε) = 1，所以 E[Y₁₀₀] = 1。若出现 k 个正面，Y 就 ≥ 某个很大的数，Markov 给 P ≤ 1/Y。
 <div class="ctl">
-<label>ε = <b id="c3ev">0.20</b> <input type="range" id="c3e" min="0.05" max="0.6" step="0.01" value="0.2"></label>
-<label>想估 P[X ≥ k]，k = <b id="c3kv">60</b> <input type="range" id="c3k" min="52" max="90" step="1" value="60"></label>
+<label>ε（每步乘 1±ε）= <b id="c3ev">0.20</b> <input type="range" id="c3e" min="0.05" max="0.6" step="0.01" value="0.2"></label>
+<label>想估 P[X ≥ k]，k（正面数门槛）= <b id="c3kv">60</b> <input type="range" id="c3k" min="52" max="90" step="1" value="60"></label>
 </div>
 <div class="out" id="c3out"></div>
 <div class="ctl"><button id="c3b1">抛一批：画 15 条游走 + 20000 次模拟</button></div>
 <svg class="chart" id="c3svg" viewBox="0 0 640 300"></svg>
-<div class="out" id="c3sim">点按钮开始。</div>
+<div class="out" id="c3sim">点按钮开始。</div><div class="hint">📖 <b>读图提示：</b>图中是 15 条游走路径（Y 随步数变化）；下面的统计显示平均值 ≈ 1（理论值），但中位数远小于 1：均值靠极少数路径撑着。</div>
 <div class="small">试试：k=60 时，ε 调到 0.20 左右上限最小（0.133），再偏离就变差。因为最优的 ε 对应最优的 λ（下一节）。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
@@ -156,14 +184,15 @@ P[D = d] ≈ √(2/(πn)) · e^(−d²/(2n))。<br>
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 上一节的 ε（或 λ）是我们自己挑的"放大倍率"。每个 λ 都给出一个有效的上限，所以我们当然选<b>让上限最小的那个</b>。就像调收音机旋钮，找最清晰的那一点。</div>
 <div class="seg play"><b class="t">🎮 动手玩：拖 λ，找最低点</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 λ 滑块：曲线 f(λ) 先降后升，最低点就是最优 λ；把 n、t 改了，最低点位置跟着变。最低值就是 Chernoff 方法给出的上限（公式卡 ②中的 min）。</div>
 n 枚公平硬币，估 P[X ≥ n/2 + t]。界 f(λ) = e^(−λt) · E[e^(λ(X−µ))]，对公平硬币 E[e^(λ(X−µ))] = cosh(λ/2)ⁿ。
 <div class="ctl">
-<label>n = <b id="c4nv">100</b> <input type="range" id="c4n" min="20" max="400" step="2" value="100"></label>
-<label>t = <b id="c4tv">10</b> <input type="range" id="c4t" min="1" max="30" step="1" value="10"></label>
-<label>λ = <b id="c4lv">0.20</b> <input type="range" id="c4l" min="0.01" max="1.5" step="0.01" value="0.2"></label>
+<label>n（硬币数）= <b id="c4nv">100</b> <input type="range" id="c4n" min="20" max="400" step="2" value="100"></label>
+<label>t（偏离平均多少）= <b id="c4tv">10</b> <input type="range" id="c4t" min="1" max="30" step="1" value="10"></label>
+<label>λ（放大倍率）= <b id="c4lv">0.20</b> <input type="range" id="c4l" min="0.01" max="1.5" step="0.01" value="0.2"></label>
 </div>
 <svg class="chart" id="c4svg" viewBox="0 0 640 300"></svg>
-<div class="out" id="c4out"></div>
+<div class="out" id="c4out"></div><div class="hint">📖 <b>读图提示：</b>曲线上的点标出当前 λ 对应的上限；曲线的最低点（谷底）对应最优 λ。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
 <b>P[X−µ ≥ t] = P[e^(λ(X−µ)) ≥ e^(λt)] ≤ e^(−λt) · E[e^(λ(X−µ))]</b>
@@ -184,13 +213,14 @@ n 枚公平硬币，估 P[X ≥ n/2 + t]。界 f(λ) = e^(−λt) · E[e^(λ(X�
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 一个变量"被关在一个小盒子 [a,b] 里、平均为 0"，它的尾巴不可能比一个宽度同量级的<b>高斯（钟形）分布</b>更重。这就是配方第 ① 步的答案：有界 ⇒ MGF 被一个高斯的 MGF 控制。</div>
 <div class="seg play"><b class="t">🎮 动手玩：两点分布的 MGF 对比高斯</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 p 和 λ：蓝线（真实的 ln E[e^(λY)]）永远在橙线（λ²/8）下面；p=½ 时最贴近。这说明"有界变量的 MGF 被高斯控制"，是 Hoeffding（公式卡 ③）的第一步。</div>
 取宽度为 1 的变量 Y：以概率 p 取 1−p，以概率 1−p 取 −p（均值 0，范围 [−p, 1−p]）。画 ln E[e^(λY)]（蓝）与引理的上界 λ²/8（橙）。
 <div class="ctl">
-<label>p = <b id="c5pv">0.50</b> <input type="range" id="c5p" min="0.02" max="0.98" step="0.01" value="0.5"></label>
-<label>λ = <b id="c5lv">3.0</b> <input type="range" id="c5l" min="-8" max="8" step="0.1" value="3"></label>
+<label>p（取 1−p 的概率）= <b id="c5pv">0.50</b> <input type="range" id="c5p" min="0.02" max="0.98" step="0.01" value="0.5"></label>
+<label>λ（放大倍率）= <b id="c5lv">3.0</b> <input type="range" id="c5l" min="-8" max="8" step="0.1" value="3"></label>
 </div>
 <svg class="chart" id="c5svg" viewBox="0 0 640 300"></svg>
-<div class="out" id="c5out"></div>
+<div class="out" id="c5out"></div><div class="hint">📖 <b>读图提示：</b>蓝线 ≤ 橙线说明引理成立；两线靠得越近，说明这个 p 越接近"最坏情形"。</div>
 <div class="small">p=½ 是公平硬币（Y = ±½），蓝线几乎贴着橙线（它是"最坏情形"）；p 偏离 ½ 时蓝线更低（方差更小）。无论 p 取多少，蓝线都不会越过橙线。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
@@ -207,12 +237,13 @@ n 枚公平硬币，估 P[X ≥ n/2 + t]。界 f(λ) = e^(−λt) · E[e^(λ(X�
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 把引理里的单个变量按配方乘起来，再选最优 λ，就得到对所有"独立、有范围"的变量之和都有效的指数界。它的优点是通用（只要知道范围）；缺点是<b>只看范围，不看方差</b>——对"几乎总是 0"的稀有事件会很浪费。</div>
 <div class="seg play"><b class="t">🎮 动手玩：各种界的擂台（稀有事件）</b>
+<div class="watch">👀 <b>你要观察什么：</b>在擂台里改 n、p、k，点计算。你会看到：稀有事件（p 很小）时 Hoeffding 非常松，Chernoff/Bernstein 更紧；p=0.5 时 Hoeffding 反而很好。对应公式卡 ③④。</div>
 n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：1000 枚，p=0.01（µ=10），k=15。
-<div id="lab6"></div>
+<div id="lab6"></div><div class="hint">📖 <b>读图提示：</b>每行是一种界，数值越小越紧；绿色是最紧的有效上界；精确值那行是真相，所有界都必须 ≥ 它。</div>
 <div class="small">绿色 = 最小（最紧）的有效上界。试试把 p 改成 0.5：Hoeffding 就变成优胜者之一了。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
-<b>Hoeffding</b>：X₁…Xₙ 独立，Xᵢ ∈ [aᵢ,bᵢ]，S = ΣXᵢ，则 <b>P[S−E[S] ≥ t] ≤ exp(−2t²/Σ(bᵢ−aᵢ)²)</b>，下尾同理。
+<b>Hoeffding</b>：X₁…Xₙ 独立，Xᵢ ∈ [aᵢ,bᵢ]，S = ΣXᵢ，则 <b>P[S−E[S] ≥ t] ≤ exp(−2t²/Σ(bᵢ−aᵢ)²)</b>。下尾（P[S−E[S] ≤ −t]）：把每个 Xᵢ 换成 −Xᵢ（范围宽度不变），再用同一个不等式，得到同样的界。
 <ul>
 <li>(bᵢ−aᵢ) 是第 i 个变量的"范围宽度"；硬币宽度 1，Σ(b−a)² = n，得 e^(−2t²/n)。</li>
 <li>证明两行：令 R = Σ(bᵢ−aᵢ)²；引理 + 独立 ⇒ E[e^(λ(S−E[S]))] ≤ e^(λ²R/8)；于是界 = e^(−λt+λ²R/8)，取 λ = 4t/R（二次函数最低点）得 e^(−2t²/R)。（第 4 节的图里那个"Hoeffding 的 λ"就是它。）</li>
@@ -227,9 +258,10 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 一万个用户，每人 0.1% 概率点击，平均 10 次。你说"有 20 次以上"有多罕见？每个用户只有"点/不点"，但绝大多数不点——总方差只有 ≈10，不是 10000。Bernstein 让你把这个<b>真实方差</b>填进公式。</div>
 <div class="seg play"><b class="t">🎮 动手玩</b>
+<div class="watch">👀 <b>你要观察什么：</b>擂台里改参数，再看下面 Bernstein 图：竖线 t=3σ²/b 左边用"高斯段"（橙），右边用"指数段"（绿）。你会看到：Bernstein（蓝）比 Hoeffding 紧很多。对应公式卡 ④。</div>
 同一个擂台，默认换成：10000 用户，p=0.001，k=20。下面再画 Bernstein 的两个"区域"。
 <div id="lab7"></div>
-<svg class="chart" id="c7svg" viewBox="0 0 640 300"></svg>
+<svg class="chart" id="c7svg" viewBox="0 0 640 300"></svg><div class="hint">📖 <b>读图提示：</b>蓝线是 Bernstein 界，橙/绿是它的两个简化版，灰线是精确值：蓝线在灰线上方但比 Hoeffding 近得多。</div>
 <div class="small">横轴：偏离 t = k − µ；曲线：Bernstein 界（蓝）、"高斯段"简化式 e^(−t²/(4σ²))（橙）、"指数段"简化式 e^(−3t/(4b))（绿）、精确值（灰）。竖线是 t = 3σ²/b，左边用橙、右边用绿。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
@@ -248,16 +280,17 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 不是所有量都是"独立变量之和"。比如：把 m 个球随机扔进 n 个箱子，数<b>空箱子</b>的个数 Z——各箱是否为空彼此相关。但球的落点是独立的，而且<b>挪一个球最多让 Z 变 1</b>。McDiarmid 说：只要"改一个输入，结果变化有限"，结果就集中在均值附近。</div>
 <div class="seg play"><b class="t">🎮 动手玩：球扔箱子，数空箱</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 n、m，点"做 200 次"：直方图是空箱数 Z 的分布，集中在 E[Z] 附近，橙色区间是 McDiarmid 保证的 95% 范围，实际比它窄。这说明"改一个输入影响有限 ⇒ 集中"（公式卡 ⑤）。</div>
 <div class="ctl">
-<label>箱子数 n = <b id="c8nv">100</b> <input type="range" id="c8n" min="10" max="400" step="10" value="100"></label>
-<label>球数 m = <b id="c8mv">100</b> <input type="range" id="c8m" min="10" max="800" step="10" value="100"></label>
+<label>n（箱子数）= <b id="c8nv">100</b> <input type="range" id="c8n" min="10" max="400" step="10" value="100"></label>
+<label>m（球数）= <b id="c8mv">100</b> <input type="range" id="c8m" min="10" max="800" step="10" value="100"></label>
 </div>
 <div class="ctl"><button id="c8b1">做 1 次</button><button id="c8b2">做 200 次</button><button class="alt" id="c8b0">清空</button></div>
 <svg class="chart" id="c8svg" viewBox="0 0 640 280"></svg>
-<div class="out" id="c8out"></div>
+<div class="out" id="c8out"></div><div class="hint">📖 <b>读图提示：</b>柱子 = 空箱数 Z 出现的次数；橙线标出 McDiarmid 保证的 95% 范围边界；输出里给出样本落在橙线内的实际比例（应 ≥ 95%）。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
-<b>McDiarmid</b>：X₁…Xₙ 独立（取值空间随便），f 满足"只改第 i 个输入，f 最多变 cᵢ"，则 <b>P[f(X)−E[f(X)] ≥ t] ≤ exp(−2t²/Σcᵢ²)</b>，下尾同理。
+<b>McDiarmid</b>：X₁…Xₙ 独立（取值空间随便），f 满足"只改第 i 个输入，f 最多变 cᵢ"，则 <b>P[f(X)−E[f(X)] ≥ t] ≤ exp(−2t²/Σcᵢ²)</b>。下尾：把 f 换成 −f（改一个输入时变化量仍 ≤ cᵢ），再用同一个不等式，得到同样的界。
 <ul>
 <li>Hoeffding 是特例：f = Σxᵢ，cᵢ = bᵢ − aᵢ。</li>
 <li>不需要知道 E[f] 是多少，也能说 f 集中在它附近。</li>
@@ -273,13 +306,14 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 前面都在说"不会太大"。现在反过来问：给硬币加权（有的重、有的轻），S = Σaᵢεᵢ（εᵢ 是独立随机 ±1）会不会<b>几乎总是接近 0</b>？Paley–Zygmund 说：不会。只要二阶矩/均值² 不太大，X 就有不小的概率超过它均值的一部分。</div>
 <div class="seg play"><b class="t">🎮 动手玩：加权硬币 S 的分布</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖 a₁（第 1 枚硬币的权重）和 θ：橙色部分是 S² > θ‖a‖² 的概率，这个概率始终不小于 Paley–Zygmund 的下界（公式卡 ⑥）。试 a₁=1（普通硬币）精确概率约 0.62，a₁=30 约 0.92，下界始终 ≤ 精确值。</div>
 权重：第 1 枚是 a₁，其余 99 枚都是 1。a₁=1 就是 100 枚普通硬币。
 <div class="ctl">
-<label>a₁ = <b id="c9av">30</b> <input type="range" id="c9a" min="1" max="100" step="1" value="30"></label>
-<label>θ = <b id="c9tv">0.25</b> <input type="range" id="c9t" min="0.05" max="0.95" step="0.05" value="0.25"></label>
+<label>a₁（第 1 枚硬币的权重）= <b id="c9av">30</b> <input type="range" id="c9a" min="1" max="100" step="1" value="30"></label>
+<label>θ（门槛比例）= <b id="c9tv">0.25</b> <input type="range" id="c9t" min="0.05" max="0.95" step="0.05" value="0.25"></label>
 </div>
 <svg class="chart" id="c9svg" viewBox="0 0 640 280"></svg>
-<div class="out" id="c9out"></div>
+<div class="out" id="c9out"></div><div class="hint">📖 <b>读图提示：</b>数字对比：实际概率 ≥ Paley–Zygmund 下界。下界总是成立，但不一定贴近实际值。</div>
 <div class="small">橙色：满足 S² > θ‖a‖² 的取值。θ=¼ 时即 |S| > ½‖a‖。试 a₁=1：普通硬币约 0.62；a₁=30：约 0.92。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
@@ -300,9 +334,10 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 第 1 节的图里有一条橙色虚线在真实曲线下方。它说明：Hoeffding/Chernoff 虽然是上界，但<b>真实尾概率也确实那么小，不会小得多</b>——所以这个指数形状 e^(−t²/n) 就是真相，不是我们分析得不够好。</div>
 <div class="seg play"><b class="t">🎮 动手玩：夹逼</b>
-<div class="ctl"><label>n = <b id="c10nv">100</b> <input type="range" id="c10n" min="40" max="1000" step="2" value="100"></label></div>
+<div class="watch">👀 <b>你要观察什么：</b>拖 n：真实尾概率总被上界 e^(−2t²/n)（Hoeffding）和下界（反向 Chernoff）夹住，两边形状相同，只差指数里的常数。说明 Chernoff 的形状已经没法再改进。</div>
+<div class="ctl"><label>n（硬币数）= <b id="c10nv">100</b> <input type="range" id="c10n" min="40" max="1000" step="2" value="100"></label></div>
 <svg class="chart" id="c10svg" viewBox="0 0 640 300"></svg>
-<div class="out" id="c10out"></div>
+<div class="out" id="c10out"></div><div class="hint">📖 <b>读图提示：</b>三条线：上界 e^(−2t²/n)、真实尾概率、下界 (1/15)e^(−16t²/n)；真实值总在中间。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
 <b>定理</b>：X ~ Bin(n,½)。存在绝对常数 c,C>0，使对所有整数 0≤t≤n/8：<b>P[X ≥ n/2+t] ≥ c·e^(−Ct²/n)</b>；可取 c=1/15，C=16（Matoušek–Vondrák）。<br>
@@ -319,13 +354,14 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 中心极限定理（CLT）说：很多独立小量加起来，标准化后趋近钟形（正态分布）。Berry–Esseen 追问：<b>n=100 时，离钟形到底还差多少？</b>答案是一个明确的数：约 ρ/(σ³√n)。</div>
 <div class="seg play"><b class="t">🎮 动手玩：阶梯 vs 钟形</b>
+<div class="watch">👀 <b>你要观察什么：</b>拖硬币数 n：蓝色阶梯（真实累积分布）越来越贴近橙色光滑钟形线，最大距离 × √n 几乎不随 n 变化，说明误差就是 1/√n 量级（公式卡 ⑦）。换成"a₁=30"权重，阶梯和钟形差很远，因为这时变量不再是同分布。</div>
 蓝色阶梯：S/标准差 的累积分布（"≤x 的概率"）；橙色光滑线：标准正态 Φ(x)。
 <div class="ctl">
 <label>硬币数 n = <b id="c11nv">100</b> <input type="range" id="c11n" min="4" max="400" step="2" value="100"></label>
 <label>权重 <select id="c11m"><option value="plain">全是 1（普通硬币）</option><option value="heavy">a₁=30，其余全是 1</option></select></label>
 </div>
 <svg class="chart" id="c11svg" viewBox="0 0 640 300"></svg>
-<div class="out" id="c11out"></div>
+<div class="out" id="c11out"></div><div class="hint">📖 <b>读图提示：</b>"最大差"是阶梯与钟形线的最大竖向距离；Berry–Esseen 上界 0.48/√n 在输出里一并给出，实际差小于它。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
 <b>CLT</b>：Xᵢ i.i.d.，均值 0，方差 σ²，Sₙ=ΣXᵢ ⇒ P[Sₙ ≤ xσ√n] → Φ(x)。<br>
@@ -345,6 +381,7 @@ n 个独立硬币，每个正面概率 p。估 P[正面数 ≥ k]。默认：100
 <div class="seg intu"><b class="t">🧠 先看直觉</b>
 S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所有 aᵢ=1）时 P[S=0] ≈ 8%。能不能靠挑聪明的权重，让 S 更容易恰好等于某个数？比如 20%？<b>不能。普通硬币就是最坏情形。</b></div>
 <div class="seg play"><b class="t">🎮 动手玩：自己挑权重去"挑战"8%</b>
+<div class="watch">👀 <b>你要观察什么：</b>输入权重（|aᵢ| ≥ 1），点"计算"：图是 S 的精确分布，"最拥挤的长度-2 区间内的概率"永远不超过上界 ≈8%（n=100，公式卡 ⑧）。试试 100 个 1：恰好等于上限；其它权重只会更小。</div>
 在框里写权重（逗号分隔；"1*100" 表示 100 个 1），或点预设。绝对值必须 ≥ 1，用整数以便精确计算。
 <textarea id="c12w" rows="2">1*100</textarea>
 <div class="ctl">
@@ -356,7 +393,7 @@ S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所
 <button class="alt" id="c12r">随机整数 1–5（n=40）</button>
 </div>
 <svg class="chart" id="c12svg" viewBox="0 0 640 280"></svg>
-<div class="out" id="c12out"></div>
+<div class="out" id="c12out"></div><div class="hint">📖 <b>读图提示：</b>蓝柱是 S 取各值的概率；输出里"最拥挤的长度-2 区间内的概率"不会超过 Littlewood–Offord 上界，全 1 的普通硬币正好取到上界。</div>
 </div>
 <div class="seg math"><b class="t">📐 公式说人话</b>
 <b>定理</b>（Erdős 1945；Littlewood–Offord 1943 差一个 log 因子）：a₁…aₙ ∈ ℝ，|aᵢ| ≥ 1，S=Σεᵢaᵢ。则对任意<b>长度为 2 的开区间 I</b>：<b>P[S∈I] ≤ C(n,⌊n/2⌋)/2ⁿ ≈ √(2/(πn))</b>。
@@ -379,12 +416,13 @@ S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所
 
 <h3>例题 2：近正交随机向量（用 Hoeffding 重做）</h3>
 <div class="small">命题（L12）：随机取 v₁…v_m ∈ {−1,1}ⁿ（坐标独立均匀 ±1），则高概率对所有 i≠j：|⟨vᵢ,vⱼ⟩| = O(√n·log m)。⟨u,v⟩=Σuₖvₖ 是内积，小说明"几乎垂直"。</div>
+<div class="watch">👀 <b>你要观察什么：</b>拖 n 和 m（向量个数），点"随机生成"：统计所有向量对的内积。你会看到：最大 |内积| 只有 √n 量级、远小于向量长度 n，说明随机 ±1 向量几乎互相垂直（公式卡 ③）。</div>
 <div class="ctl"><label>n = <b id="e2nv">1000</b> <input type="range" id="e2n" min="100" max="2000" step="100" value="1000"></label>
 <label>m = <b id="e2mv">100</b> <input type="range" id="e2m" min="2" max="150" step="1" value="100"></label>
 <button id="e2go">随机生成一次并检验</button></div>
 <div id="ex2"></div>
 <svg class="chart" id="e2svg" viewBox="0 0 640 260"></svg>
-<div class="out" id="e2out">点"随机生成一次并检验"。</div>
+<div class="out" id="e2out">点"随机生成一次并检验"。</div><div class="hint">📖 <b>读图提示：</b>输出文字给出共多少对向量、最大 |内积|；输出里给出理论界 √(6n ln m)，实际最大内积应该小于它，且只有 √n 量级。</div>
 
 <h3>例题 3：空箱子（McDiarmid）</h3>
 <div id="ex3"></div>
@@ -395,6 +433,7 @@ S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所
 <h3>例题 5：用随机链证明 Sperner（LYM 不等式）</h3>
 <div id="ex5"></div>
 <div class="seg play"><b class="t">🎮 动手玩：随机链撞反链（n=5）</b>
+<div class="watch">👀 <b>你要观察什么：</b>选一个反链，点"来 1000 次"：随机链碰到反链的频率 ≈ Σ 1/C(5,|A|)，这个值永远 ≤ 1，所以反链不会太大（Sperner 定理）。是 Littlewood–Offord 证明的核心（公式卡 ⑧）。</div>
 选一个反链（其中没有集合包含另一个）。每次随机排一个排列，造链 ∅ ⊂ {π(1)} ⊂ {π(1),π(2)} ⊂ …，看链碰到反链的频率是否 = Σ1/C(5,|A|)。
 <div class="ctl">
 <label>反链 <select id="c13a">
@@ -403,7 +442,7 @@ S = Σεᵢaᵢ（εᵢ 随机 ±1，权重 |aᵢ| ≥ 1）。普通硬币（所
 <option value="C">{1,2}, {1,3,4}, {2,3,5}, {4,5}</option></select></label>
 <button id="c13b1">随机链 1 次</button><button id="c13b2">来 1000 次</button><button class="alt" id="c13b0">清空</button>
 </div>
-<div class="out" id="c13out"></div>
+<div class="out" id="c13out"></div><div class="hint">📖 <b>读图提示：</b>"频率"应接近"Σ1/C(5,|A|)"这个理论值；理论值 ≤ 1 是证明的关键一步。</div>
 </div>
 </div>
 

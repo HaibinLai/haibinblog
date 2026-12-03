@@ -51,6 +51,18 @@ code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:
 .leg{font-size:14px;color:#555}
 .sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
 .mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+.pre{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.pre h2{margin-top:0}
+.gloss{margin:0;padding-left:20px}.gloss li{margin:4px 0}
+details.fc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;padding:10px 16px;margin:12px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+details.fc>summary{cursor:pointer;font-weight:700;font-size:17px;color:var(--ok)}
+.fml{font-family:Consolas,"Courier New",monospace;font-size:19px;background:#f1f6ee;border-radius:8px;padding:8px 12px;margin:8px 0;text-align:center;font-weight:700;overflow-x:auto;white-space:pre-line}
+.fc table td:first-child{white-space:nowrap;font-family:Consolas,monospace;width:1%}
+.fc .say{background:#fff3bf;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fc .eg{background:#f3f6fd;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fc .go a{color:var(--orange);font-weight:700}
+.obs{background:#fff4e8;border:1px dashed var(--orange);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.tip{background:#eef7ee;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:14.5px;color:#2b5a33}
 @media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
 </style>
 </head>
@@ -66,7 +78,134 @@ code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:
 </div>
 
 <div class="toc">
-<a href="#s1">1 概率空间</a><a href="#s2">2 随机变量与期望</a><a href="#s3">3 线性性</a><a href="#s4">4 条件概率</a><a href="#s5">5 独立性</a><a href="#s6">6 通用哈希</a><a href="#s7">7 常用分布</a><a href="#ex">课上例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+<a href="#gloss">术语表</a><a href="#formulas">公式卡</a><a href="#s1">1 概率空间</a><a href="#s2">2 随机变量与期望</a><a href="#s3">3 线性性</a><a href="#s4">4 条件概率</a><a href="#s5">5 独立性</a><a href="#s6">6 通用哈希</a><a href="#s7">7 常用分布</a><a href="#ex">课上例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+</div>
+
+<div class="pre" id="gloss">
+<h2>🧰 先备知识 / 术语表（先扫一眼，后面会反复用到）</h2>
+<ul class="gloss">
+<li><b>概率 Probability</b>：一件事发生的“占比”，在 0 到 1 之间。例：公平硬币正面概率 0.5，意思是抛很多次大约一半是正面。</li>
+<li><b>结果 / 事件 Outcome / Event</b>：一次试验的一种可能结果叫“结果”；你关心的几种结果打包起来叫“事件”。例：掷骰子，“点数是偶数”={2,4,6} 是一个事件。</li>
+<li><b>求和符号 Σ</b>：把一串数加起来。Σ<sub>i=1..3</sub> i = 1+2+3 = 6。</li>
+<li><b>随机变量 Random variable</b>：把每个结果变成一个数的规则。例：掷两个骰子，“点数和”把 (3,5) 变成 8。</li>
+<li><b>期望 Expectation</b>：反复做很多次，这个数的长期平均值（按概率加权的平均）。例：公平骰子的期望是 3.5。</li>
+<li><b>指示变量 Indicator</b>：只取 0 或 1 的变量，“发生了记 1，没发生记 0”。例：“这张牌在原位吗？”在=1，不在=0。</li>
+<li><b>独立 Independent</b>：知道一件事发生了，对另一件事的概率毫无影响。例：两枚硬币分开抛。</li>
+<li><b>组合数 C(n,k)</b>：从 n 个东西里挑 k 个有多少种挑法。例：C(4,2)=6（4 个人里挑 2 个，共 6 对）。</li>
+</ul>
+</div>
+
+<div class="pre" id="formulas">
+<h2>📌 本课公式卡（先看懂这 7 张，再去玩）</h2>
+<p>每张卡的顺序：公式 → 每个符号是什么 → 大白话 → 带数字的小例子 → 去哪里玩。<b>不用背，先混个脸熟</b>，玩的时候会回头对照。</p>
+
+<details class="fc" open><summary>卡 1　事件的概率　P[A] = Σ<sub>ω∈A</sub> ν(ω)</summary>
+<div class="fml">P[A] = Σ_{ω∈A} ν(ω)</div>
+<table>
+<tr><td>Ω</td><td>样本空间：所有可能结果的集合。掷骰子 Ω={1,2,3,4,5,6}。</td></tr>
+<tr><td>ω</td><td>读“欧米伽（小写）”，Ω 里的某一个具体结果，比如 ω=4。</td></tr>
+<tr><td>ν(ω)</td><td>读“nu”，结果 ω 的“蛋糕块大小”（权重/概率）。所有结果的 ν 加起来等于 1。</td></tr>
+<tr><td>A</td><td>事件：你关心的那几个结果组成的集合（Ω 的子集）。</td></tr>
+<tr><td>ω∈A</td><td>“ω 属于 A”，求和时只加 A 里的结果。</td></tr>
+<tr><td>P[A]</td><td>事件 A 发生的概率。</td></tr>
+<tr><td>Σ</td><td>求和。</td></tr>
+</table>
+<div class="say">大白话：一块总量为 1 的蛋糕切成若干块，你挑出几块，这几块加起来多大，概率就是多大。</div>
+<div class="eg">小例子：公平骰子，A=“点数是偶数”={2,4,6}。P[A] = ν(2)+ν(4)+ν(6) = 1/6+1/6+1/6 = 3/6 = 1/2。</div>
+<div class="go">👉 在哪玩：<a href="#s1">第 1 节“蛋糕块”骰子</a></div>
+</details>
+
+<details class="fc" open><summary>卡 2　期望　E[X] = Σ<sub>a</sub> a·P[X=a]</summary>
+<div class="fml">E[X] = Σ_ω ν(ω)·X(ω) = Σ_a a·P[X=a]</div>
+<table>
+<tr><td>X</td><td>随机变量：给每个结果打一个分数（一个数）。</td></tr>
+<tr><td>X(ω)</td><td>结果 ω 对应的分数。例：ω=(3,5)，X(ω)=3+5=8。</td></tr>
+<tr><td>a</td><td>X 可能取到的某一个具体数值。</td></tr>
+<tr><td>P[X=a]</td><td>“X 恰好等于 a”的概率（得到分数 a 的那些结果的蛋糕块加起来）。</td></tr>
+<tr><td>E[X]</td><td>X 的期望：长期平均分。</td></tr>
+<tr><td>ν(ω)</td><td>同卡 1，结果的概率。</td></tr>
+</table>
+<div class="say">大白话：把每种分数乘上它出现的占比，再加起来——就是“加权平均”。注意它是“长期平均”，不一定是能真实出现的值。</div>
+<div class="eg">小例子：抛 1 枚公平硬币，正面得 1 分、反面得 0 分。E[X] = 1×(1/2) + 0×(1/2) = 1/2。再如公平骰子：E = (1+2+3+4+5+6)/6 = 21/6 = 3.5。</div>
+<div class="go">👉 在哪玩：<a href="#s2">第 2 节 两个骰子的点数和</a>（模拟平均值会靠近 7）</div>
+</details>
+
+<details class="fc" open><summary>卡 3　期望的线性性　E[X+Y] = E[X]+E[Y]</summary>
+<div class="fml">E[X+Y] = E[X] + E[Y]　　E[cX] = c·E[X]</div>
+<table>
+<tr><td>X, Y</td><td>两个随机变量（比如两个骰子的点数），它们之间有没有关系都可以。</td></tr>
+<tr><td>X+Y</td><td>每个结果下，把两个分数加起来得到的新随机变量。</td></tr>
+<tr><td>c</td><td>一个固定的常数（比如 2 倍、3 倍）。</td></tr>
+<tr><td>E[·]</td><td>括号里那个变量的期望（卡 2）。</td></tr>
+</table>
+<div class="say">大白话：“总分的平均 = 各科平均分之和”。要数“有多少个”，就让每个对象负责一个 0/1，各自算概率，再全部加起来。</div>
+<div class="eg">小例子：n=3 张牌洗乱，Xᵢ=1 表示第 i 张在原位。每张在原位概率 1/3，所以 E[Xᵢ]=1/3。X=X₁+X₂+X₃，E[X] = 1/3+1/3+1/3 = 1。不管 n 是多少，答案都是 n×(1/n)=1。</div>
+<div class="go">👉 在哪玩：<a href="#s3">第 3 节 洗牌数不动点</a></div>
+</details>
+
+<details class="fc" open><summary>卡 4　条件概率与全期望　P[B|A] = P[A∧B] / P[A]</summary>
+<div class="fml">P[B | A] = P[A∧B] / P[A]　　E[X] = Σᵢ P[Aᵢ]·E[X | Aᵢ]</div>
+<table>
+<tr><td>A, B</td><td>两个事件。</td></tr>
+<tr><td>A∧B</td><td>“A 和 B 同时发生”（两个圈的重叠部分）。</td></tr>
+<tr><td>P[B|A]</td><td>读“在 A 已经发生的前提下，B 的概率”。把世界缩小到 A，再数 B 占多少。</td></tr>
+<tr><td>P[A]</td><td>分母：缩小后新世界的总量。</td></tr>
+<tr><td>E[X|Aᵢ]</td><td>只在 Aᵢ 这个小世界里求 X 的平均值。</td></tr>
+<tr><td>Aᵢ</td><td>把整个空间切成互不重叠的几块（“分情况讨论”的每一种情况）。</td></tr>
+<tr><td>Σᵢ</td><td>对每种情况求和。</td></tr>
+</table>
+<div class="say">大白话：别人透露了一点信息，你就把地盘缩小到符合信息的部分，重新数占比。分情况求平均，再按各情况占比加权，就得到总平均。</div>
+<div class="eg">小例子：掷一个骰子，A=“偶数”={2,4,6}，B=“≥4”={4,5,6}。A∧B={4,6}，P[A∧B]=2/6，P[A]=3/6，所以 P[B|A] = (2/6)/(3/6) = 2/3。</div>
+<div class="go">👉 在哪玩：<a href="#s4">第 4 节 6×6 格子</a></div>
+</details>
+
+<details class="fc" open><summary>卡 5　独立与乘积　P[A∧B] = P[A]·P[B]；独立时 E[XY] = E[X]·E[Y]</summary>
+<div class="fml">P[A∧B] = P[A]·P[B]　　独立 ⇒ E[XY] = E[X]·E[Y]</div>
+<table>
+<tr><td>P[A∧B]</td><td>A、B 同时发生的概率。</td></tr>
+<tr><td>P[A]·P[B]</td><td>把两者各自的概率相乘。若等式成立，就称 A、B 独立。</td></tr>
+<tr><td>XY</td><td>两个随机变量的乘积（每个结果下把两个分数相乘）。</td></tr>
+<tr><td>E[X]·E[Y]</td><td>先各自求平均，再相乘。</td></tr>
+<tr><td>两两独立</td><td>任何两个事件之间都互不影响。</td></tr>
+<tr><td>相互独立</td><td>任何一组（含三个以上）事件一起也满足乘积公式，比两两独立更强。</td></tr>
+</table>
+<div class="say">大白话：独立 = “知道 B 对猜 A 毫无帮助”，所以同时发生的概率可以直接相乘。加法永远能拆，乘法只有独立时才能拆。</div>
+<div class="eg">小例子：两枚公平硬币都正面：P = 1/2 × 1/2 = 1/4。两个独立骰子点数相乘的期望：E[X₁X₂] = 3.5 × 3.5 = 12.25。反例：同一枚硬币 X=Y，E[XY]=E[X]=1/2，但 E[X]E[Y]=1/4，不相等。</div>
+<div class="go">👉 在哪玩：<a href="#s5">第 5 节 独立性检验按钮</a></div>
+</details>
+
+<details class="fc" open><summary>卡 6　通用哈希　P[h(s)=h(s′)] ≤ 1/M</summary>
+<div class="fml">P_{h←H}[ h(s) = h(s′) ] ≤ 1/M</div>
+<table>
+<tr><td>s, s′</td><td>两个<b>不同</b>的输入（比如两个单词，这里是 0/1 串）。</td></tr>
+<tr><td>h</td><td>哈希函数：把输入变成“格子编号”的规则。</td></tr>
+<tr><td>H</td><td>哈希家族：一堆候选函数，我们从里面随机抽一个。</td></tr>
+<tr><td>h←H</td><td>“从 H 里随机抽出 h”，概率就是对这次抽取而言。</td></tr>
+<tr><td>M</td><td>表里格子总数。</td></tr>
+<tr><td>h(s)=h(s′)</td><td>碰撞：两个不同输入落进了同一格。</td></tr>
+</table>
+<div class="say">大白话：把 s 和 s′ 往 M 个格子里随机投，撞在一起的概率最多也就 1/M（和“完全乱扔”一样小）。</div>
+<div class="eg">小例子：M=4（b=2 位输出），任意两个不同单词撞车概率 ≤ 1/4。存 |S|=8 个词，某个词遇到的期望冲突数 ≤ (8−1)/4 = 1.75。</div>
+<div class="go">👉 在哪玩：<a href="#s6">第 6 节 随机矩阵哈希</a></div>
+</details>
+
+<details class="fc" open><summary>卡 7　二项与几何　P[Zₙ=k] = C(n,k)pᵏ(1−p)ⁿ⁻ᵏ，E[Zₙ]=np，E[Y]=1/p</summary>
+<div class="fml">P[Zₙ=k] = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ　E[Zₙ]=np
+P[Y=i] = (1−p)ⁱ⁻¹·p　E[Y]=1/p</div>
+<table>
+<tr><td>n</td><td>总共抛几次硬币。</td></tr>
+<tr><td>p</td><td>每次抛出“正面（成功）”的概率。</td></tr>
+<tr><td>Zₙ</td><td>n 次里“一共几次正面”（二项分布）。</td></tr>
+<tr><td>k</td><td>我们关心的正面次数（0 到 n）。</td></tr>
+<tr><td>C(n,k)</td><td>n 个位置里挑 k 个放正面，有多少种放法。</td></tr>
+<tr><td>pᵏ(1−p)ⁿ⁻ᵏ</td><td>某一种具体排法的概率：k 次正面各 p，n−k 次反面各 1−p，全部相乘。</td></tr>
+<tr><td>Y</td><td>“抛到第几次才第一次出现正面”（几何分布）。</td></tr>
+<tr><td>i</td><td>Y 的某个具体取值（第 i 次才首次成功）。</td></tr>
+</table>
+<div class="say">大白话：二项是“数成功了几次”，几何是“等多久才成功”。成功概率越小，要等的越久，平均等 1/p 次。</div>
+<div class="eg">小例子：公平硬币抛 4 次恰 2 次正面：C(4,2)·(1/2)²·(1/2)² = 6/16 = 3/8。掷骰子等第一个 6（p=1/6）：平均 1/(1/6) = 6 次。</div>
+<div class="go">👉 在哪玩：<a href="#s7">第 7 节 二项/几何分布滑块</a></div>
+</details>
 </div>
 
 <!-- ========== 1 ========== -->
@@ -77,11 +216,13 @@ code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 点下面的点数，把它们加入事件 A；再试试“作弊骰子”（6 点占一半）——看蛋糕块怎么变、概率怎么变。
-<div class="ctl">骰子类型：<select id="dieType"><option value="fair">公平骰子（每面 1/6）</option><option value="loaded">作弊骰子（6 点 0.5，其余各 0.1）</option></select>
+<div class="obs">👀 <b>你要观察什么：</b>点“偶数”按钮 → 蓝色的块是 2、4、6，下方出现“P[A] = 1/6+1/6+1/6”→ 这就是卡 1 的 P[A]=Σν(ω)。再切到作弊骰子，同样点“偶数”，看 6 那块变宽，概率变成 0.1+0.1+0.5=0.7；每块上的小数字就是 ν(ω)，整行块宽之和永远是 1。</div>
+<div class="ctl">骰子类型（决定每块 ν(ω) 多大）：<select id="dieType"><option value="fair">公平骰子（每面 1/6）</option><option value="loaded">作弊骰子（6 点 0.5，其余各 0.1）</option></select>
 <button class="alt" onclick="dieSet([2,4,6])">偶数</button><button class="alt" onclick="dieSet([4,5,6])">≥4</button><button class="alt" onclick="dieSet([])">清空</button></div>
 <div id="dieChips"></div>
 <svg id="dieSvg" viewBox="0 0 600 90"></svg>
 <div class="out" id="dieOut"></div>
+<div class="tip">📖 读图提示：每个方块的宽度 = 这个点数的概率 ν(ω)；深蓝色=被你放进事件 A 的结果；下面那行“P[A]=…”是把深蓝块的宽度加起来。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p><b>样本空间 Ω</b>（Sample space）= 所有可能结果的集合，这里 Ω={1,…,6}。<b>概率分布 ν</b>（读 nu）= 给每个结果 ω 一个“蛋糕块大小”ν(ω)，全部加起来必须是 1。<b>事件 A</b> = Ω 的任意子集，</p>
@@ -98,9 +239,11 @@ code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 掷两个骰子，统计点数和。蓝柱 = 你模拟出来的频率，橙色横线 = 理论概率（数格子：和为 s 的格子数 / 36）；竖虚线 = 你模拟的平均值，橙色竖线 = 理论期望 7。
-<div class="ctl"><button onclick="dice2(1)">再来 1 次</button><button onclick="dice2(100)">来 100 次</button><button onclick="dice2(10000)">来 10000 次</button><button class="alt" onclick="dice2reset()">清零</button></div>
+<div class="obs">👀 <b>你要观察什么：</b>先点“再来 1 次”几下，柱子很乱；再点“来 10000 次”，蓝柱会贴到橙色横线上（频率≈理论概率），同时黑色虚线（模拟平均）会钻进橙色竖线 7。这说明：卡 2 的 E[X]=Σ a·P[X=a] 真的就是“长期平均”。</div>
+<div class="ctl">横轴 X = 两个骰子的点数和；<button onclick="dice2(1)">再来 1 次</button><button onclick="dice2(100)">来 100 次</button><button onclick="dice2(10000)">来 10000 次</button><button class="alt" onclick="dice2reset()">清零</button></div>
 <svg id="dice2Svg" viewBox="0 0 600 270"></svg>
 <div class="out" id="dice2Out"></div>
+<div class="tip">📖 读图提示：蓝柱=你模拟出的“点数和=a”的频率，对应 P[X=a]；橙色横线=理论值（格子数/36）；黑虚线=模拟平均，橙竖线=理论期望 7。投得越多越吻合。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p><b>随机变量 X</b> 就是一个函数 X: Ω→ℝ，给每个结果打一个数（名字有点误导，它既不“随机”也不“变量”）。X=X₁+X₂：X₁、X₂ 是两个骰子各自的点数。</p>
@@ -118,12 +261,14 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 调牌数 n，真的洗牌（Fisher–Yates 算法）并数“不动点”（回到原位的牌）。无论 n=3 还是 52，平均值都会钻向 1。
-<div class="ctl">n = <input type="range" id="shN" min="1" max="52" value="10" oninput="shReset()"> <b id="shNv">10</b> 张牌</div>
+<div class="obs">👀 <b>你要观察什么：</b>把 n 拖到 3，点“洗 10000 次”，再拖到 52 再点一次。两次下方折线（平均不动点数）都会收敛到橙色虚线 1；输出里“第 1 张牌留在原位的比例”≈1/n。这说明：卡 3 的 E[X]=n·(1/n)=1，与 n 大小无关，而且没要求“各张牌互相独立”。</div>
+<div class="ctl">n（牌的张数，对应公式里的 n）= <input type="range" id="shN" min="1" max="52" value="10" oninput="shReset()"> <b id="shNv">10</b> 张牌</div>
 <div class="ctl"><button onclick="shuf(1)">洗 1 次</button><button onclick="shuf(100)">洗 100 次</button><button onclick="shuf(10000)">洗 10000 次</button><button class="alt" onclick="shReset()">清零</button></div>
 <div class="leg">上图：不动点个数 k 的频率（每次洗牌得到的 X）；下图：平均不动点数随模拟推进的变化（橙线=理论值 1）。</div>
 <svg id="shHist" viewBox="0 0 600 220"></svg>
 <svg id="shLine" viewBox="0 0 600 170" style="margin-top:8px"></svg>
 <div class="out" id="shOut"></div>
+<div class="tip">📖 读图提示：上图蓝柱=每次洗牌得到 k 个不动点的占比（X 的分布，常见 0、1、2）；下图蓝线=到目前为止的平均 X，橙虚线=线性性算出的 1。蓝线先抖后稳，说明“平均”被线性性钉住了。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p style="text-align:center"><b>E[X+Y] = E[X]+E[Y]　　E[cX] = c·E[X]</b></p>
@@ -140,11 +285,13 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 下面 6×6 格子 = 两个骰子的 36 种结果（格子里写的是点数和）。选择“正在编辑 A / B”，然后点格子把它加入/移出该事件，或用预设按钮。看 P[B|A] 如何由“缩小后的占比”得到。
-<div class="ctl"><label><input type="radio" name="cmode" value="A" checked> 编辑 A（蓝）</label><label><input type="radio" name="cmode" value="B"> 编辑 B（橙）</label></div>
+<div class="obs">👀 <b>你要观察什么：</b>先点“A=和为偶数”，再点“B=两个相同”，看紫色格子（A 且 B）和下方输出：P[B|A]=紫格数/(蓝+紫格数)。你会看到 A 里 18 格、其中 6 格是对子，所以 P[B|A]=6/18=1/3，而不加条件时 P[B]=6/36=1/6。信息 A 让 B 的可能性变大了。这就是卡 4 的 P[B|A]=P[A∧B]/P[A]；输出最后一行验证全期望公式。</div>
+<div class="ctl"><label><input type="radio" name="cmode" value="A" checked> 编辑 A（蓝，“已知发生”的那个事件）</label><label><input type="radio" name="cmode" value="B"> 编辑 B（橙，“想问概率”的事件）</label><label><input type="radio" name="cmode" value="B"> 编辑 B（橙）</label></div>
 <div class="ctl"><button class="alt" onclick="cPre('A','even')">A=和为偶数</button><button class="alt" onclick="cPre('A','first6')">A=第一个≥4</button><button class="alt" onclick="cPre('B','sum8')">B=和≥8</button><button class="alt" onclick="cPre('B','dbl')">B=两个相同</button><button class="alt" onclick="cPre('A','clear');cPre('B','clear')">全清空</button></div>
 <svg id="cSvg" viewBox="0 0 330 330" style="max-width:420px;margin:auto"></svg>
 <div class="leg"><span class="sw" style="background:#a5c4ff"></span>仅 A　<span class="sw" style="background:#ffc9a3"></span>仅 B　<span class="sw" style="background:#c3a6ff"></span>A 且 B　（行=第一个骰子，列=第二个骰子）</div>
 <div class="out" id="cOut"></div>
+<div class="tip">📖 读图提示：格子里的数字=该结果的点数和 X；P[A]=蓝+紫格数/36；P[B|A]=紫格数÷(蓝+紫格数)——分母从 36 缩小到了 A 的格数。最后一行“恰好独立/不独立”告诉你 P[A∧B] 是否等于 P[A]P[B]（卡 5）。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p style="text-align:center"><b>P[B | A] = P[A∧B] / P[A]</b></p>
@@ -163,13 +310,17 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 抛两枚公平硬币，4 种结果 HH、HT、TH、TT 各 1/4。A=“第一枚正面”，B=“第二枚正面”，C=“两枚相同”。点按钮，程序会真的数结果来验证 P[∧] 是否等于各 P 之积。
-<div class="ctl"><button onclick="indChk(['A','B'])">验证 A,B</button><button onclick="indChk(['A','C'])">验证 A,C</button><button onclick="indChk(['B','C'])">验证 B,C</button><button class="org" onclick="indChk(['A','B','C'])">验证 A,B,C 三个一起</button></div>
+<div class="obs">👀 <b>你要观察什么：</b>依次点“验证 A,B”“验证 A,C”“验证 B,C”，每一行表右侧都是“相等 ✓”（两两独立）；再点橙色的“A,B,C 三个一起”，会出现“不等 ✗”（1/4≠1/8）。这说明：两两独立不能推出相互独立（卡 5）。下面的 p 滑块则演示：同一枚硬币时 E[XY]=p≠p²，两枚独立硬币时 E[XY]≈p²。</div>
+<div class="ctl">检验哪些事件是否满足“同时发生概率=各自概率相乘”：<button onclick="indChk(['A','B'])">验证 A,B</button><button onclick="indChk(['A','C'])">验证 A,C</button><button onclick="indChk(['B','C'])">验证 B,C</button><button class="org" onclick="indChk(['A','B','C'])">验证 A,B,C 三个一起</button></div>
 <div class="scroll"><table id="indTab"></table></div>
 <div class="out" id="indOut">点上面的按钮试试。</div>
+<div class="tip">📖 读图提示：表里“P[同时]”是数 4 种结果得到的真实占比；“乘积”是各自概率相乘；两者相等才算独立。</div>
 <h3>再玩一个：E[XY] 什么时候等于 E[X]·E[Y]？</h3>
 设 X、Y 都是“正面=1”的指示变量。对比两种情况：<b>X、Y 是同一枚硬币</b> vs <b>X、Y 是两枚独立的硬币</b>。
-<div class="ctl">正面概率 p = <input type="range" id="xyP" min="0.05" max="0.95" step="0.05" value="0.5" oninput="xyRun()"> <b id="xyPv">0.5</b><button onclick="xyRun()">再模拟 10000 次</button></div>
+<div class="obs">👀 <b>你要观察什么：</b>拖 p（每枚硬币正面的概率）到 0.5，看第一行“同一枚硬币”：E[XY]≈0.5 但 E[X]E[Y]≈0.25，不相等；第二行“两枚独立硬币”两者都≈0.25，相等。p 越靠近 0 或 1，两行差距越小（p−p² 变小）。</div>
+<div class="ctl">p（正面概率，X、Y 都取 1 的概率）= <input type="range" id="xyP" min="0.05" max="0.95" step="0.05" value="0.5" oninput="xyRun()"> <b id="xyPv">0.5</b><button onclick="xyRun()">再模拟 10000 次</button></div>
 <div class="out" id="xyOut"></div>
+<div class="tip">📖 读图提示：E[XY]=“X 和 Y 同时为 1 的占比”；E[X]E[Y]=“各自为 1 的占比相乘”。≈ 表示用 10000 次模拟估计，会有小抖动。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p>事件独立：<b>P[A∧B] = P[A]·P[B]</b>（同时发生的概率=各自概率相乘）。相互独立要求<b>每一个子集</b>都满足乘积；两两独立只要求每一对。你点“三个一起”时 1/4 ≠ 1/8，说明 A、B 一旦发生，C 就板上钉钉了——C 对 A、B 是“有信息”的。</p>
@@ -186,10 +337,12 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩</div>
 哈希函数 = 一个<b>随机的 0/1 矩阵 A</b>（b 行 u 列），h(s)=A·s（按 mod 2 做乘法：乘完加起来，只看奇偶）。输入两个不同的 0/1 串 s、s′，看它们会不会撞；再随机抽很多矩阵统计碰撞频率，应该≈1/2ᵇ。
-<div class="ctl">s = <input type="text" id="hs1" value="1100" size="12" oninput="hashAll()"> s′ = <input type="text" id="hs2" value="0110" size="12" oninput="hashAll()"> 输出位数 b = <input type="range" id="hb" min="1" max="4" value="2" oninput="hashAll()"> <b id="hbv">2</b>（表大小 M=2ᵇ=<b id="hM">4</b>）</div>
+<div class="obs">👀 <b>你要观察什么：</b>先看一个具体矩阵 A 算出的 h(s) 和 h(s′)，点“重新随机一个矩阵 A”几次，有时撞、多数不撞；再点“抽 10000 个矩阵”，撞车频率会贴近 1/2ᵇ=1/M。把 b 调大，格子变多，撞车概率成倍变小。这就是卡 6：P[h(s)=h(s′)] = 1/M（≤ 1/M 在这里取到等号）。</div>
+<div class="ctl">s、s′（两个不同的输入串，只能写 0/1）：s = <input type="text" id="hs1" value="1100" size="12" oninput="hashAll()"> s′ = <input type="text" id="hs2" value="0110" size="12" oninput="hashAll()"> 输出位数 b =<input type="range" id="hb" min="1" max="4" value="2" oninput="hashAll()"> <b id="hbv">2</b>（表大小 M=2ᵇ=<b id="hM">4</b>）</div>
 <div class="ctl"><button class="alt" onclick="hashNew()">重新随机一个矩阵 A</button><button onclick="hashSim(100)">抽 100 个矩阵</button><button onclick="hashSim(10000)">抽 10000 个矩阵</button><button class="alt" onclick="hashSimReset()">清零</button></div>
 <div id="hashShow" class="scroll"></div>
 <div class="out" id="hashOut"></div>
+<div class="tip">📖 读图提示：矩阵里每个 0/1 是随机抽的“哈希函数的零件”；h(s)、h(s′) 是矩阵乘输入再各位取奇偶得到的 b 位数；两串一样就是“碰撞”。统计出的频率应在理论值 1/2ᵇ 附近抖动。注意 s 和 s′ 必须不同，否则必撞。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p><b>通用（universal）</b>：对任意 s≠s′，<b>P<sub>h←H</sub>[h(s)=h(s′)] ≤ 1/M</b>——“撞车概率不超过完全随机时的水平”。h←H 表示“从哈希家族 H 里随机抽一个 h”。</p>
@@ -206,17 +359,21 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩 ①：二项分布</div>
 拖 n 和 p，蓝柱是理论概率 P[Zₙ=k]（JS 用公式算出），橙点是你的模拟频率。竖虚线=期望 np。
-<div class="ctl">n = <input type="range" id="bn" min="1" max="60" value="12" oninput="binDraw(true)"> <b id="bnv">12</b>　p = <input type="range" id="bp" min="0" max="1" step="0.01" value="0.3" oninput="binDraw(true)"> <b id="bpv">0.30</b></div>
-<div class="ctl"><button onclick="binSim(100)">抛 100 轮</button><button onclick="binSim(10000)">抛 10000 轮</button><button class="alt" onclick="binDraw(true)">清零模拟</button>　看某个 k：<input type="number" id="bk" min="0" max="60" value="3" style="width:70px" oninput="binDraw(false)"></div>
+<div class="obs">👀 <b>你要观察什么：</b>把 p 固定 0.3，拖 n 从 5 到 60：山峰的中心总在竖虚线 np 附近（卡 7 的 E[Zₙ]=np）；再固定 n，拖 p：p 越大山峰越靠右。点“抛 10000 轮”，橙点会落在蓝柱顶端，说明公式 C(n,k)pᵏ(1−p)ⁿ⁻ᵏ 算得准。</div>
+<div class="ctl">n（硬币个数）=<input type="range" id="bn" min="1" max="60" value="12" oninput="binDraw(true)"> <b id="bnv">12</b>　p（每枚正面概率）= <input type="range" id="bp" min="0" max="1" step="0.01" value="0.3" oninput="binDraw(true)"> <b id="bpv">0.30</b></div>
+<div class="ctl"><button onclick="binSim(100)">抛 100 轮</button><button onclick="binSim(10000)">抛 10000 轮</button><button class="alt" onclick="binDraw(true)">清零模拟</button>　k（想看“恰好 k 次正面”的概率）：<input type="number" id="bk" min="0" max="60" value="3" style="width:70px" oninput="binDraw(false)"></div>
 <svg id="binSvg" viewBox="0 0 600 260"></svg>
 <div class="out" id="binOut"></div>
+<div class="tip">📖 读图提示：横轴 k=正面次数；蓝柱高度=P[Zₙ=k]；橙点=模拟频率；描橙边的柱子是你在 k 框里选的那一个。所有柱子高度加起来是 1。</div>
 </div>
 <div class="seg play"><div class="tag">🎮 动手玩 ②：几何分布</div>
 拖 p，然后“模拟”——每一轮抛到第一个正面为止，记录抛了几次。看平均次数是否≈1/p。
-<div class="ctl">p = <input type="range" id="gp" min="0.02" max="1" step="0.01" value="0.2" oninput="geoReset()"> <b id="gpv">0.20</b></div>
+<div class="obs">👀 <b>你要观察什么：</b>p=0.2 时点“来 10000 轮”，平均次数应≈5；把 p 拖到 0.5 再来一次，平均≈2；p=0.05 则≈20。柱子越往右越矮（越晚才成功概率越小）。这就是卡 7 的 E[Y]=1/p。</div>
+<div class="ctl">p（每次成功的概率）=<input type="range" id="gp" min="0.02" max="1" step="0.01" value="0.2" oninput="geoReset()"> <b id="gpv">0.20</b></div>
 <div class="ctl"><button onclick="geoSim(1)">再来 1 轮</button><button onclick="geoSim(100)">来 100 轮</button><button onclick="geoSim(10000)">来 10000 轮</button><button class="alt" onclick="geoReset()">清零</button></div>
 <svg id="geoSvg" viewBox="0 0 600 260"></svg>
 <div class="out" id="geoOut"></div>
+<div class="tip">📖 读图提示：横轴 i=抛到第几次才第一次成功；柱子=该 i 出现的频率，下降的形状就是 (1−p)ⁱ⁻¹·p；输出里的平均次数应贴近 1/p。</div>
 </div>
 <div class="seg math"><div class="tag">📐 公式说人话</div>
 <p><b>Bernoulli(p)</b>：P[X=1]=p，P[X=0]=1−p，E[X]=p。指示变量就是它。多次独立重复同一枚硬币叫 <b>i.i.d.</b>（独立同分布：independent and identically distributed）。</p>
@@ -233,6 +390,7 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 <h3>例题 2：随机游走的股票，什么策略最赚钱？</h3>
 <div class="seg play"><div class="tag">🎮 先自己试一试</div>
 股票每天 50% 涨 $1、50% 跌 $1（跌到 0 就停在 0）。本金 $20，起始股价 $10，每天开始前可以决定持有几股（不能借钱）。选一种策略跑模拟——不管多花哨，平均收益都≈0（右边显示的标准误差是“平均值本身的抖动”）。
+<div class="obs">👀 <b>你要观察什么：</b>每换一种策略就点“跑 10000 年”：平均收益都在 0 附近（只在标准误差范围内抖动）。原因是每天的涨跌平均为 0，把每天的赚亏用线性性加起来，总期望还是 0（卡 3）。</div>
 <div class="ctl">策略：<select id="stS" onchange="stReset()">
 <option value="hold">一直持有 5 股</option>
 <option value="stop">赚到 $10 就全卖出、之后空仓</option>
@@ -243,7 +401,8 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 天数 = <input type="range" id="stD" min="5" max="365" value="100" oninput="stReset()"> <b id="stDv">100</b></div>
 <div class="ctl"><button onclick="stRun(1)">跑 1 年</button><button onclick="stRun(100)">跑 100 年</button><button onclick="stRun(10000)">跑 10000 年</button><button class="alt" onclick="stReset()">清零</button></div>
 <svg id="stSvg" viewBox="0 0 600 250"></svg>
-<div class="out" id="stOut"></div></div>
+<div class="out" id="stOut"></div>
+<div class="tip">📖 读图提示：图里每条蓝线是一年里累计收益随天数的走势（最深的是最近一次，淡的是之前的），橙虚线=0；“标准误差”越小说明平均值越可信。平均收益≈0 并不代表每一年都是 0，只是长期平均。</div></div>
 <div class="steps" id="ex2"></div>
 
 <h3>例题 3：几何分布的期望为什么是 1/p？</h3>
@@ -276,7 +435,7 @@ n 张牌洗乱，平均有几张回到原来的位置？直接数排列要累死
 <tr><td>二项</td><td>E=np；P[k]=C(n,k)pᵏ(1−p)ⁿ⁻ᵏ</td><td>n 次试验的成功次数</td></tr>
 <tr><td>几何</td><td>E=1/p</td><td>等第一次成功</td></tr>
 </table></div>
-<div class="nav"><span>← 上一课（本站无）</span><a href="l10-probabilistic-method.html">下一课：L10 概率方法 →</a></div>
+<div class="nav"><a href="l08-svd-applications.html">← 上一课：L8 SVD 应用</a><a href="l10-probabilistic-method.html">下一课：L10 概率方法 →</a></div>
 </div>
 </div>
 
@@ -590,7 +749,7 @@ var quiz=[
  {q:'随机掷 n 个骰子，6 点的期望个数是多少？',o:['n/6','6/n','n·(5/6)','1/6'],a:0,e:'给每个骰子配指示变量 Xᵢ（是 6 点=1），E[Xᵢ]=1/6，线性性相加得 n/6。'},
  {q:'一个班 n 个人，生日独立均匀分布在 365 天。期望有多少“对”人同一天生日？',o:['n/365','C(n,2)/365','C(n,2)/365²','n(n−1)'],a:1,e:'每一对撞生日的概率是 1/365，共 C(n,2) 对；给每对配指示变量，线性性相加。（各对之间不相互独立也没关系！）'},
  {q:'抛一枚正面概率 0.2 的硬币，平均要抛多少次才第一次出现正面？（填数字）',num:true,a:5,e:'几何分布，E=1/p=1/0.2=5。'},
- {q:'“X 与 Y 独立”和“E[XY]=E[X]E[Y]”哪个更强？例：X 取 −1,0,1 各 1/3，Y=X²。',o:['两者等价','“E[XY]=E[X]E[Y]”更强','“独立”更强：此例中后者成立但前者不成立','此例中两者都不成立'],a:2,e:'E[X]=0，E[Y]=2/3，E[XY]=E[X³]=0=E[X]E[Y]，所以乘积可拆；但 Y 完全由 X 决定，显然不独立。独立 ⇒ 乘积可拆，反过来不行。'}
+ {q:'“X 与 Y 独立”和“E[XY]=E[X]E[Y]”哪个更强？例：X 取 −1,0,1 各 1/3，Y=X²。',o:['两者等价','“E[XY]=E[X]E[Y]”更强','“独立”更强：此例中后者成立但前者不成立','此例中两者都不成立'],a:2,e:'E[X]=0，E[Y]=2/3，E[XY]=E[X³]=0=E[X]E[Y]，所以乘积可拆；但 Y=X² 完全由 X 决定（知道 X=1 就知道 Y=1，信息量很大），所以不独立。独立 ⇒ 乘积可拆，反过来不行。'}
 ];
 (function(){
   var h='';

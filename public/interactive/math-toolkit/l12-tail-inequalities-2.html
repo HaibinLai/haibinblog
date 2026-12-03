@@ -43,6 +43,17 @@ th{background:#f1f3f5}
 .nav{display:flex;justify-content:space-between;margin-top:30px}
 .nav a{color:var(--blue);text-decoration:none;font-weight:700}
 .small{font-size:14px;color:#555}
+.gloss{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.gloss div{background:#f8f9fa;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:15px;line-height:1.55}
+.fcard{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green);border-radius:12px;padding:12px 18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.fcard h3{margin:0 0 6px;color:var(--green)}
+.fcard .eq{font-family:Consolas,"Courier New",monospace;font-size:18px;font-weight:700;background:#f1f3f5;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto}
+.fcard .say{background:#fff3bf;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.fcard .eg{background:#f8f9fa;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.fcard a,.look a{color:var(--blue);font-weight:700}
+.look{background:#eef3ff;border:1px dashed var(--blue);border-radius:10px;padding:8px 14px;margin:12px 0 0;font-size:15.5px}
+.hint{font-size:14.5px;color:#444;background:#f8f9fa;border-radius:8px;padding:5px 10px;margin:6px 0}
+@media(max-width:600px){.gloss{grid-template-columns:1fr}}
 @media(max-width:600px){body{font-size:16px}input[type=range]{width:140px}}
 </style>
 </head>
@@ -57,22 +68,135 @@ th{background:#f1f3f5}
 <div class="box"><div class="tag">路线图</div>
 <div class="small">Markov/Chebyshev 回顾 → 乘法随机游走的直觉 → Chernoff 推导（e^(λX)、1+x≤e^x、选 λ） → 与 Chebyshev 对比 → 并集界 → 近正交向量 → 球入箱 → 什么时候用哪个</div></div>
 
+<h2 id="s-pre" style="margin-top:28px">🧰 先备知识 / 术语表（零基础也能看懂）</h2>
+<div class="box">
+<div class="gloss">
+<div><b>随机变量 Random variable 与 期望 E[X]</b>：随机变量 X 是"把每种结果变成一个数"的规则；E[X] 是加权平均。例：抛 3 次硬币，X=正面数，E[X]=1.5。期望有"线性性"：E[X+Y]=E[X]+E[Y]，永远成立。</div>
+<div><b>0/1 变量（伯努利 Bernoulli）</b>：只取 0 或 1，"成功=1"。P[Xᵢ=1]=pᵢ。n 个独立的 0/1 变量相加得到"成功次数"，如正面总数。</div>
+<div><b>相互独立 vs 两两独立</b>：两两独立 = 任选 2 个互不影响；相互独立 = 任选任意多个都互不影响（更强）。Chernoff 需要后者，因为它一次要处理 n 个变量的乘积。</div>
+<div><b>Markov 不等式（上一课）</b>：X ≥ 0 时，P[X ≥ t] ≤ E[X]/t。只用平均数的最弱的界，但它是本课的"发动机"。</div>
+<div><b>方差 Variance 与 Chebyshev（上一课）</b>：方差 = 离平均距离的平方的平均；Chebyshev：P[|X−μ|≥t] ≤ Var/t²，界随 n 以 1/n 下降。</div>
+<div><b>指数函数 e^x 与对数 ln</b>：e≈2.718；e^x 增长极快，e^(−x) 缩小极快（e^(−10)≈0.000045）。ln 是它的"反过来"：ln(e^x)=x。例：ln 100≈4.6。</div>
+<div><b>求和 Σ 与 求积 Π</b>：Σᵢ aᵢ = a₁+a₂+…，Π ᵢ aᵢ = a₁·a₂·…。例：Σ 1..3 = 6，Π 1..3 = 6。</div>
+<div><b>事件 Event、并集 Union</b>：事件是"可能发生的一件事"；E₁∪E₂ 表示"E₁ 或 E₂ 至少一个发生"。</div>
+<div><b>向量 Vector 与 内积 ⟨u,v⟩</b>：向量是一排数；内积 = 对应位置相乘再加起来。例：(1,−1,1)·(1,1,−1) = 1−1−1 = −1。内积为 0 叫"垂直/正交"。</div>
+<div><b>球入箱 Balls and bins</b>：把 n 个球各自随机扔进 n 个箱子之一，问空箱多少、最满的箱子有多少球。</div>
+</div>
+</div>
+
+<h2 id="s-cards" style="margin-top:28px">📌 本课公式卡（先把这 7 条认熟，再去玩）</h2>
+<div class="small">每张卡：公式 → 每个符号是什么 → 大白话 → 代入小数字算一遍 → 去哪个小游戏里"看见"它。</div>
+
+<details open class="fcard"><summary><b>卡 1　换成指数再用 Markov（Chernoff 的第一步）</b></summary>
+<div class="eq">P[X ≥ a] ≤ E[e^(λX)] / e^(λa)　（λ &gt; 0）</div>
+<ul class="sym">
+<li><b>X</b>：想研究的随机变量（如正面总数）。<b>a</b>：门槛，问"X 是否达到 a"。</li>
+<li><b>λ</b>（读 lambda）：我们自己选的正数"旋钮"，越大越强调大的 X。</li>
+<li><b>e^(λX)</b>：把 X 放进指数里得到的新随机变量，恒为正，所以可以用 Markov。</li>
+<li><b>E[e^(λX)]</b>：这个新变量的期望。</li>
+</ul>
+<div class="say">大白话："X 大"和"e^(λX) 大"是同一件事（e^x 越大 x 越大），而指数把大小差距放得极大，Markov 就变得很有力。</div>
+<div class="eg">小例子：3 枚公平硬币，X=正面数，取 λ=ln2，则 e^(λX)=2^X。每枚 E[2^Xᵢ]=½·1+½·2=1.5，三枚独立相乘 E[2^X]=1.5³=3.375。门槛 a=3：P[X≥3] ≤ 3.375/2³ ≈ 0.42（真实值 1/8=0.125；n 很大时才显出威力）。</div>
+<div>▶ 在哪玩：<a href="#s-walk">第 1 节 乘法随机游走</a>、<a href="#s-chernoff">第 2 节 选 λ</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 2　独立拆乘积 + 1+x ≤ e^x</b></summary>
+<div class="eq">E[e^(λX)] = Π [1 + pᵢ(e^λ − 1)] ≤ exp( (e^λ − 1)·μ )</div>
+<ul class="sym">
+<li><b>X = ΣXᵢ</b>：n 个相互独立的 0/1 变量之和；<b>pᵢ</b>：第 i 个取 1 的概率。</li>
+<li><b>Π</b>：连乘。独立 ⇒ 乘积的期望 = 期望的乘积，所以和的指数能拆成一个个因子。</li>
+<li><b>1 + pᵢ(e^λ−1)</b>：单个因子，Xᵢ=1 时是 e^λ，Xᵢ=0 时是 1，平均得 pᵢe^λ+(1−pᵢ)。</li>
+<li><b>μ = Σpᵢ = E[X]</b>：期望。<b>exp(·)</b> 就是 e 的几次方。</li>
+<li><b>1+x ≤ e^x</b>：用它把每个因子换成 exp(pᵢ(e^λ−1))，连乘后指数相加得 exp((e^λ−1)μ)。</li>
+</ul>
+<div class="say">大白话：独立让"总和的指数"变成"每个的指数相乘"；再用一个永远成立的小不等式把乘积收成一个漂亮的 e 的指数。</div>
+<div class="eg">小例子：3 枚公平硬币，λ=ln2：每个因子 1+½(2−1)=1.5，乘积 1.5³=3.375。右边 μ=1.5，exp((2−1)·1.5)=e^1.5≈4.48 ≥ 3.375，不等式成立。</div>
+<div>▶ 在哪玩：<a href="#s-chernoff">第 2 节 1+x≤e^x 的图与课上例题 1</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 3　Chernoff–Hoeffding 上尾 / 下尾</b></summary>
+<div class="eq">P[X ≥ (1+δ)μ] ≤ e^(−δ²μ/3)；　P[X ≤ (1−δ)μ] ≤ e^(−δ²μ/2)　（0&lt;δ&lt;1）</div>
+<ul class="sym">
+<li><b>X</b>：相互独立的 0/1 变量之和；<b>μ</b>：它的期望。</li>
+<li><b>δ</b>（读 delta）：相对偏离，δ=0.5 表示"偏离了期望的 50%"。</li>
+<li><b>(1+δ)μ</b>：比期望高 δ 倍的位置；<b>(1−δ)μ</b>：比期望低 δ 倍的位置。</li>
+<li><b>e^(−δ²μ/3)</b>：界。δ、μ 越大，指数越负，界缩小得越快。</li>
+<li>原版（δ&gt;1 也能用）：P[X≥(1+δ)μ] ≤ ( e^δ/(1+δ)^(1+δ) )^μ，取 λ=ln(1+δ) 得到。</li>
+</ul>
+<div class="say">大白话：独立的 0/1 之和几乎总是紧贴期望，偏离 δ 倍的概率像 e 的负"δ²μ/3"次方那样快速消失。</div>
+<div class="eg">小例子：100 枚公平硬币，μ=50，δ=0.5（即正面数 ≥ 75）。上尾界 e^(−0.25·50/3)=e^(−4.17)≈0.0155。下尾（X ≤ 25）界 e^(−0.25·50/2)=e^(−6.25)≈0.0019。</div>
+<div>▶ 在哪玩：<a href="#s-chernoff">第 2 节 选 λ 的游戏</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 4　Chebyshev 与 Chernoff 的差距</b></summary>
+<div class="eq">Chebyshev：1/(δ²n)　　Chernoff：2·e^(−δ²n/6)</div>
+<ul class="sym">
+<li><b>n</b>：公平硬币个数；此时 μ=n/2。</li>
+<li><b>δ</b>：偏离期望的比例（|X−μ| ≥ δμ）。</li>
+<li><b>1/(δ²n)</b>：由 Chebyshev：Var=n/4，t=δn/2，界=(n/4)/(δn/2)²。</li>
+<li><b>2e^(−δ²n/6)</b>：两侧偏离，上下尾合并（系数 2，取较弱的 1/6）。</li>
+</ul>
+<div class="say">大白话：1/n 是"一点一点变小"，e^(−cn) 是"每多一点 n 就砍掉一个固定比例"。n 越大，差距越离谱。</div>
+<div class="eg">小例子：n=2000，δ=0.2（μ=1000，即正面数偏离期望 ±200，约 9 个标准差）。Chebyshev：1/(0.04·2000)=0.0125；Chernoff：2e^(−0.04·2000/6)=2e^(−13.3)≈3.2×10⁻⁶。（n 很小时，Chernoff 的常数可能让它反而不如 Chebyshev，指数优势要 n 大才体现。）</div>
+<div>▶ 在哪玩：<a href="#s-cmp">第 3 节 四线对比图</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 5　并集界 Union bound</b></summary>
+<div class="eq">P[E₁ ∪ E₂ ∪ … ∪ E_m] ≤ P[E₁] + … + P[E_m]</div>
+<ul class="sym">
+<li><b>Eᵢ</b>：第 i 件"坏事"（一个事件）；<b>m</b>：坏事的件数。</li>
+<li><b>∪</b>：并集，表示"至少有一件发生"。</li>
+<li><b>ΣP[Eᵢ]</b>：各件坏事概率的总和。不要求独立。</li>
+</ul>
+<div class="say">大白话：如果每件坏事都很罕见，那"至少一件发生"的概率不会超过它们加起来的总量（重叠只会让并集更小）。</div>
+<div class="eg">小例子：m=20 件坏事，每件概率 q=0.01：界 = 20×0.01 = 0.2。若互相独立，真实 1−0.99²⁰≈0.182，确实不超过 0.2。</div>
+<div>▶ 在哪玩：<a href="#s-union">第 4 节 并集界游戏①②</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 6　近正交向量</b></summary>
+<div class="eq">|⟨vᵢ, vⱼ⟩| ≤ 6·√(n·ln m)　（对所有 i≠j，概率 ≥ 1 − m⁻⁴）</div>
+<ul class="sym">
+<li><b>vᵢ</b>：第 i 个随机向量，n 个坐标，每个独立地取 +1 或 −1。</li>
+<li><b>⟨vᵢ,vⱼ⟩</b>：内积 = Σₖ vᵢ[k]·vⱼ[k]；自己和自己的内积是 n。</li>
+<li><b>n</b>：维数（向量长度）；<b>m</b>：向量个数。</li>
+<li><b>ln m</b>：m 的自然对数，涨得很慢；<b>√(n ln m)</b>：内积的最大典型值，远小于 n。</li>
+</ul>
+<div class="say">大白话：随手选的两个向量几乎垂直；就算选 m 个，所有 m(m−1)/2 对也同时几乎垂直，代价只是多了 √(ln m)。</div>
+<div class="eg">小例子：n=10000，m=100：ln100≈4.61，6√(10000·4.61)≈1288，只占自己长度 n 的约 13%；失败概率 ≤ 100⁻⁴=10⁻⁸。</div>
+<div>▶ 在哪玩：<a href="#s-orth">第 5 节 近正交向量</a></div>
+</details>
+
+<details open class="fcard"><summary><b>卡 7　球入箱：空箱比例与最大负荷</b></summary>
+<div class="eq">E[空箱比例] = (1−1/n)ⁿ ≈ 1/e ≈ 0.368；　最大负荷 ≤ 3·ln n / ln ln n</div>
+<ul class="sym">
+<li><b>n</b>：球数 = 箱数；<b>1/n</b>：一个球落进某个指定箱的概率。</li>
+<li><b>(1−1/n)ⁿ</b>：n 个球都没落进指定箱的概率，即该箱为空的概率。</li>
+<li><b>最大负荷</b>：球最多的那个箱里的球数。</li>
+<li><b>ln ln n</b>：对 ln n 再取一次 ln，增长极慢。</li>
+</ul>
+<div class="say">大白话：平均每箱 1 个球，约 37% 的箱子空着；运气最差的箱子也只会比平均多一点点（对数量级）。</div>
+<div class="eg">小例子：n=2：某箱为空的概率 (1−1/2)²=0.25。n=10⁶：ln n≈13.8，ln ln n≈2.63，上界 3×13.8/2.63≈15.8，约 16 个球。</div>
+<div>▶ 在哪玩：<a href="#s-bins">第 6 节 球入箱</a></div>
+</details>
+
 <!-- ============ 1 直觉 ============ -->
-<h2>1　直觉：乘法随机游走——把"加"变成"乘"，让 Markov 变得很强</h2>
+<h2 id="s-walk">1　直觉：乘法随机游走——把"加"变成"乘"，让 Markov 变得很强</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 想证明"正面数 H 很难比一半多太多"。技巧：造一个<b>乘法</b>随机游走——从 1 出发，每抛一次，正面就乘 (1+ε)，反面就乘 (1−ε)。最终位置 Y = Y₁·Y₂·…·Yₙ。因为各次独立，E[Y] = ΠE[Yᵢ] = Π1 = 1，永远是 1！由 Markov，P[Y ≥ 1000000] ≤ 10⁻⁶。但是 Y 是<b>连乘</b>的，只要正面比反面多一点，Y 就会指数式地变大（而 H 越大，Y 越大）。所以"Y 很大"几乎等价于"H 很大"，而 Y 很大的概率被 Markov 压得很小。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>点"重新走"：上图 8 条彩线是 8 次乘法游走，多数掉到 1 以下，少数冲得很高，但平均数始终约为 1。下图红线（对 Y 用 Markov 得到的界）贴着橙线（真实尾概率）一起快速下降。这对应<a href="#s-cards">卡 1</a>：P[X≥a] ≤ E[e^(λX)]/e^(λa)，这里 e^λ 就是 1+ε。</div>
 <div class="box play"><div class="tag">🎮 动手玩</div>
 上方是 8 条随机游走路径（拖滑块后点"重新走"）。下方图：横轴是正面比例 f，三条线 = 真实 P[H ≥ fn]、"对 Y 用 Markov"得到的界 1/Y(fn)。
 <div class="row">
-<label>n = <b id="w_nv"></b> <input type="range" id="w_n" min="10" max="300" value="100"></label>
-<label>ε = <b id="w_ev"></b> <input type="range" id="w_e" min="0.02" max="0.4" step="0.01" value="0.1"></label>
+<label>n（抛几次硬币/走几步）= <b id="w_nv"></b> <input type="range" id="w_n" min="10" max="300" value="100"></label>
+<label>ε（每步涨跌幅度，正面×(1+ε)、反面×(1−ε)）= <b id="w_ev"></b> <input type="range" id="w_e" min="0.02" max="0.4" step="0.01" value="0.1"></label>
 <button id="w_go">重新走（8 条路径 + 2000 次统计）</button>
 </div>
 <svg id="w_svg1" viewBox="0 0 640 230"></svg>
 <div class="num" id="w_out"></div>
 <svg id="w_svg2" viewBox="0 0 640 300"></svg>
 <div class="num" id="w_out2"></div>
+<div class="hint">📖 读图提示：上图横轴是第几步，纵轴是当前位置 Y（太高会被截断）；下图横轴是正面比例 f，纵轴是概率（对数刻度，每下一格缩小 10 倍），橙线 = 真实值，红线 = Markov 的界，红线始终在橙线上方。</div>
 <div class="small">发现：2000 条路径的 Y 的平均数接近 1（E[Y]=1），但个别路径冲得很高、多数路径往下掉。再看下图：用 Markov 得到的界（红）紧贴真实值（橙）下降，而且是指数速度——远比上一课强。试着调 ε：不同 ε 对不同的 f 更紧。</div>
 </div>
 <div class="box formula"><div class="tag">📐 公式说人话</div>
@@ -87,20 +211,22 @@ th{background:#f1f3f5}
 </div>
 
 <!-- ============ 2 Chernoff 推导 ============ -->
-<h2>2　Chernoff–Hoeffding：认真做一遍</h2>
+<h2 id="s-chernoff">2　Chernoff–Hoeffding：认真做一遍</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 现在 X₁,…,Xₙ 是相互独立的 0/1 变量，P[Xᵢ=1]=pᵢ（概率可以不同），X=ΣXᵢ，μ=E[X]=Σpᵢ。取 Yᵢ=e^(λXᵢ)（λ>0 是一个我们自由选择的小旋钮）：Xᵢ=0 时 Yᵢ=1，Xᵢ=1 时 Yᵢ=e^λ。上一节的 (1+ε) 就相当于 e^λ。我们的旋钮要选得"刚好"，让界最小。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>拖 λ：蓝色曲线是"用这个 λ 得到的界 B(λ)"，越低越好。曲线最低点在绿线 λ*=ln(1+δ)，点"一键取最优 λ"就会跳到那里。再改 μ、δ，看最低点（最强的界）怎样下降。这对应<a href="#s-cards">卡 2、卡 3</a>：选好 λ 后界就是 (e^δ/(1+δ)^(1+δ))^μ。</div>
 <div class="box play"><div class="tag">🎮 动手玩：选 λ</div>
 目标：界 B(λ) = exp((e^λ−1)μ − λ(1+δ)μ)，让它尽可能小。拖 λ，看曲线最低点（绿线）正好在 λ = ln(1+δ)。
 <div class="row">
-<label>μ = <b id="k_mv"></b> <input type="range" id="k_m" min="1" max="100" value="50"></label>
-<label>δ = <b id="k_dv"></b> <input type="range" id="k_d" min="0.1" max="2" step="0.05" value="0.5"></label>
-<label>λ = <b id="k_lv"></b> <input type="range" id="k_l" min="0.01" max="2.5" step="0.01" value="0.2"></label>
+<label>μ（期望 E[X]）= <b id="k_mv"></b> <input type="range" id="k_m" min="1" max="100" value="50"></label>
+<label>δ（相对偏离：问 X ≥ (1+δ)μ）= <b id="k_dv"></b> <input type="range" id="k_d" min="0.1" max="2" step="0.05" value="0.5"></label>
+<label>λ（指数旋钮）= <b id="k_lv"></b> <input type="range" id="k_l" min="0.01" max="2.5" step="0.01" value="0.2"></label>
 <button class="alt" id="k_opt">一键取最优 λ</button>
 </div>
 <svg id="k_svg" viewBox="0 0 640 260"></svg>
 <div class="num" id="k_out"></div>
+<div class="hint">📖 读图提示：横轴是 λ，纵轴是界的大小（对数刻度，越低越强）；绿虚线 = 最优 λ*，橙虚线 = 你现在选的 λ。下面数字里"真实值"应该始终小于所有界。</div>
 </div>
 <div class="box formula"><div class="tag">📐 公式说人话</div>
 推导的四步（每一步你都可以在上面的组件里找到对应）：
@@ -111,7 +237,7 @@ th{background:#f1f3f5}
 <li><b>选最好的 λ：</b>界 = exp((e^λ−1)μ − λ(1+δ)μ)，对指数求导令其为 0：e^λμ − (1+δ)μ = 0 ⇒ <b>λ = ln(1+δ)</b>（即你滑块的最低点）。代入：</li>
 </ol>
 <div class="key"><b>P[X ≥ (1+δ)μ] ≤ ( e^δ / (1+δ)^(1+δ) )^μ</b>　　　<b>P[X ≤ (1−δ)μ] ≤ ( e^(−δ) / (1−δ)^(1−δ) )^μ</b></div>
-下尾（习题 1.1）做法完全对称：P[X ≤ (1−δ)μ]=P[e^(−λX) ≥ e^(−λ(1−δ)μ)]，取 e^(−λ)=1−δ。<br>
+下尾（习题 1.1）的做法是上尾的"镜像"：因为要问的是"X 很小"，所以改用 e^(−λX)（取负号后大小关系反过来）：P[X ≤ (1−δ)μ]=P[e^(−λX) ≥ e^(−λ(1−δ)μ)]，然后同样依次做 Markov、独立拆乘积、1+x≤e^x，最后取 e^(−λ)=1−δ 让界最小。<br>
 当 0&lt;δ&lt;1 时可用泰勒展开化简（e^δ/(1+δ)^(1+δ) ≤ e^(−δ²/3)）：
 <div class="key"><b>P[X ≥ (1+δ)μ] ≤ e^(−δ²μ/3)</b>　　　<b>P[X ≤ (1−δ)μ] ≤ e^(−δ²μ/2)</b>　（0&lt;δ&lt;1）</div>
 <ul class="sym">
@@ -129,16 +255,18 @@ th{background:#f1f3f5}
 </div>
 
 <!-- ============ 3 对比 ============ -->
-<h2>3　和 Chebyshev 比一比：指数 vs 多项式</h2>
+<h2 id="s-cmp">3　和 Chebyshev 比一比：指数 vs 多项式</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 同一个问题：n 次公平硬币，正面数 X 的偏差。Chebyshev 利用了 Var，只知道"两两独立"；Chernoff 利用了"相互独立"这个更强的假设，所以界从 1/n 变成 e^(−cn)。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>把 n 从 100 拖到 2000：Chernoff（蓝线）和真实值（橙线）飞快下沉，Chebyshev（紫线）只是缓慢下降，Markov（红线）几乎不动。下方表格给出"偏离 k 个标准差"时的数字。这对应<a href="#s-cards">卡 4</a>：1/(δ²n) 对比 e^(−δ²n/6)。</div>
 <div class="box play"><div class="tag">🎮 动手玩</div>
 拖 n，看四条线：Markov、Chebyshev、Chernoff（用化简公式 e^(−δ²μ/3)，δ=2c，μ=n/2）、真实值。n 越大，Chernoff 与 Chebyshev 的差距越夸张。
-<div class="row"><label>n = <b id="p_nv"></b> <input type="range" id="p_n" min="10" max="2000" step="10" value="400"></label>
-<label>c = <b id="p_cv"></b> <input type="range" id="p_c" min="0.02" max="0.45" step="0.01" value="0.15"></label></div>
+<div class="row"><label>n（硬币个数）= <b id="p_nv"></b> <input type="range" id="p_n" min="10" max="2000" step="10" value="400"></label>
+<label>c（问正面数 ≥ (1/2+c)·n；δ=2c）= <b id="p_cv"></b> <input type="range" id="p_c" min="0.02" max="0.45" step="0.01" value="0.15"></label></div>
 <svg id="p_svg" viewBox="0 0 640 320"></svg>
 <div class="num" id="p_out"></div>
+<div class="hint">📖 读图提示：纵轴是对数刻度（1e-30 就是 0 点 29 个零再接 1）。线越低越强；灰竖线是你选的 c。所有界都应在橙线（真实值）上方。</div>
 <div class="small"><b>偏离 k 个标准差</b>（σ=√n/2）时各界对比（用 δ=k/√n，两侧）：</div>
 <div id="p_tab"></div>
 </div>
@@ -153,23 +281,27 @@ th{background:#f1f3f5}
 </div>
 
 <!-- ============ 4 并集界 ============ -->
-<h2>4　并集界：一次说清很多事件都不出错</h2>
+<h2 id="s-union">4　并集界：一次说清很多事件都不出错</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 你有 m 个"坏事"，每件发生概率都很小。"至少一件坏事发生"的概率不会超过各自概率之和。这叫并集界 Union bound：P[E₁∪…∪E_k] ≤ ΣP[Eᵢ]。不要求独立——最坏情况就是这些坏事互不重叠，加起来；有重叠只会更小。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>拖 m 和 q：看"并集界 m·q"是否总是不低于两种极端情形（完全独立、完全相同）的真实并集概率。再把 m·q 拖到超过 1，看界变成 1（没信息）。这对应<a href="#s-cards">卡 5</a>。</div>
 <div class="box play"><div class="tag">🎮 动手玩 ①：并集界 vs 真实</div>
 m 个事件各自概率 q。两种极端：完全独立（并集概率 1−(1−q)^m）；完全相同（并集概率 q）。并集界给 min(1, mq)。
-<div class="row"><label>m = <b id="u_mv"></b> <input type="range" id="u_m" min="1" max="200" value="20"></label>
-<label>q = <b id="u_qv"></b> <input type="range" id="u_q" min="0.001" max="0.1" step="0.001" value="0.01"></label></div>
+<div class="row"><label>m（坏事件的个数）= <b id="u_mv"></b> <input type="range" id="u_m" min="1" max="200" value="20"></label>
+<label>q（每个坏事件的概率）= <b id="u_qv"></b> <input type="range" id="u_q" min="0.001" max="0.1" step="0.001" value="0.01"></label></div>
 <div class="num" id="u_out"></div>
+<div class="hint">📖 读图提示：这里是三个数字——并集界是"保证"，另两个是真实可能出现的两个极端；真实值夹在它们之间，总在界下方。</div>
 </div>
+<div class="look">👀 <b>你要观察什么：</b>点"再来一次"几次：蓝色柱子是 m 个子集各自的偏差，橙线是这一次实际最大偏差，红线 t* 是理论保证。看橙线是否总在红线左边。调大 m，红线只会缓慢右移（只多 √ln m 倍）。这对应<a href="#s-cards">卡 3 + 卡 5</a>：Chernoff 管每个子集，并集界管所有子集。</div>
 <div class="box play"><div class="tag">🎮 动手玩 ②：m 个随机子集同时都不偏离</div>
 n 枚公平硬币 X₁…Xₙ。随机选 m 个子集 S₁…S_m（每个元素以 ½ 的概率进入每个子集）。Z_Sᵢ = 子集里正面的个数。问：所有 |Z_Sᵢ − |Sᵢ|/2| 里最大的有多大？理论保证以概率 ≥ 1−2/m 都不超过 t* = √(3n·ln m)。
-<div class="row"><label>n = <b id="s_nv"></b> <input type="range" id="s_n" min="100" max="2000" step="100" value="500"></label>
-<label>m = <b id="s_mv"></b> <input type="range" id="s_m" min="2" max="1000" value="200"></label>
+<div class="row"><label>n（硬币个数）= <b id="s_nv"></b> <input type="range" id="s_n" min="100" max="2000" step="100" value="500"></label>
+<label>m（子集个数）= <b id="s_mv"></b> <input type="range" id="s_m" min="2" max="1000" value="200"></label>
 <button id="s_go">再来一次</button></div>
 <svg id="s_svg" viewBox="0 0 640 230"></svg>
 <div class="num" id="s_out"></div>
+<div class="hint">📖 读图提示：横轴是偏差大小 |Z_S−|S|/2|，每根柱子的高度表示有多少个子集的偏差落在这一段；橙线 = 实际最大值，红线 t* = 理论上界 √(3n ln m)。</div>
 </div>
 <div class="box formula"><div class="tag">📐 公式说人话</div>
 <ul class="sym">
@@ -183,17 +315,19 @@ n 枚公平硬币 X₁…Xₙ。随机选 m 个子集 S₁…S_m（每个元素�
 </div>
 
 <!-- ============ 5 近正交 ============ -->
-<h2>5　近正交向量：n 维空间里塞很多"几乎垂直"的向量</h2>
+<h2 id="s-orth">5　近正交向量：n 维空间里塞很多"几乎垂直"的向量</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 在 n 维空间里最多有 n 个互相垂直（内积为 0）的向量，比如坐标轴。但如果只要求"几乎垂直"（内积相对于长度很小），能塞的向量多得多——比如 n 维里塞 e^(cn) 个。做法超级简单：<b>随便随机选</b>，因为随机的两个向量大概率几乎垂直。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>点"重新随机"：直方图是所有两两内积，应当集中在 0 附近，远小于 n（自己和自己的内积）。再试 n=100、m=100 对比 n=20、m=100，看 n 太小时界不再有意义。这对应<a href="#s-cards">卡 6</a>。</div>
 <div class="box play"><div class="tag">🎮 动手玩</div>
 随机生成 m 个向量，每个坐标是独立的 +1 或 −1。看所有两两内积 ⟨vᵢ,vⱼ⟩ 的直方图。自己的长度 ⟨vᵢ,vᵢ⟩=n 固定。
-<div class="row"><label>n = <b id="r_nv"></b> <input type="range" id="r_n" min="20" max="1000" step="10" value="400"></label>
-<label>m = <b id="r_mv"></b> <input type="range" id="r_m" min="2" max="100" value="40"></label>
+<div class="row"><label>n（向量维数/坐标个数）= <b id="r_nv"></b> <input type="range" id="r_n" min="20" max="1000" step="10" value="400"></label>
+<label>m（向量个数）= <b id="r_mv"></b> <input type="range" id="r_m" min="2" max="100" value="40"></label>
 <button id="r_go">重新随机</button></div>
 <svg id="r_svg" viewBox="0 0 640 240"></svg>
 <div class="num" id="r_out"></div>
+<div class="hint">📖 读图提示：横轴是内积的值（0 表示完全垂直），柱高是有多少对向量取到这个内积；绿虚线标出 0。柱子越窄越靠中间，说明向量越"垂直"。</div>
 <div class="small">注意：m 可以比 n 大很多（试 n=100，m=100 之后再试 n=20、m=100）。当界 6√(n ln m) 超过 n 时，结论就空洞了——需要 n ≳ 36 ln m。</div>
 </div>
 <div class="box formula"><div class="tag">📐 公式说人话</div>
@@ -214,16 +348,18 @@ n 枚公平硬币 X₁…Xₙ。随机选 m 个子集 S₁…S_m（每个元素�
 </div>
 
 <!-- ============ 6 球入箱 ============ -->
-<h2>6　球入箱（Balls and Bins）再访</h2>
+<h2 id="s-bins">6　球入箱（Balls and Bins）再访</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 n 个球随机扔进 n 个箱子。以前（L10）知道：要扔 Θ(n log n) 个球才能让每个箱子都至少有一个球（赠券收集 Coupon collector）。现在问另外两件事：(a) 有多少比例的箱子是空的？(b) 最满的箱子有多少球？直觉：平均每箱 1 个，但"运气差"的箱子会有好几个。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>点"扔 n 个球"：柱状图显示"恰有 k 个球的箱子有几个"，橙柱是最满的箱子。再点"重复 100 次取平均"，看空箱比例是否约 0.368、最大负荷是否远小于 3ln n/ln ln n 的上界。这对应<a href="#s-cards">卡 7</a>。</div>
 <div class="box play"><div class="tag">🎮 动手玩</div>
 拖 n，扔球。柱状图 = "恰有 k 个球的箱子有多少个"。
-<div class="row"><label>n = <b id="b_nv"></b> <input type="range" id="b_n" min="10" max="5000" step="10" value="500"></label>
+<div class="row"><label>n（球数 = 箱数）= <b id="b_nv"></b> <input type="range" id="b_n" min="10" max="5000" step="10" value="500"></label>
 <button id="b_go">扔 n 个球</button><button class="alt" id="b_100">重复 100 次取平均</button></div>
 <svg id="b_svg" viewBox="0 0 640 230"></svg>
 <div class="num" id="b_out"></div>
+<div class="hint">📖 读图提示：横轴是"一个箱子里有几个球"，纵轴是有多少个箱子是这个数；最左边 k=0 的柱子就是空箱。</div>
 <div class="small">下图：Z = 某个箱子的球数，真实 P[Z≥t] 与 Chernoff 界 e^(t−1)/t^t、(e/t)^t（对数纵轴）。</div>
 <svg id="b_svg2" viewBox="0 0 640 260"></svg>
 <div class="num" id="b_out2"></div>
@@ -250,10 +386,11 @@ n 个球随机扔进 n 个箱子。以前（L10）知道：要扔 Θ(n log n) �
 </div>
 
 <!-- ============ 7 选择 ============ -->
-<h2>7　什么时候用哪个不等式？强弱总结</h2>
+<h2 id="s-pick">7　什么时候用哪个不等式？强弱总结</h2>
 <div class="box intuition"><div class="tag">🧠 先看直觉</div>
 信息越多，界越强；代价是假设越多。Markov 几乎无条件，Chebyshev 要两两独立（或能算方差），Chernoff 要相互独立。
 </div>
+<div class="look">👀 <b>你要观察什么：</b>依次点每个单选项，看推荐的工具。条件越多（只有期望 → 两两独立 → 相互独立），可用的界越强。这是对全课<a href="#s-cards">7 张公式卡</a>适用条件的复习。</div>
 <div class="box play"><div class="tag">🎮 动手玩</div>
 选你的情况，看推荐。
 <div class="row"><label><input type="radio" name="sel" value="a" checked> 只知道期望，X ≥ 0</label></div>
@@ -262,6 +399,7 @@ n 个球随机扔进 n 个箱子。以前（L10）知道：要扔 Θ(n log n) �
 <div class="row"><label><input type="radio" name="sel" value="d"> 要对成千上万个事件同时成立</label></div>
 <div class="row"><label><input type="radio" name="sel" value="e"> 想证"X 一定 &gt; 0"</label></div>
 <div class="num" id="t_out"></div>
+<div class="hint">📖 读图提示：这里没有图，看推荐文字里加粗的工具名即可。</div>
 </div>
 <div class="box formula"><div class="tag">📐 公式说人话</div>
 <table>

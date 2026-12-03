@@ -48,6 +48,18 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 .nav a{color:#2f6fed;text-decoration:none;font-weight:600}
 .small{font-size:.9em;color:#555}
 .chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.85em;color:#fff}
+.pre{background:#fff;border:1px solid #e3e3dc;border-radius:12px;padding:6px 16px 12px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.pre h2{margin-top:.6em}
+.gloss{margin:0;padding-left:20px}.gloss li{margin:4px 0}
+details.fc{background:#fff;border:1px solid #e3e3dc;border-left:5px solid #2b8a3e;border-radius:12px;padding:10px 16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+details.fc>summary{cursor:pointer;font-weight:700;color:#2b8a3e}
+.fml{font-family:Consolas,"Courier New",monospace;font-size:1.08em;background:#f1f6ee;border-radius:8px;padding:8px 12px;margin:8px 0;text-align:center;font-weight:700;overflow-x:auto;white-space:pre-line}
+.fc table td:first-child{white-space:nowrap;font-family:Consolas,monospace;width:1%}
+.fc .say{background:#fff3bf;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fc .eg{background:#f3f6fd;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fc .go a{color:#e8590c;font-weight:700}
+.obs{background:#fff4e8;border:1px dashed #e8590c;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.97em}
+.tip{background:#eef7ee;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:.9em;color:#2b5a33}
 </style>
 </head>
 <body>
@@ -60,8 +72,115 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 <div class="small">前置：L09 的"指示变量 + 期望线性性 + 几何分布"。本课所有结论都建立在它们之上。<a href="index.html">回目录</a></div>
 </div>
 
+<div class="pre" id="gloss">
+<h2 style="margin-top:.4em">🧰 先备知识 / 术语表（先扫一眼）</h2>
+<ul class="gloss">
+<li><b>期望 Expectation</b>：反复做很多次，某个数的长期平均值。例：公平骰子期望 3.5。记作 E[X]。</li>
+<li><b>指示变量 Indicator</b>：只取 0/1 的变量，“事情发生=1，没发生=0”，它的期望就是该事情的概率。例：硬币正面=1，E=1/2。</li>
+<li><b>期望的线性性</b>：和的平均 = 平均的和，E[X+Y]=E[X]+E[Y]，<b>不要求 X、Y 独立</b>。这是本课每个证明的发动机。</li>
+<li><b>几何分布 Geometric</b>：每次成功概率 p，等到第一次成功要试几次；平均试 1/p 次。例：掷骰子等第一个 6，平均 6 次。</li>
+<li><b>图 Graph</b>：点（顶点 vertex）和连接点的线（边 edge）。例：6 个人是 6 个点，认识的两人之间连一条线。</li>
+<li><b>多项式 Polynomial</b>：由变量的加减乘组成的式子，如 x²−y。<b>次数 d</b>：每一项里变量指数之和的最大值（x·y·z 次数是 3）。</li>
+<li><b>矩阵与行列式 Matrix / Determinant</b>：矩阵是一个数表；方阵（行数=列数）的行列式是一个由表里数字算出来的单个数。例：[a b; c d] 的行列式 = ad−bc。本课只需要知道“它是个多项式，而且数字代进去能很快算出来”。</li>
+</ul>
+</div>
+
+<div class="pre" id="formulas">
+<h2 style="margin-top:.4em">📌 本课公式卡（6 张）</h2>
+<p>每张卡：公式 → 每个符号是什么 → 大白话 → 带数字小例子 → 去哪里玩。先混个脸熟，玩的时候回头对照。</p>
+
+<details class="fc" open><summary>卡 1　平均数论证　E[X] ≥ k ⇒ 存在结果使 X ≥ k</summary>
+<div class="fml">E[X] ≥ k　⇒　至少有一个结果 ω 使 X(ω) ≥ k</div>
+<table>
+<tr><td>X</td><td>随机变量：把每个随机结果变成一个“得分”（如割的大小）。</td></tr>
+<tr><td>E[X]</td><td>X 的期望（平均得分）。</td></tr>
+<tr><td>k</td><td>一个门槛数。</td></tr>
+<tr><td>ω</td><td>某一个具体的随机结果（如一种具体的分堆方式）。</td></tr>
+<tr><td>X(ω)</td><td>结果 ω 对应的得分。</td></tr>
+</table>
+<div class="say">大白话：全班平均 80 分，就一定有人 ≥ 80。我们不用找出这个人，只证明“他存在”。</div>
+<div class="eg">小例子：三个人得分 60、80、100，平均 80；确实有人 ≥ 80（100 分那位）。假如三人都 &lt; 80，平均必然 &lt; 80，矛盾。</div>
+<div class="go">👉 在哪玩：<a href="#s1">第 1 节</a>（随机分堆 1000 次，平均≈5）</div>
+</details>
+
+<details class="fc" open><summary>卡 2　大割　E[割] = m/2</summary>
+<div class="fml">X = Σₑ Xₑ　E[X] = Σₑ E[Xₑ] = m·(1/2) = m/2</div>
+<table>
+<tr><td>m</td><td>图里边的总条数。</td></tr>
+<tr><td>e</td><td>某一条边；Σₑ 表示对所有边求和。</td></tr>
+<tr><td>Xₑ</td><td>指示变量：边 e 的两个端点被分在不同堆（“穿过”）记 1，否则记 0。</td></tr>
+<tr><td>X</td><td>穿过的边总数，也就是割的大小。</td></tr>
+<tr><td>1/2</td><td>每个点独立地随机放 A 堆或 B 堆，一条边两端不同堆的概率 = 1/4+1/4 = 1/2。</td></tr>
+</table>
+<div class="say">大白话：每条边“抛一枚硬币”决定穿不穿过，平均有一半穿过。</div>
+<div class="eg">小例子：三角形（3 个点、m=3 条边）：E[X]=3×1/2=1.5，所以一定有割 ≥ 1.5，因为割是整数，所以存在大小 ≥ 2 的割（⌈1.5⌉=2）。</div>
+<div class="go">👉 在哪玩：<a href="#s1">第 1 节 割的小游戏</a></div>
+</details>
+
+<details class="fc" open><summary>卡 3　k-CNF　E[满足的子句数] = m(1−1/2ᵏ)</summary>
+<div class="fml">P[子句被满足] = 1 − 1/2ᵏ　E[满足数] = m·(1 − 1/2ᵏ)
+m &lt; 2ᵏ ⇒ 公式一定可满足</div>
+<table>
+<tr><td>k</td><td>每个子句里文字（变量或其否定）的个数。</td></tr>
+<tr><td>m</td><td>子句总数。</td></tr>
+<tr><td>1/2ᵏ</td><td>一个子句“k 个文字全为假”的概率：每个文字假的概率 1/2，k 个相乘。这是子句失败的唯一方式。</td></tr>
+<tr><td>1−1/2ᵏ</td><td>子句至少一个文字为真，即“被满足”的概率。</td></tr>
+<tr><td>Cⱼ</td><td>指示变量：第 j 个子句被满足记 1，否则 0。</td></tr>
+<tr><td>E[满足数]</td><td>E[ΣCⱼ] = ΣE[Cⱼ]（线性性）。</td></tr>
+</table>
+<div class="say">大白话：随机乱赋值，每条“至少一个成立”的条件有很大机会成立；k 越大越容易成立。</div>
+<div class="eg">小例子：3-CNF（k=3），m=4 个子句。一个子句满足概率 1−1/8=7/8；E[满足数]=4×7/8=3.5，所以存在赋值满足 ≥ 4 个，也就是全部满足。检查：m=4 &lt; 2³=8，也和“m&lt;2ᵏ 必可满足”一致。</div>
+<div class="go">👉 在哪玩：<a href="#s2">第 2 节 随机赋值数子句</a></div>
+</details>
+
+<details class="fc" open><summary>卡 4　优惠券收集　E[X] = n·Hₙ ≈ n ln n</summary>
+<div class="fml">E[Xᵢ] = 1/pᵢ = n/(n−i+1)　E[X] = n·(1 + 1/2 + … + 1/n) = n·Hₙ</div>
+<table>
+<tr><td>n</td><td>卡片（优惠券）的种类数。</td></tr>
+<tr><td>Xᵢ</td><td>手里已有 i−1 种之后，再等到第 i 种新卡所花的次数。</td></tr>
+<tr><td>pᵢ</td><td>此时一次抽中新卡的概率 = (还没有的种类数)/n = (n−i+1)/n。</td></tr>
+<tr><td>X</td><td>集齐所有种类的总次数 = X₁+…+Xₙ。</td></tr>
+<tr><td>Hₙ</td><td>调和数 1+1/2+…+1/n，约等于 ln n + 0.577（ln=自然对数）。</td></tr>
+</table>
+<div class="say">大白话：集齐像爬楼梯，越往后越难，最后一张要等 n 次左右。总时间 = 各阶段等待时间之和。</div>
+<div class="eg">小例子：n=3：E[X]=3/3+3/2+3/1 = 1+1.5+3 = 5.5，等于 3·H₃=3×(1+1/2+1/3)=5.5。n=6（骰子）：6×(1+1/2+1/3+1/4+1/5+1/6)=6×2.45=14.7 次。</div>
+<div class="go">👉 在哪玩：<a href="#s3">第 3 节 扔球进箱子</a></div>
+</details>
+
+<details class="fc" open><summary>卡 5　DLSZ 引理　P[p(r)=0] ≤ d/|S|</summary>
+<div class="fml">P[ p(r₁,…,rₙ) = 0 ] ≤ d / |S|</div>
+<table>
+<tr><td>p</td><td>一个<b>不恒为 0</b>的多项式（至少有一组取值使它不为 0）。</td></tr>
+<tr><td>n</td><td>p 里变量的个数。</td></tr>
+<tr><td>r₁,…,rₙ</td><td>从集合 S 里独立、均匀随机各取一个数，依次代进 p 的 n 个变量。</td></tr>
+<tr><td>S</td><td>取值的候选集合，|S| 是它里面有多少个数。</td></tr>
+<tr><td>d</td><td>p 的次数。</td></tr>
+<tr><td>d/|S|</td><td>“碰巧代入得 0”的概率上界：取值范围越大越安全，次数越高越危险。</td></tr>
+</table>
+<div class="say">大白话：想判断两个式子是不是同一个，就随便代个数看 p−q 是不是 0；非零的式子很难碰巧得 0。</div>
+<div class="eg">小例子：p = x−3（d=1），S={0,1,…,9}（|S|=10）。只有 x=3 时 p=0，概率 1/10 = d/|S|，正好取到上界。|S|≥2d 时单次误判 ≤ 1/2，k 次都误判 ≤ 1/2ᵏ。</div>
+<div class="go">👉 在哪玩：<a href="#s4">第 4 节 随机代入多项式</a></div>
+</details>
+
+<details class="fc" open><summary>卡 6　完美匹配与 Tutte 矩阵　det(M)≢0 ⇔ 有完美匹配</summary>
+<div class="fml">M[i][j] = x_ij，M[j][i] = −x_ij（边 (i,j)，i&lt;j），其余为 0
+det(M) 恒为 0 ⇔ 图没有完美匹配</div>
+<table>
+<tr><td>完美匹配</td><td>把所有点两两配对，每个点恰好一个搭档，且每对之间有边。</td></tr>
+<tr><td>M</td><td>Tutte 矩阵：n×n 的表，行、列都对应图的点。</td></tr>
+<tr><td>x_ij</td><td>给边 (i,j) 配的一个变量（一个“代号”）。M 的第 i 行第 j 列放 x_ij，第 j 行第 i 列放 −x_ij。</td></tr>
+<tr><td>det(M)</td><td>行列式，一个关于所有 x_ij 的 n 次多项式。</td></tr>
+<tr><td>≢0</td><td>“不恒等于 0”：存在某组数使它不为 0。</td></tr>
+<tr><td>环覆盖</td><td>用互不相交的有向环盖住所有点。行列式里每一项恰好对应一个环覆盖。奇数长度的环会因为符号相反而互相抵消，偶数长度的环不会。</td></tr>
+</table>
+<div class="say">大白话：把“能不能配对”的组合问题翻译成“一个多项式是不是恒为 0”，再用卡 5 的随机代入来判断。</div>
+<div class="eg">小例子：只有 2 个点、1 条边 (1,2)：M=[0, x; −x, 0]，det = 0·0 − x·(−x) = x² ≠ 0，有完美匹配（1 和 2 配成一对）。三角形（3 点）：奇数个点配不成，行列式恒为 0。</div>
+<div class="go">👉 在哪玩：<a href="#s5">第 5 节 Tutte 矩阵</a></div>
+</details>
+</div>
+
 <!-- ============ 1 概率方法 + 割 ============ -->
-<h2>1. 概率方法：平均数达标，必有人达标</h2>
+<h2 id="s1">1. 概率方法：平均数达标，必有人达标</h2>
 
 <div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
 一个班平均身高 170cm，那班里一定有人 ≥ 170cm（否则大家都矮于 170，平均也会 &lt; 170）。<br>
@@ -70,7 +189,8 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 
 <div class="card play"><span class="tag">🎮 动手玩：给图的顶点分堆（割 Cut）</span><br>
 图有 6 个点、10 条边。把每个点放进 A 堆（蓝）或 B 堆（橙）。<b>两端在不同堆的边</b>叫"穿过"（粗橙线）。穿过的边数就是<b>割的大小</b>。<br>
-① 先点点自己玩，看看能凑出多大的割。② 再点"随机分 1000 次"，看看<b>平均</b>是不是 m/2 = 5。
+① 先点点自己玩，看看能凑出多大的割。② 再点“随机分 1000 次”，看看<b>平均</b>是不是 m/2 = 5。
+<div class="obs">👀 <b>你要观察什么：</b>先点“随机分 1000 次”，信息栏里的平均割大小会≈5（m=10，m/2=5），下面柱子的中心也在橙线 5 附近。再点“暴力找最大割”，会看到最大值比 5 大，并且随机分堆里确实出现过 ≥5 的结果。这对应卡 1、卡 2：平均是 m/2，所以必有一次 ≥ m/2。</div>
 <svg id="cutSvg" viewBox="0 0 480 250"></svg>
 <div class="row">
 <button class="btn" id="cutRand">随机分 1 次</button>
@@ -80,7 +200,7 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 </div>
 <div class="out" id="cutInfo"></div>
 <svg id="cutHist" viewBox="0 0 600 200"></svg>
-<div class="small">柱子：1000 次随机里，割大小为 0,1,2,… 各出现多少次。橙线 = 理论平均 m/2。</div>
+<div class="small">📖 读图提示：横轴=割的大小（穿过的边数），柱子越高=这个割大小出现次数越多。橙线 = 理论平均 m/2（卡 2）。按钮含义：“随机分”=每个点各自抛硬币选 A/B；“暴力找最大割”=把所有 2⁶ 种分法试一遍。</div>
 </div>
 
 <div class="card formula"><span class="tag">📐 公式说人话</span><br>
@@ -98,7 +218,7 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 <div id="ex1"></div></div>
 
 <!-- ============ 2 k-CNF ============ -->
-<h2>2. 公式能不能被满足：k-CNF</h2>
+<h2 id="s2">2. 公式能不能被满足：k-CNF</h2>
 
 <div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
 想象你要满足一堆"条件"。每个条件（<b>子句 Clause</b>）形如 (x₁ ∨ ¬x₃ ∨ x₅)："x₁ 真，或 x₃ 假，或 x₅ 真，<b>至少一个成立</b>"。<br>
@@ -108,9 +228,10 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 
 <div class="card play"><span class="tag">🎮 动手玩：随机赋值，看满足多少个子句</span><br>
 本页用 8 个变量。调 k 和子句数 m，系统随机生成公式；然后随机给变量赋 0/1，数满足的子句数。
+<div class="obs">👀 <b>你要观察什么：</b>取 k=3、m=10，点“随机赋值 1000 次”：平均满足数≈10×7/8=8.75，橙线就在那里。再把 m 调到 5（m&lt;2³=8），点“一直试到全满足”，很快成功，因为期望“不满足数”m/2ᵏ=5/8&lt;1。这对应卡 3。</div>
 <div class="row">
-<label>k = <b id="kV">3</b> <input type="range" id="kS" min="1" max="5" value="3"></label>
-<label>子句数 m = <b id="mV">10</b> <input type="range" id="mS" min="1" max="40" value="10"></label>
+<label>k（每个子句的文字数）= <b id="kV">3</b> <input type="range" id="kS" min="1" max="5" value="3"></label>
+<label>子句数 m =<b id="mV">10</b> <input type="range" id="mS" min="1" max="40" value="10"></label>
 <button class="btn ghost" id="cnfNew">换一个公式</button>
 </div>
 <div class="out" id="cnfText" style="font-family:monospace;font-size:.88em"></div>
@@ -121,7 +242,7 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 </div>
 <div class="out" id="cnfInfo"></div>
 <svg id="cnfHist" viewBox="0 0 600 200"></svg>
-<div class="small">柱子：随机赋值满足的子句数分布。橙线 = 理论平均 m(1−1/2ᵏ)；绿线 = 保证存在的 ⌈m(1−1/2ᵏ)⌉。把 k 调小/调大、m 调到小于 2ᵏ，观察变化。</div>
+<div class="small">📖 读图提示：横轴=一次随机赋值满足了几个子句；柱子=出现的次数。橙线 = 理论平均 m(1−1/2ᵏ)；绿线 = 保证存在的 ⌈m(1−1/2ᵏ)⌉。把 k 调小/调大、m 调到小于 2ᵏ，观察变化。</div>
 </div>
 
 <div class="card formula"><span class="tag">📐 公式说人话</span><br>
@@ -139,7 +260,7 @@ code{background:#f1f1ea;padding:1px 5px;border-radius:4px}
 <div id="ex2"></div></div>
 
 <!-- ============ 3 优惠券 ============ -->
-<h2>3. 优惠券收集：要拿多少次才能集齐？</h2>
+<h2 id="s3">3. 优惠券收集：要拿多少次才能集齐？</h2>
 
 <div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
 n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后面越难——只差最后一张时，每次只有 1/n 的概率拿对。<br>
@@ -147,7 +268,8 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 </div>
 
 <div class="card play"><span class="tag">🎮 动手玩（一）：自己扔球，看每一段等多久</span><br>
-8 个箱子。每次点"扔一个球"，球随机落进一个箱子。下面记录集齐第 1、2、3…个新箱子分别等了几次。
+8 个箱子（n=8 种卡）。每次点“扔一个球”，球随机落进一个箱子。下面记录集齐第 1、2、3…个新箱子分别等了几次。
+<div class="obs">👀 <b>你要观察什么：</b>多点几次“扔一个球”，或点“一直扔到集齐”，看表格每一行（Xᵢ=等第 i 个新箱子的次数）：前几行几乎都是 1 次，后几行越来越长，最后一个箱子最慢。这对应卡 4：pᵢ=(n−i+1)/n 越来越小，E[Xᵢ]=1/pᵢ 越来越大。</div>
 <svg id="bins" viewBox="0 0 480 100"></svg>
 <div class="row">
 <button class="btn" id="bThrow">扔一个球</button>
@@ -156,18 +278,20 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 </div>
 <div class="out" id="bInfo"></div>
 <table id="bTable"></table>
+<div class="tip">📖 读图提示：有颜色/有球的箱子=已经拿到的种类；表格每行=这一段等了几次，把所有行加起来=总次数 X。</div>
 </div>
 
 <div class="card play"><span class="tag">🎮 动手玩（二）：模拟很多次，验证 E[X] = n·Hₙ</span><br>
+<div class="obs">👀 <b>你要观察什么：</b>n=20 时点“模拟 1000 次”：蓝线（模拟平均）会贴上橙线（n·Hₙ≈72）。再把 n 拖到 50、100 重复，两条线始终同步上升，且远大于 n 本身。这说明卡 4：集齐要约 n ln n 次，不是 n 次。</div>
 <div class="row">
-<label>箱子数 n = <b id="nV">20</b> <input type="range" id="nS" min="2" max="100" value="20"></label>
+<label>n（卡片/箱子种类数）=<b id="nV">20</b> <input type="range" id="nS" min="2" max="100" value="20"></label>
 <button class="btn" id="cpR10">模拟 10 次</button>
 <button class="btn" id="cpR1k">模拟 1000 次</button>
 <button class="btn ghost" id="cpReset">清空</button>
 </div>
 <div class="out" id="cpInfo"></div>
 <svg id="cpHist" viewBox="0 0 600 200"></svg>
-<div class="small">柱子：集齐所需步数的分布（横轴为步数）。橙线 = 理论平均 n·Hₙ；蓝线 = 你模拟的平均。</div>
+<div class="small">📖 读图提示：柱子=集齐所需步数的分布（横轴为步数，分布向右拖着长尾）。橙线 = 理论平均 n·Hₙ；蓝线 = 你模拟的平均。</div>
 </div>
 
 <div class="card formula"><span class="tag">📐 公式说人话</span><br>
@@ -184,7 +308,7 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 <div id="ex3"></div></div>
 
 <!-- ============ 4 DLSZ ============ -->
-<h2>4. DLSZ 引理：随机代入，检验"两个式子是否一样"</h2>
+<h2 id="s4">4. DLSZ 引理：随机代入，检验"两个式子是否一样"</h2>
 
 <div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
 有两个又长又乱的代数式 p 和 q，展开太费劲。怎么知道它们是不是同一个式子？<b>随便代入一个数</b>，看 p−q 是不是 0。
@@ -194,19 +318,21 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 
 <div class="card play"><span class="tag">🎮 动手玩：非零多项式被"碰巧算成 0"的概率</span><br>
 选一个多项式，选取值集合 S = {0,1,…,|S|−1}，每个变量独立随机从 S 取值，代入看是否为 0。比较<b>实测概率</b>和<b>理论上界 d/|S|</b>。
+<div class="obs">👀 <b>你要观察什么：</b>选“x−3（d=1）”，|S|=10，点“随机代入 20000 次”：实测≈0.1=d/|S|。把 |S| 拉到 100，实测降到≈0.01。换成“(x−1)(y−2)(z−3)”，次数 3，概率更大一些但仍 ≤ 3/|S|。最后一个选项恒为 0，实测 100%，因为引理只适用于“不恒为 0”的多项式。这对应卡 5。</div>
 <div class="row">
-<label>多项式：<select id="pSel">
+<label>多项式 p（括号里 d=次数）：<select id="pSel">
 <option value="0">x·(y−1)　（d=2）</option>
 <option value="1">x² − y　（d=2）</option>
 <option value="2">(x−1)(y−2)(z−3)　（d=3）</option>
 <option value="3">x − 3　（d=1）</option>
 <option value="4">(x+y)² − x² − 2xy − y²　（其实恒为 0）</option>
 </select></label>
-<label>|S| = <b id="sV">10</b> <input type="range" id="sS" min="4" max="200" value="10"></label>
+<label>|S|（取值候选个数）= <b id="sV">10</b> <input type="range" id="sS" min="4" max="200" value="10"></label>
 </div>
 <div class="row"><button class="btn" id="dRun">随机代入 20000 次</button></div>
 <div class="out" id="dInfo"></div>
 <div id="dMeters"></div>
+<div class="tip">📖 读图提示：每条横条是“代入后恰好得 0 的占比”。蓝=实测，红=理论上界 d/|S|；蓝不超过红说明引理成立。</div>
 <div class="out"><b>当判定"是否恒为 0"：</b>连续 k 次代入都得 0 才回答"恒为 0"。当 |S| ≥ 2d 时，每次误判 ≤ 1/2，k 次全误判 ≤ 1/2ᵏ。
 <label>k = <b id="kkV">10</b> <input type="range" id="kkS" min="1" max="30" value="10"></label>
 <span id="kkOut"></span></div>
@@ -227,7 +353,7 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 <div id="ex4"></div></div>
 
 <!-- ============ 5 完美匹配 ============ -->
-<h2>5. 一般图的完美匹配：把图变成多项式</h2>
+<h2 id="s5">5. 一般图的完美匹配：把图变成多项式</h2>
 
 <div class="card intuit"><span class="tag">🧠 先看直觉</span><br>
 6 个人，有些人之间能做搭档（边）。<b>完美匹配 Perfect matching</b>：把所有人两两配对，每人恰好一个搭档，且配的都是"能做搭档"的人。<br>
@@ -236,6 +362,7 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 
 <div class="card play"><span class="tag">🎮 动手玩（一）：点连线改图，看 Tutte 矩阵和行列式</span><br>
 点击两个顶点之间的灰线可以加/删边。每条边 (i,j)（i&lt;j）在矩阵里：第 i 行第 j 列放变量 xᵢⱼ，第 j 行第 i 列放 −xᵢⱼ，其余是 0。这叫 <b>Tutte 矩阵</b>。
+<div class="obs">👀 <b>你要观察什么：</b>先点“一条路径 1-2-3-4-5-6”，下方矩阵里蓝色格子=有变量的位置，它们关于对角线成“正负镜像”（x 和 −x）；信息栏会告诉你有没有完美匹配。再点“两个三角形”，每个三角形有 3 个点（奇数），没有完美匹配。对照卡 6：蓝格子就是 M 里的 x_ij 和 −x_ij，灰 0 表示没有这条边。</div>
 <div class="row">
 <button class="btn ghost" id="gP1">课件里的图</button>
 <button class="btn ghost" id="gP2">六边形环</button>
@@ -250,19 +377,22 @@ n 种卡片，每次随机拿一张。刚开始很容易拿到新的；越到后
 
 <div class="card play"><span class="tag">🎮 动手玩（二）：随机代入数值，算行列式</span><br>
 每个变量独立随机取 1…|S| 的整数（行列式在模大素数 1000003 下计算，等价于在一个域里算）。
+<div class="obs">👀 <b>你要观察什么：</b>用“课件里的图”（有完美匹配），点“随机代入 1 次”多次：行列式几乎都 ≠ 0；点“重复 2000 次”看“=0 的比例”，它很小，且不超过 n/|S|。换成“两个三角形”（无匹配），每次都得 0。这就是卡 5+卡 6 的组合：det≠0 一定有匹配；det=0 才可能是倒霉。</div>
 <div class="row">
-<label>|S| = <b id="gsV">20</b> <input type="range" id="gsS" min="2" max="100" value="20"></label>
+<label>|S|（每个变量的取值范围 1…|S|）=<b id="gsV">20</b> <input type="range" id="gsS" min="2" max="100" value="20"></label>
 <button class="btn" id="gOne">随机代入 1 次</button>
 <button class="btn" id="gMany">重复 2000 次</button>
 <button class="btn o" id="gFind">用算法找出完美匹配</button>
 </div>
 <div class="out" id="gDet"></div>
 <div id="tutteNum" style="overflow-x:auto"></div>
+<div class="tip">📖 读图提示：上面矩阵是把符号换成这次随机抽到的数字（负号那一半是它的相反数），“det”就是对它算出的行列式。“用算法找出完美匹配”按钮会逐条删边，每次都用随机检验判断删后是否还有匹配。</div>
 </div>
 
 <div class="card play"><span class="tag">🎮 动手玩（三）：为什么奇环会"消失"？</span><br>
 一个环 1→2→…→k→1 在行列式里对应一项。看它<b>正向走</b>和<b>反向走</b>的符号（反向走不改变置换的符号）。
-<div class="row"><label>环长 k = <b id="ckV">3</b> <input type="range" id="ckS" min="2" max="9" value="3"></label></div>
+<div class="obs">👀 <b>你要观察什么：</b>拖环长 k：k 是奇数（3、5、7、9）时，输出里两个方向的项符号相反，加起来是 0（抵消）；k 是偶数（2、4、6、8）时符号相同，加起来不为 0。这解释了卡 6：奇环被抵消，只剩偶环（匹配）。</div>
+<div class="row"><label>k（这个环有几个点）=<b id="ckV">3</b> <input type="range" id="ckS" min="2" max="9" value="3"></label></div>
 <div class="out" id="ckOut"></div>
 </div>
 
@@ -720,7 +850,7 @@ stepper('ex4',[
 ],'证明的精髓是"一次选一个变量"：先让前面的变量把多元问题化成少一个变量的问题，再用"一元多项式根少"收尾。');
 
 stepper('ex5',[
- '问题：三角形（3 个点）显然没有完美匹配。验证 Tutte 矩阵的行列式确实恒为 0。设 a=x₁₂, b=x₁₃, c=x₂₃，M = [0, a, b; −a, 0, c; −b, −c, 0]。',
+ '问题：三角形有 3 个点，是奇数，没法两两配对，所以没有完美匹配。验证 Tutte 矩阵的行列式确实恒为 0。设 a=x₁₂, b=x₁₃, c=x₂₃，M = [0, a, b; −a, 0, c; −b, −c, 0]。',
  '行列式 = 对所有置换的"每行每列各选一个，乘起来，带符号"求和。含 0 的项直接消失，只剩环覆盖。3 个点的环覆盖只有两个：1→2→3→1 和 1→3→2→1。（不可能拆成两个 2-环，因为 3 是奇数。）',
  '正向 1→2→3→1 用到 M₁₂·M₂₃·M₃₁ = a·c·(−b) = −abc。',
  '反向 1→3→2→1 用到 M₁₃·M₃₂·M₂₁ = b·(−c)·(−a) = +abc。',

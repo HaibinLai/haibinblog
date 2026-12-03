@@ -34,6 +34,19 @@ code,.mono{font-family:Consolas,monospace;background:#f1f3f5;padding:0 4px;borde
 .nav{display:flex;justify-content:space-between;margin-top:30px}
 .nav a{color:#2f6fed;text-decoration:none;font-weight:700}
 @media(max-width:600px){body{font-size:16px}input[type=range]{width:130px}}
+
+details.fcwrap>summary,details.gloss>summary{cursor:pointer;font-size:19px;font-weight:700;color:#2f6fed;margin-bottom:6px}
+.fc{background:#fff;border:1px solid #c5d8ff;border-left:6px solid #2f6fed;border-radius:12px;padding:10px 14px;margin:12px 0}
+.fc h4{margin:0 0 6px;font-size:17px;color:#e8590c}
+.fc .eq{font:600 18px/1.6 Consolas,"Microsoft YaHei",monospace;background:#f6f9ff;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto}
+.fc table.sym{width:100%;font-size:15px;margin:6px 0}
+.fc table.sym td{text-align:left}.fc table.sym td:first-child{white-space:nowrap;font-family:Consolas,monospace;font-weight:700;color:#2f6fed;width:1%}
+.fc .say{background:#fff3bf;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .ex{background:#f4fbf4;border-left:4px solid #2b8a3e;border-radius:0 8px 8px 0;padding:6px 10px;margin:6px 0;font-size:15.5px}
+.fc .where{font-size:15px;margin-top:6px}.fc .where a{color:#2f6fed;font-weight:700;text-decoration:none}
+.gloss ul{margin:4px 0;padding-left:20px}.gloss li{margin:3px 0}
+.watch{background:#fff8e6;border:1px dashed #f08c00;border-radius:10px;padding:8px 12px;margin:10px 0 4px;font-size:15.5px}
+.hint{font-size:14.5px;color:#444;background:#eef8ef;border-left:4px solid #2b8a3e;padding:6px 10px;border-radius:0 8px 8px 0;margin:8px 0 2px}
 </style></head><body><div class="wrap">
 
 <h1>L15 图上的随机游走（1）</h1>
@@ -41,37 +54,52 @@ code,.mono{font-family:Consolas,monospace;background:#f1f3f5;padding:0 4px;borde
 
 <div class="card"><b>本课路线：</b>① 随机游走长什么样 → ② 三个"时间"怎么定义和算 → ③ 平稳分布（长期来看站在哪的概率最大）→ ④ 定理：走遍整张图不超过 2m(n−1) 步（证明 1）→ ⑤ 电路入门：电压、电流、电阻 → ⑥ 电压 = 概率；通勤时间 = 2m × 有效电阻 → ⑦ 定理的证明 2。</div>
 
+<details open class="card gloss"><summary>🧰 先备知识 / 术语表（刚学完基础概率就够了）</summary><ul><li><b>概率（Probability）</b>："占比"。抛一枚公平硬币，正面的概率是 1/2，意思是抛很多次大约一半是正面。</li><li><b>期望（Expectation，平均值）</b>：把"每种结果 × 它的概率"加起来。掷一个骰子：(1+2+3+4+5+6)/6 = 3.5 步、分、元……都行，它是"长期平均"。</li><li><b>求和符号 Σ</b>：Σ 读作"西格玛"，就是"把后面的东西全部加起来"。Σ<sub>v</sub> deg(v) = 把每个点的度数加起来。</li><li><b>图（Graph）：点和边</b>：点（也叫顶点）= 路口；边 = 连接两个路口的马路。n = 点的个数，m = 边的条数。例：三角形 n=3，m=3。</li><li><b>度数 deg(v)</b>：和点 v 相连的边有几条，也就是"v 有几扇门"。三点路径 A—B—C 里：deg(A)=1，deg(B)=2，deg(C)=1。</li><li><b>线性方程组</b>：像 x = 1 + y/2、y = x/2 这样"未知数只是被乘一个数再相加"的一组等式；解它就是找出同时满足所有等式的 x、y。</li><li><b>"平均"为什么总出现</b>：随机游走每一步"等概率选一个邻居"，所以"下一步的好坏"就是所有邻居的<b>平均</b>。这条本课的主线：电压、概率、击中时间，都是"邻居的平均"。</li></ul></details>
+<details open class="card fcwrap" id="formulas"><summary>📌 本课公式卡（先看懂这几条，再去玩下面的小游戏）</summary><div class="small" style="color:#555;font-size:14.5px">每张卡都有：公式 → 每个符号是什么 → 大白话 → 代数字算一遍 → 去哪个小游戏里亲眼看到它。</div>
+<div class="fc"><h4>① 度数求和（握手引理）</h4><div class="eq">Σ<sub>v</sub> deg(v) = 2m</div><table class="sym"><tr><td>Σ<sub>v</sub></td><td>对图里<b>每个点 v</b> 求和（逐个加起来）</td></tr><tr><td>deg(v)</td><td>点 v 的度数 = 和 v 相连的边数</td></tr><tr><td>m</td><td>图中边的总条数</td></tr><tr><td>2</td><td>每条边有两个端点，被两端各数一次</td></tr></table><div class="say"><b>大白话：</b>把所有路口的"门数"加起来，恰好等于马路条数的两倍，因为每条马路有两个出口。</div><div class="ex"><b>带数字的小例子：</b>星形图：中心连 3 个叶子，m=3。度数：中心 3，叶子各 1。Σdeg = 3+1+1+1 = 6 = 2×3 ✓。</div><div class="where">🎮 在哪玩：<a href="#s1">第 1 节：走一步，数度数</a></div></div>
+<div class="fc"><h4>② 击中时间的"走一步再重来"方程</h4><div class="eq">H<sub>xv</sub> = 1 + (1/deg(x)) · Σ<sub>w∼x</sub> H<sub>wv</sub>　　H<sub>vv</sub> = 0</div><table class="sym"><tr><td>H<sub>xv</sub></td><td>击中时间：从 x 出发，平均要走几步才<b>第一次</b>踩到 v</td></tr><tr><td>v</td><td>终点（你想击中的那个点）</td></tr><tr><td>x</td><td>你现在站的点</td></tr><tr><td>w∼x</td><td>w 是 x 的邻居（用一条边直接相连）</td></tr><tr><td>1/deg(x)</td><td>你等概率选 x 的任意一个邻居，每个邻居概率 = 1/度数</td></tr><tr><td>1</td><td>你刚走的这一步，要计入步数</td></tr><tr><td>H<sub>vv</sub>=0</td><td>已经站在终点，不用再走</td></tr></table><div class="say"><b>大白话：</b>"我的平均步数 = 先走 1 步 + 走到的那个邻居的平均步数（对所有邻居取平均）"。就像迷路时每到一个路口都重新问一次"从这儿出发还要多久"。</div><div class="ex"><b>带数字的小例子：</b>三点路径 A—B—C，求 H<sub>AC</sub>。A 只有一个邻居 B：H<sub>AC</sub> = 1 + H<sub>BC</sub>。B 有邻居 A、C：H<sub>BC</sub> = 1 + ½·H<sub>AC</sub> + ½·0。代入：H<sub>AC</sub> = 1 + 1 + ½H<sub>AC</sub> ⇒ ½H<sub>AC</sub> = 2 ⇒ <b>H<sub>AC</sub> = 4</b>。</div><div class="where">🎮 在哪玩：<a href="#s2">第 2 节 动手玩 A（真的走 2000 次对比精确解）</a></div></div>
+<div class="fc"><h4>③ 通勤时间</h4><div class="eq">C<sub>uv</sub> = H<sub>uv</sub> + H<sub>vu</sub></div><table class="sym"><tr><td>C<sub>uv</sub></td><td>通勤时间：从 u 走到 v、再走回 u 的平均总步数</td></tr><tr><td>H<sub>uv</sub></td><td>u→v 的击中时间</td></tr><tr><td>H<sub>vu</sub></td><td>v→u 的击中时间（与 H<sub>uv</sub> 不一定相等）</td></tr></table><div class="say"><b>大白话：</b>上班（u→v）加下班（v→u）的平均总路程。去和回的步数可能不一样，但加起来的 C 是对称的：C<sub>uv</sub> = C<sub>vu</sub>。</div><div class="ex"><b>带数字的小例子：</b>三角形 A、B、C：由对称，H<sub>AB</sub> = 1 + ½·0 + ½·H<sub>CB</sub>，且 H<sub>CB</sub> = H<sub>AB</sub>，所以 H<sub>AB</sub> = 1 + ½H<sub>AB</sub> ⇒ H<sub>AB</sub> = 2。反方向 H<sub>BA</sub> 也等于 2（三角形三个点完全对称，把 A、B 的名字交换，方程一模一样）。所以 C<sub>AB</sub> = 2+2 = 4。</div><div class="where">🎮 在哪玩：<a href="#s2">第 2 节 动手玩 A</a>（选 u、v 看两个方向的 H）</div></div>
+<div class="fc"><h4>④ 平稳分布</h4><div class="eq">π(v) = deg(v) / (2m)</div><table class="sym"><tr><td>π(v)</td><td>读"派 v"：长期来看你站在点 v 的比例（概率）</td></tr><tr><td>deg(v)</td><td>点 v 的度数</td></tr><tr><td>2m</td><td>所有度数之和（来自公式 ①）；做分母让所有 π(v) 加起来 = 1</td></tr></table><div class="say"><b>大白话：</b>路口"门越多"，越多人走进来，所以你长期站在它那里的时间也越多：时间占比 = 门数 ÷ 总门数。</div><div class="ex"><b>带数字的小例子：</b>三点路径 A—B—C：m=2，2m=4。π(A)=1/4，π(B)=2/4=1/2，π(C)=1/4，加起来 = 1 ✓。意思是：走一万步，大约 2500 次在 A，5000 次在 B，2500 次在 C。</div><div class="where">🎮 在哪玩：<a href="#s3">第 3 节：走 10000 步数一数</a></div></div>
+<div class="fc"><h4>⑤ 主定理：覆盖时间上界</h4><div class="eq">Cov<sub>G</sub> ≤ 2m(n−1)</div><table class="sym"><tr><td>Cov<sub>G</sub></td><td>覆盖时间：从最倒霉的起点出发，平均走几步才把<b>每个点至少踩一次</b></td></tr><tr><td>m</td><td>边数</td></tr><tr><td>n</td><td>点数</td></tr><tr><td>n−1</td><td>生成树的边数（用最少的边把 n 个点连通所需的条数）</td></tr><tr><td>2m</td><td>相邻两点的通勤时间上界（引理 2.1）</td></tr></table><div class="say"><b>大白话：</b>走遍整座城市，最多花"每条树边来回一次"的时间：(n−1) 条路 × 每条路来回最多 2m 步。</div><div class="ex"><b>带数字的小例子：</b>三点路径：n=3，m=2，上界 = 2×2×(3−1) = 8。真实：从端点 A 出发走遍，需要先到 C，H<sub>AC</sub>=4 步（见卡 ②），4 ≤ 8 ✓。</div><div class="where">🎮 在哪玩：<a href="#s4">第 4 节：验证引理 + 三种图的覆盖时间</a></div></div>
+<div class="fc"><h4>⑥ 电路三件套：欧姆定律、串联、并联</h4><div class="eq">V = I · R　　串联：R = R₁ + R₂　　并联：1/R = 1/R₁ + 1/R₂</div><table class="sym"><tr><td>V</td><td>电压：两点之间的"高度差"（伏）</td></tr><tr><td>I</td><td>电流：每秒流过的"水量"（安）</td></tr><tr><td>R</td><td>电阻：管子的"阻力"（欧姆），R 越大越难流</td></tr><tr><td>R₁, R₂</td><td>两个电阻各自的阻值</td></tr><tr><td>串联</td><td>一前一后接在同一条路上，阻力相加</td></tr><tr><td>并联</td><td>两条路并排，通道变多，总阻力变小</td></tr></table><div class="say"><b>大白话：</b>水流 = 高度差 ÷ 阻力。串联像一条路上设两个收费站；并联像开两条车道。</div><div class="ex"><b>带数字的小例子：</b>R₁=1，R₂=2。串联：R = 1+2 = 3。并联：1/R = 1 + ½ = 3/2，所以 R = 2/3 ≈ 0.67（比最小的那个还小）。</div><div class="where">🎮 在哪玩：<a href="#s5">第 5 节：拖滑块看 R 怎么变</a></div></div>
+<div class="fc"><h4>⑦ 电压 = 概率（"邻居平均"原理）</h4><div class="eq">V<sub>v</sub> = (1/deg v) · Σ<sub>u∼v</sub> V<sub>u</sub>　 ⇔ 　 p<sub>v</sub> = (1/deg v) · Σ<sub>u∼v</sub> p<sub>u</sub></div><table class="sym"><tr><td>V<sub>v</sub></td><td>点 v 的电压（没接电池的点）</td></tr><tr><td>p<sub>v</sub></td><td>从 v 出发做随机游走，<b>先到 A（电池正极）再到 B</b> 的概率</td></tr><tr><td>u∼v</td><td>u 是 v 的邻居</td></tr><tr><td>Σ<sub>u∼v</sub></td><td>对 v 的所有邻居求和；除以 deg v 就是取平均</td></tr><tr><td>边界条件</td><td>A 点 V=p=1，B 点 V=p=0</td></tr></table><div class="say"><b>大白话：</b>电压的规则和概率的规则是同一个方程：自己 = 邻居的平均。所以解电路等于算概率，反之亦然。</div><div class="ex"><b>带数字的小例子：</b>四点路径 A—x—y—B：x = (1+y)/2，y = (x+0)/2。代入：x = (1 + x/2)/2 ⇒ x = 1/2 + x/4 ⇒ x = 2/3，y = 1/3。含义：从 x 出发，有 2/3 的概率先碰到 A（它离 A 近）。</div><div class="where">🎮 在哪玩：<a href="#s6">第 6 节：电脑随机游走 vs 电压</a></div></div>
+<div class="fc"><h4>⑧ 通勤时间 = 2m × 有效电阻</h4><div class="eq">C<sub>uv</sub> = 2m · R<sub>uv</sub></div><table class="sym"><tr><td>C<sub>uv</sub></td><td>通勤时间（卡 ③）</td></tr><tr><td>m</td><td>边数（每条边电阻 1 欧）</td></tr><tr><td>R<sub>uv</sub></td><td>有效电阻：在 u、v 间接 1 伏电池，R = 1 ÷ 总电流；把整张图看成一个大电阻</td></tr></table><div class="say"><b>大白话：</b>随机游走来回要多久，只看"这张图对电流有多阻碍"——越难流通的两点，越难走到。</div><div class="ex"><b>带数字的小例子：</b>三角形：m=3，u、v 为两个顶点：直接一条边 R=1 与绕道两条边 R=2 并联，1/R = 1+½ = 3/2，R=2/3。C = 2×3×(2/3) = 4，和卡 ③ 的结果一致 ✓。</div><div class="where">🎮 在哪玩：<a href="#s6">第 6 节 动手玩（比较通勤时间与电阻）</a></div></div>
+</details>
+
 <!-- ============ 1 ============ -->
-<h2>1. 随机游走是什么</h2>
+<h2 id="s1">1. 随机游走是什么</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 想象一张地图：圆圈是路口（点），线是马路（边）。你站在某个路口，<b>闭着眼睛等概率地选一条连着这个路口的马路</b>走过去，到了下一个路口再重复。这就是图上的随机游走（Random Walk）。<br>
 记号：n = 点的个数，m = 边的条数，<b>度数 deg(v)</b> = 和点 v 相连的边数。例如三角形里每个点度数是 2。一次从 v 走到某个邻居的概率是 1/deg(v)。</div>
+<div class="watch">👀 <b>你要观察什么：</b>点"走 1 步"几次（或"走 10 步"），再点"走到走遍为止"。你会看到：红点在图上随机跳，被踩过的点变色；走到走遍所需的步数每次都不一样。这说明随机游走的步数是个<b>随机变量</b>，后面要研究它的<b>平均值</b>。图上的 n、m 和 deg(v) 对应公式卡 ①。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：点"走一步"，看你走过哪些点（点击图上的点可把起点换到那里）</span>
-<div class="ctl">图：<select id="w1sel"></select>
+<div class="ctl">选一张图：<select id="w1sel"></select>
 <button id="w1a">走 1 步</button><button id="w1b">走 10 步</button><button id="w1c" class="alt">走到走遍为止</button><button id="w1r" class="gray">重来</button></div>
 <svg id="w1svg" viewBox="0 0 420 230"></svg>
-<div class="out" id="w1info"></div></div>
+<div class="out" id="w1info"></div><div class="hint">📖 <b>读图提示：</b>红点是当前位置，彩色点是已经踩过的点；下面一行文字给出步数和已覆盖的点数。点击图上任意点可把起点移到那里。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>度数求和：Σ deg(v) = 2m。</b>"Σ"就是把所有点的度数加起来。为什么是 2m？每条边有两个端点，被两个点各数一次。试试星形图：中心 3 + 三个叶子 1+1+1 = 6 = 2×3 ✓。<br>
 这个 2m 会在后面反复出现，请记住它。</div>
 
 <!-- ============ 2 ============ -->
-<h2>2. 三个"时间"：击中、通勤、覆盖</h2>
+<h2 id="s2">2. 三个"时间"：击中、通勤、覆盖</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 你想问三件事：<br>
 ① <b>击中时间 H<sub>uv</sub>（Hitting time）</b>：从 u 出发，平均几步才<u>第一次</u>踩到 v？<br>
 ② <b>通勤时间 C<sub>uv</sub>（Commute time）</b>：从 u 去 v、再回到 u，平均几步？ C<sub>uv</sub> = H<sub>uv</sub> + H<sub>vu</sub>。<br>
 ③ <b>覆盖时间 Cov（Cover time）</b>：从 u 出发，平均几步才把<u>所有点</u>都踩过？图的覆盖时间 Cov<sub>G</sub> 取最倒霉的起点。<br>
 注意：H<sub>uv</sub> 和 H<sub>vu</sub> 不一定相等！从路径的端点走到中间很容易，反过来要多走。</div>
+<div class="watch">👀 <b>你要观察什么：</b>选一个起点 u 和终点 v，点"模拟 2000 次"。你应该看到：蓝色的"模拟平均步数"和"精确值"几乎相同（大数定律：次数多了，平均就稳定）。交换 u、v 再点一次：H<sub>uv</sub> 和 H<sub>vu</sub> 常常不同，但二者之和就是通勤时间 C<sub>uv</sub>。对应公式卡 ②③。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 A：选起点 u 和终点 v，让电脑真的走 2000 次取平均，和"精确解"对比</span>
-<div class="ctl">图：<select id="w2sel"></select> 从 u=<select id="w2u"></select> 到 v=<select id="w2v"></select>
+<div class="ctl">图：<select id="w2sel"></select> 从 起点 u=<select id="w2u"></select> 到 终点 v=<select id="w2v"></select>
 <button id="w2go" class="alt">模拟 2000 次</button></div>
 <svg id="w2svg" viewBox="0 0 420 230"></svg>
 <div class="out" id="w2out"></div>
-<div id="w2tab"></div></div>
+<div id="w2tab"></div><div class="hint">📖 <b>读图提示：</b>上方文字给出"模拟平均"和"精确值"（精确值来自解公式卡 ② 的方程）；下面的表是全部点对的精确击中时间：第 x 行第 y 列 = 从 x 走到 y 的步数，表<b>不对称</b>，说明 H<sub>uv</sub> ≠ H<sub>vu</sub>。</div></div>
+<div class="watch">👀 <b>你要观察什么：</b>点"开始模拟"，看每个起点的平均覆盖步数。你应该看到：不同起点的数值不同，最大的那个就是 Cov<sub>G</sub>；它一定不超过 2m(n−1)（公式卡 ⑤，下面第 4 节会证明）。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 B：覆盖时间（每个起点各模拟 400 次）</span>
 <div class="ctl">图：<select id="w3sel"></select><button id="w3go" class="alt">开始模拟</button></div>
-<div class="out" id="w3out">点按钮开始。</div></div>
+<div class="out" id="w3out">点按钮开始。</div><div class="hint">📖 <b>读图提示：</b>数字是"从该起点出发，走遍全图的平均步数"。最大值就是 Cov<sub>G</sub>，把它和 2m(n−1) 比一比。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>击中时间的"走一步再重来"方程</b>（和 L9 几何分布同一个套路）：<br>
 <div class="key" style="background:#f6f9ff;border-color:#c5d8ff">H<sub>xv</sub> = 1 + (1/deg(x)) · Σ<sub>w 是 x 的邻居</sub> H<sub>wv</sub>，　H<sub>vv</sub> = 0</div>
@@ -85,26 +113,28 @@ code,.mono{font-family:Consolas,monospace;background:#f1f3f5;padding:0 4px;borde
 <div class="card" id="ex2"></div>
 
 <!-- ============ 3 ============ -->
-<h2>3. 平稳分布：长期来看，你更可能站在哪？</h2>
+<h2 id="s3">3. 平稳分布：长期来看，你更可能站在哪？</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 想象一个很长的游走。度数大的点"门多"，别人走进来的机会也多，所以你应该更常出现在度数大的点上。更精确：<b>站在点 v 的长期比例 = deg(v)/(2m)</b>。<br>
 换个更漂亮的看法：不看"站在哪个点"，而看"站在哪条<u>有向边</u>上"（刚刚从 u 走到 v，记作 u→v）。一共有 2m 条有向边，长期来看<b>每条有向边的比例都一样，都是 1/(2m)</b>。</div>
+<div class="watch">👀 <b>你要观察什么：</b>依次点"走 100 步""走 10000 步""走 200000 步"。你应该看到：每个点的柱子（实际被踩比例）越来越贴近理论值 deg(v)/2m。步数少时有偏差，步数多时几乎重合，这就是公式卡 ④ 的含义。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：真的走很多步，数一数每个点被踩的比例，对比 deg(v)/2m</span>
 <div class="ctl">图：<select id="w4sel"></select><button id="w4a">走 100 步</button><button id="w4b">走 10000 步</button><button id="w4c" class="alt">走 200000 步</button><button id="w4r" class="gray">清零</button></div>
 <svg id="w4svg" viewBox="0 0 420 200"></svg>
-<div class="out" id="w4out"></div></div>
+<div class="out" id="w4out"></div><div class="hint">📖 <b>读图提示：</b>柱子 = 实际被踩的比例，参考线/理论值 = deg(v)/2m。步数越多，两者越接近。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>π(v) = deg(v)/(2m)</b>　π 读作"派"，叫<b>平稳分布（stationary distribution）</b>：如果你一开始按这个概率随机放在各点，走一步以后，各点的概率还是这个，不变。<br>
 例：三点路径 A—B—C，m=2：π = (1/4, 1/2, 1/4)。检验：到 B 的概率 = 从 A（概率 1/4，必走向 B）+ 从 C（1/4）= 1/2 ✓；到 A 的概率 = 从 B（1/2）× 走向 A 的概率 1/2 = 1/4 ✓。你拖出来的柱子应该和理论值越来越接近（大数定律）。</div>
 
 <!-- ============ 4 ============ -->
-<h2>4. 主定理：走遍整张图不超过 2m(n−1) 步（证明 1）</h2>
+<h2 id="s4">4. 主定理：走遍整张图不超过 2m(n−1) 步（证明 1）</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 <b>定理：连通图 G（n 个点 m 条边）满足 Cov<sub>G</sub> ≤ 2m(n−1)。</b>（"连通"= 任意两点之间有路。）<br>
 证明思路是搭积木：① <b>引理</b>：同一条有向边相继被踩两次，中间平均隔 2m 步；② 所以相邻两点的通勤时间 ≤ 2m；③ 取一棵"生成树"（用 n−1 条边把所有点连起来、不成圈），沿着它走一圈，每条边走来回各一次，总共 ≤ (n−1)×2m。</div>
+<div class="watch">👀 <b>你要观察什么：</b>选一个图和一条有向边（如 u→v），点"走 300000 步统计"。你应该看到：这条边相邻两次被踩之间平均间隔约等于 2m（边数的两倍）。若选"不连通"的图，间隔变成 6（只在自己那个三角形里转），不是 12，因为连通性是引理的前提。对应公式卡 ⑤ 里的"2m"。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：验证引理——一条有向边相继两次被踩，平均隔多少步？</span>
-<div class="ctl">图：<select id="w5sel"></select>有向边：<select id="w5e"></select><button id="w5go" class="alt">走 300000 步统计</button></div>
-<div class="out" id="w5out">选一个图和有向边，点按钮。<br>试试选"两个分开的三角形（不连通）"，看看没有连通会怎样。</div></div>
+<div class="ctl">图：<select id="w5sel"></select>有向边（"u→v"表示刚从 u 走到 v）：<select id="w5e"></select><button id="w5go" class="alt">走 300000 步统计</button></div>
+<div class="out" id="w5out">选一个图和有向边，点按钮。<br>试试选"两个分开的三角形（不连通）"，看看没有连通会怎样。</div><div class="hint">📖 <b>读图提示：</b>结果里的"平均间隔"是实际统计，2m 是理论值；连通图里两者贴近，不连通图里（两个三角形）会是 6 而不是 12。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>引理 2.1：同一有向边相继两次经过，期望间隔 = 2m。</b>它和 L9 的几何分布一个意思：如果每步"踩到这条边"的概率是 p = 1/(2m)，平均等 1/p = 2m 步。<br>
 <b>推论</b>：u、v 是邻居时 C<sub>uv</sub> ≤ 2m。（从 v 到 u 再回 v，不会比"等到真的走过 u→v"更久。）<br>
@@ -116,52 +146,56 @@ code,.mono{font-family:Consolas,monospace;background:#f1f3f5;padding:0 4px;borde
 <div class="card" id="ex4"></div>
 
 <h3>这个界紧不紧？三种图亲自试</h3>
+<div class="watch">👀 <b>你要观察什么：</b>换三种图族，拖动 n，点"模拟"。你应该看到：路径的实际值接近上界的一半，棒棒糖也很接近上界，完全图则远小于上界。这说明 2m(n−1) 不能再随便改小（对棒棒糖是紧的），但对别的图可能很浪费。对应公式卡 ⑤。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：拖 n，看实际覆盖时间 vs 上界 2m(n−1)</span>
 <div class="ctl">图族：<select id="w6f"><option value="path">路径（一条线）</option><option value="comp">完全图（人人相连）</option><option value="lol">棒棒糖（一半是团，一半是尾巴）</option></select>
-n = <input type="range" id="w6n" min="4" max="24" value="10"> <span id="w6nv">10</span>
+n（点数）= <input type="range" id="w6n" min="4" max="24" value="10"> <span id="w6nv">10</span>
 <button id="w6go" class="alt">模拟（200 次）</button></div>
-<div class="out" id="w6out">点按钮。路径从一端出发；棒棒糖从团里离尾巴最远的点出发。</div></div>
+<div class="out" id="w6out">点按钮。路径从一端出发；棒棒糖从团里离尾巴最远的点出发。</div><div class="hint">📖 <b>读图提示：</b>结果里会同时给出"平均覆盖时间"和"上界 2m(n−1)"，比值越接近 1，说明上界越紧。</div></div>
 <div class="card sec-math"><span class="tag">📐 说人话</span>
 • <b>路径</b>：实际 ≈ n²，界是 2(n−1)²，同一量级。顺便一个有用的小公式：路径 0,1,…,N，从 i 出发走到<u>任一端点</u>的期望步数 = <b>i(N−i)</b>（中点 ≈ N²/4）。<br>
 • <b>完全图</b>：m≈n²/2，界是 O(n³)，但实际只有 O(n log n)——每步都等概率跳到别的点，像"集卡片"：已集 k 张，再抽到新的概率 (n−k)/(n−1)，平均 (n−1)/(n−k) 步；加起来 ≈ n ln n。n=3 时：1+2=3。<br>
 • <b>棒棒糖</b>：实际 ≈ n³，界最紧。直觉：你一进到团里，团内的边太多，几乎总被"吸"回去，很难走到尾巴末端（第 6 节用 C=2mR 一眼看出：m≈n²/8，尾巴电阻≈n/2，C≈2·(n²/8)·(n/2)=n³/8）。</div>
 
 <!-- ============ 5 ============ -->
-<h2>5. 电路入门：电压、电流、电阻</h2>
+<h2 id="s5">5. 电路入门：电压、电流、电阻</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 <b>把电路想成水渠。</b>每个点有一个"<b>高度</b>"（电压 voltage）；每条边是一条水管，水从高处流向低处，这个流量就是<b>电流（current）</b>；水管里有个"<b>水车 / 滤网</b>"，阻碍水流，阻力叫<b>电阻（resistance）R</b>。电池就是"强行把某两个点的高度钉在两个值上"（比如一点钉在 1，另一点钉在 0）。<br>
 只需要两条规则：<br>
 <b>① 基尔霍夫（Kirchhoff）：</b>水不会凭空出现或消失——没接电池的点，流进多少就流出多少。<br>
 <b>② 欧姆（Ohm）：V = I·R。</b>管子两头的高度差 = 流量 × 阻力。<br>
 <b>有效电阻 R<sub>uv</sub>：</b>在 u、v 之间接电池，量总流量 I，R<sub>uv</sub> = 电池电压 / I。就是"把整张复杂的图当成一个大电阻"。</div>
+<div class="watch">👀 <b>你要观察什么：</b>拖 R1、R2 滑块。你应该看到：串联的总电阻 = R1+R2（总是比两者都大）；并联的总电阻总比两者中最小的还小。把两个滑块都拖到 1：并联 = 1/2。对应公式卡 ⑥。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 A：串联和并联（每个电阻都可调）</span>
-<div class="ctl">R1 = <input type="range" id="w7a" min="1" max="10" value="2"> <b id="w7av">2</b>　R2 = <input type="range" id="w7b" min="1" max="10" value="3"> <b id="w7bv">3</b></div>
+<div class="ctl">R1（第一个电阻，欧姆）= <input type="range" id="w7a" min="1" max="10" value="2"> <b id="w7av">2</b>　R2（第二个电阻，欧姆）= <input type="range" id="w7b" min="1" max="10" value="3"> <b id="w7bv">3</b></div>
 <svg id="w7svg" viewBox="0 0 420 200"></svg>
-<div class="out" id="w7out"></div></div>
+<div class="out" id="w7out"></div><div class="hint">📖 <b>读图提示：</b>图上的电阻方块和下方数字分别是串联和并联的总电阻，对照卡 ⑥ 里的公式验证。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>串联（一条路上接两个）：R = R1 + R2。</b>两个水车一前一后，阻力叠加。推导：电流 I 相同，V0−V1 = I·R1，V1−V2 = I·R2，相加得 V0−V2 = I(R1+R2)。<br>
 <b>并联（两条路并排）：1/R = 1/R1 + 1/R2。</b>路变多了，总流量变大，等效阻力变小。推导：两路电流分别是 ΔV/R1 与 ΔV/R2，总电流 = ΔV(1/R1+1/R2) = ΔV/R。<br>
 数字：R1=R2=1 并联得 1/2；R1=1，R2=2 并联：1/R = 1+1/2 = 3/2，R=2/3。<br>
 以后所有边都是 1 欧姆。N 条边串成一条路径：R = N。</div>
 
+<div class="watch">👀 <b>你要观察什么：</b>选一张图，选 A、B 两个点（A 是正极 1 伏，B 是接地 0 伏）。你应该看到：蓝色越深电压越高，箭头指向水流方向，边上的小数是电流；底部给出总电流 I 和有效电阻 R<sub>AB</sub> = 1/I。换 A、B 看看 R 怎么变。对应公式卡 ⑥⑧。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩 B：任意小图，一块 1 伏电池接在 A、B 之间</span>
-<div class="ctl">图：<select id="w8sel"></select> 正极 A=<select id="w8a"></select> 负极 B=<select id="w8b"></select></div>
+<div class="ctl">图：<select id="w8sel"></select> 正极 A（电压 1 伏）=<select id="w8a"></select> 负极 B（接地，0 伏）=<select id="w8b"></select></div>
 <svg id="w8svg" viewBox="0 0 420 230"></svg>
-<div class="out" id="w8out"></div></div>
+<div class="out" id="w8out"></div><div class="hint">📖 <b>读图提示：</b>蓝越深电压越高；箭头方向 = 水流方向；数字 = 该边电流（每边电阻为 1，电流 = 两端电压差）。</div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 图上蓝越深电压越高，箭头 ▶ 指水流方向，旁边的小数是电流大小（每条边电阻 1，所以<b>电流 = 两端电压差</b>）。点 B 钉在 0，点 A 钉在 1。<br>
 看总电流 I（从 A 流出的总和），有效电阻 R<sub>AB</sub> = 1/I。例：三角形接在两个顶点：直接那条边电流 1，绕道 A→C→B 的电流 ½，总电流 3/2，R = 2/3，和上面的并联公式一致（1 与 2 并联）。</div>
 
 <!-- ============ 6 ============ -->
-<h2>6. 电网络 ⇄ 随机游走：两个惊人的对应</h2>
+<h2 id="s6">6. 电网络 ⇄ 随机游走：两个惊人的对应</h2>
 <div class="card sec-intu"><span class="tag">🧠 先看直觉</span>
 <b>对应 1：电压 = 概率。</b>把电池正极接到点集 S（电压 1），负极接到点集 T（电压 0）。没接电池的点 v：基尔霍夫 + 欧姆告诉我们 <b>V<sub>v</sub> = 邻居电压的平均</b>（水流进流出平衡，管子都是 1 欧姆）。<br>
 另一边，从 v 出发做随机游走，问"先到 S 还是先到 T"，设先到 S 的概率为 p<sub>v</sub>。走第一步，等概率去各邻居，所以 <b>p<sub>v</sub> = 邻居 p 的平均</b>，且 S 里 p=1，T 里 p=0。<br>
 <u>两个问题方程完全一样！</u>所以 V<sub>v</sub> = p<sub>v</sub>。<br>
 <b>对应 2：通勤时间 = 2m × 有效电阻。</b>C<sub>uv</sub> = 2m·R<sub>uv</sub>。</div>
+<div class="watch">👀 <b>你要观察什么：</b>先在上面"动手玩 B"里选好 A、B，再点"模拟"。你应该看到：每个点上"随机游走先到 A 的比例"和该点的电压几乎相等（对应公式卡 ⑦：同一个"邻居平均"方程）。下方还会比较通勤时间和 2m×R（公式卡 ⑧）。</div>
 <div class="card sec-play"><span class="tag">🎮 动手玩：回到上面的"动手玩 B"图，点下面按钮——电脑从每个点真的随机游走，数"先到 A 的比例"，和电压比较</span>
 <div class="ctl"><button id="w9go" class="alt">模拟（每点 3000 次）</button></div>
-<div class="out" id="w9out">先在上面的小图里选好 A、B，再点这里。</div>
+<div class="out" id="w9out">先在上面的小图里选好 A、B，再点这里。</div><div class="hint">📖 <b>读图提示：</b>每行对比"模拟先到 A 的比例"和"电压"。如果两列几乎一样，说明电压确实等于概率。</div>
 <div class="ctl">（比较通勤时间与电阻）<span class="out" id="w9c" style="margin:0"></span></div></div>
 <div class="card sec-math"><span class="tag">📐 公式说人话</span>
 <b>V<sub>v</sub> = (1/deg v)·Σ<sub>u∼v</sub> V<sub>u</sub></b>　和　<b>p<sub>v</sub> = (1/deg v)·Σ<sub>u∼v</sub> p<sub>u</sub></b>　是同一个公式，边界条件也相同（S 上为 1，T 上为 0），所以答案相同。<br>
@@ -170,9 +204,10 @@ n = <input type="range" id="w6n" min="4" max="24" value="10"> <span id="w6nv">10
 <b>推论</b>：邻居 u、v 间那条边（1 欧姆）与"图的其余部分"并联，并联只会让电阻变小，所以 R ≤ 1，C ≤ 2m——引理 2.1 的推论又得到一遍，于是<b>定理 1.1 有了第二种证明</b>（再沿生成树走一圈）。</div>
 
 <h3>课上例题 5：证明 C<sub>uv</sub> = 2m·R<sub>uv</sub>（两个思想实验相加）</h3>
+<div class="watch">👀 <b>你要观察什么：</b>选一个图和终点 v。表里每个点 x 的电压设为击中时间 H<sub>xv</sub>。你应该看到："净流出"一列恰好等于最后一列 deg(x)（该点的度数），也就是每个点"净流出 deg(x) 安培"；v 点吸收所有电流。这是证明公式卡 ⑧ 的关键一步。</div>
 <div class="card sec-play"><span class="tag">🎮 先验证引理 3.2：把每个点 x 的电压设为 H<sub>xv</sub>，v 接地，每个点净流出的电流是多少？</span>
-<div class="ctl">图：<select id="w10sel"></select> v=<select id="w10v"></select></div>
-<div id="w10out"></div></div>
+<div class="ctl">图：<select id="w10sel"></select> 终点 v（接地）=<select id="w10v"></select></div>
+<div id="w10out"></div><div class="hint">📖 <b>读图提示：</b>"净流出"一列和 deg(x) 一列逐行相等，说明 H<sub>xv</sub> 这套电压会让每个点净流出 deg(x) 安培。</div></div>
 <div class="card" id="ex5"></div>
 
 <!-- ============ 自测 ============ -->

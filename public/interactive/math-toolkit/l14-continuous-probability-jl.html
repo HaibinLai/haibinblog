@@ -43,6 +43,19 @@ th{background:#eef2fd}
 .nav{display:flex;justify-content:space-between;margin-top:36px}
 .nav a{color:#2f6fed;text-decoration:none;font-weight:700}
 svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
+.gloss{background:#fff;border:1px solid #e3e3dc;border-left:6px solid #862e9c;border-radius:12px;padding:12px 18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.gloss dt{font-weight:700;color:#862e9c;margin-top:6px}
+.gloss dd{margin:0 0 0 1em;font-size:15.5px}
+.fcard{background:#fff;border:1px solid #e3e3dc;border-top:4px solid #2f6fed;border-radius:12px;padding:8px 18px 12px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.fcard summary{font-weight:700;font-size:17px;cursor:pointer;color:#1c3d8f;padding:4px 0}
+.fcard .eq{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#fff8e1;border:1px solid #f1d96b;border-radius:8px;padding:8px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.fcard table{margin:6px 0}
+.fcard td:first-child{white-space:nowrap;font-family:Consolas,"Courier New",monospace;width:1%}
+.fcard .say{background:#f6f8ff;border-radius:8px;padding:6px 12px;margin:8px 0}
+.fcard .eg{background:#f4fbf4;border-radius:8px;padding:6px 12px;margin:8px 0;border-left:4px solid #2b8a3e}
+.fcard .go a{color:#e8590c;font-weight:700;text-decoration:none}
+.obs{background:#fff9e6;border:1px solid #f1d96b;border-left:5px solid #e8590c;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15px}
+.tip{background:#f1f3f5;border-left:4px solid #868e96;border-radius:6px;padding:6px 12px;margin:8px 0;font-size:14.5px;color:#444}
 </style>
 </head>
 <body>
@@ -57,8 +70,141 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 上节课回顾：Chernoff–Hoeffding 界；用它做的低拥塞随机路由；RP、BPP 与 P/poly。本课的 JL 证明用的正是"Chernoff 式尾界 + 并集界"这套老办法。
 </div></div>
 
+<h2 id="gloss">🧰 先备知识 / 术语表（先扫一眼，后面都会用到）</h2>
+<dl class="gloss">
+<dt>概率 / 事件 / 样本空间 Ω</dt><dd>Ω（读 omega）= 所有可能结果的全集，如掷骰子 Ω = {1,…,6}；事件 = Ω 的一个子集，如"点数是偶数" = {2,4,6}；概率 = 这个子集占的"份额"，这里 3/6 = 1/2。</dd>
+<dt>随机变量 Random variable X</dt><dd>把每种结果变成一个数的规则。例：抛 3 枚硬币，X = 正面个数。</dd>
+<dt>期望 Expectation E[X]</dt><dd>X 的"概率加权平均"。例：骰子 E = (1+2+3+4+5+6)/6 = 3.5。</dd>
+<dt>方差 Variance σ² 与标准差 σ</dt><dd>数据离平均值有多散。σ² = E[(X−µ)²]，σ 是它的平方根，单位和 X 相同。σ 小 = 挤在平均值附近。</dd>
+<dt>独立 Independent</dt><dd>互不影响。掷两次骰子，第一次的结果不改变第二次。</dd>
+<dt>可数 / 不可数</dt><dd>可数 = 能排队编号 1,2,3,…（如所有整数）；不可数 = 多到排不成队（如 [0,1] 里所有实数）。</dd>
+<dt>积分 ∫（"连续地求和"）</dt><dd>∫ₐᵇ f(x)dx = 曲线 f 在 a 到 b 之间和横轴围成的面积。离散时我们 Σ 求和，连续时就用 ∫ 求面积。例：f(x) = 1 在 [0,1] 上的面积 = 1×1 = 1。</dd>
+<dt>向量 / 范数 / 内积</dt><dd>向量 = 一排数，如 w = (3,4)；范数 ‖w‖ = 它的长度 = √(3²+4²) = 5；内积 w·u = 对应位置相乘再相加。</dd>
+<dt>矩阵 Matrix</dt><dd>一张数字表格。k×d 矩阵有 k 行、d 列；矩阵乘向量 = 每一行与向量做一次内积。</dd>
+<dt>指数 e^x 与对数 ln x</dt><dd>e ≈ 2.718；ln x 是 e^x 的"反操作"：ln(e²) = 2。ln 1000 ≈ 6.9。</dd>
+</dl>
+
+<h2 id="formulas">📌 本课公式卡（先认识公式，再去玩）</h2>
+<div class="tip">每张卡的结构：公式 → 每个符号是什么 → 大白话 → 代入小数字算一遍 → "在哪玩"（点橙色链接跳到互动组件）。</div>
+
+<details class="fcard" open id="f1"><summary>卡 1　概率测度与 σ-代数（连续空间里"概率"是给事件的）</summary>
+<div class="eq">ν(∅) = 0；ν(Eᶜ) = 1 − ν(E)；ν(∪Eᵢ) = Σ ν(Eᵢ)（Eᵢ 互不相交）</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>Ω</td><td>所有可能结果的全集（如区间 [0,1]）</td></tr>
+<tr><td>F（σ-代数）</td><td>"允许问概率的事件"组成的集合：含 ∅，对补集封闭，对可数个并封闭</td></tr>
+<tr><td>ν</td><td>概率测度：给 F 里每个事件一个 0 到 1 的数</td></tr>
+<tr><td>E, Eᶜ</td><td>事件 E 和它的补集（"E 不发生"）</td></tr>
+<tr><td>∅</td><td>空集：什么结果都不包含的事件</td></tr>
+<tr><td>∪</td><td>并集：把若干个事件合起来（"至少一个发生"）</td></tr>
+<tr><td>互不相交</td><td>任意两个事件不能同时发生</td></tr></table>
+<div class="say"><b>大白话：</b>一块蛋糕（总量 1）切成互不重叠的几块，各块之和就是整块。但 [0,1] 的点太多了，没法给每个点一块，所以只给"区间这类事件"分蛋糕，区间的概率 = 长度。</div>
+<div class="eg"><b>小例子：</b>[0,1] 上均匀分布：ν([0.2,0.6]) = 0.6−0.2 = 0.4；ν([0.2,0.6]ᶜ) = 1−0.4 = 0.6；两个不相交区间 [0,0.3] 和 [0.5,0.6]：ν = 0.3+0.1 = 0.4。单个点 [0.5,0.5] 长度 0，概率 0。</div>
+<div class="go">在哪玩：<a href="#play1">动手玩① 区间概率 = 长度</a>、<a href="#play3">动手玩③ 自己搭 σ-代数</a></div>
+</details>
+
+<details class="fcard" open id="f2"><summary>卡 2　CDF、密度与期望（连续版）</summary>
+<div class="eq">F(z) = P[X ≤ z] = ∫_{−∞}^{z} f(x) dx　　E[X] = ∫ x·f(x) dx</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>X</td><td>连续随机变量（可取实数轴上任意值）</td></tr>
+<tr><td>F(z)</td><td>CDF（累积分布函数）：X 不超过 z 的概率，随 z 增大只升不降</td></tr>
+<tr><td>f(x)</td><td>密度：曲线的高度；高度本身不是概率，面积才是概率</td></tr>
+<tr><td>∫_{−∞}^{z}</td><td>从最左边累加（求面积）到 z</td></tr>
+<tr><td>E[X]</td><td>期望：把每个 x 按"密度权重"加权平均</td></tr>
+<tr><td>x·f(x)dx</td><td>一小段宽度 dx 的概率是 f(x)dx，乘上它的取值 x</td></tr></table>
+<div class="say"><b>大白话：</b>密度像"人群的拥挤程度"，CDF 是"站在 z 左边的人占总人数的比例"。离散的期望 Σ a·P[X=a] 把 Σ 换成 ∫ 就是连续的期望。</div>
+<div class="eg"><b>小例子：</b>均匀 [0,1]：f(x) = 1，F(0.5) = ∫₀^0.5 1 dx = 0.5；E[X] = ∫₀¹ x dx = 1/2。对照离散：公平骰子 E = 1×1/6 + 2×1/6 + … + 6×1/6 = 3.5。</div>
+<div class="go">在哪玩：<a href="#play5">动手玩⑤ 密度面积 = CDF 高度</a></div>
+</details>
+
+<details class="fcard" open id="f3"><summary>卡 3　高斯（正态）分布的密度</summary>
+<div class="eq">f(x) = 1/√(2πσ²) · e^(−(x−µ)²/(2σ²))，记作 X ~ N(µ, σ²)</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>µ</td><td>均值，钟形的中心位置</td></tr>
+<tr><td>σ²</td><td>方差，σ 是标准差；σ 越大钟越扁</td></tr>
+<tr><td>x</td><td>横轴上的取值</td></tr>
+<tr><td>(x−µ)²</td><td>x 离中心的距离的平方；越远越大</td></tr>
+<tr><td>e^(−…)</td><td>指数里是负数，离中心越远值掉得越快</td></tr>
+<tr><td>1/√(2πσ²)</td><td>归一化常数：让总面积恰好为 1</td></tr>
+<tr><td>~</td><td>"服从……分布"</td></tr></table>
+<div class="say"><b>大白话：</b>身高、测量误差这类东西，大多数集中在平均值附近，越偏离越稀少，且左右对称。</div>
+<div class="eg"><b>小例子：</b>N(0,1)（µ=0, σ=1）：f(0) = 1/√(2π) ≈ 0.399；f(1) = 0.399 × e^(−1/2) = 0.399×0.607 ≈ 0.242。区间 [µ−σ, µ+σ] = [−1,1] 的面积约 0.683。</div>
+<div class="go">在哪玩：<a href="#play6">动手玩⑥ 改 µ 和 σ</a></div>
+</details>
+
+<details class="fcard" open id="f4"><summary>卡 4　两个高斯积分事实</summary>
+<div class="eq">∫ e^(−x²/2) dx = √(2π)　　E[e^(λX²)] = 1/√(1−2λ)，0 &lt; λ &lt; 1/2</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>∫（无上下限）</td><td>从 −∞ 积到 +∞，整条曲线下的面积</td></tr>
+<tr><td>√(2π)</td><td>≈ 2.5066，这个面积的精确值；除以它面积才变成 1</td></tr>
+<tr><td>X ~ N(0,1)</td><td>标准高斯：µ=0, σ=1</td></tr>
+<tr><td>λ</td><td>一个小于 1/2 的正参数（读 lambda）；大于等于 1/2 时右边会爆炸为无穷</td></tr>
+<tr><td>e^(λX²)</td><td>把 X² 放到指数上；X 越大值越爆炸</td></tr>
+<tr><td>E[…]</td><td>对随机的 X 取平均</td></tr></table>
+<div class="say"><b>大白话：</b>第一条保证钟形曲线的总面积是 1，所以它是合法的概率分布；第二条是后面证 JL 引理时用的"零件"。</div>
+<div class="eg"><b>小例子：</b>λ = 0.2：1−2λ = 0.6，√0.6 ≈ 0.7746，1/0.7746 ≈ 1.291，即 E[e^(0.2X²)] ≈ 1.29。λ 靠近 0.5（如 0.45）：1−2λ = 0.1，1/√0.1 ≈ 3.16，开始爆炸。</div>
+<div class="go">在哪玩：<a href="#play7">动手玩⑦ 面积是 √(2π)</a>、<a href="#play8">动手玩⑧ E[e^(λX²)]</a>、<a href="#exA">例题 A</a>、<a href="#exB">例题 B</a></div>
+</details>
+
+<details class="fcard" open id="f5"><summary>卡 5　高斯向量与固定向量的内积</summary>
+<div class="eq">X₁,X₂ 独立 N(0,1) ⇒ Z = c₁X₁ + c₂X₂ ~ N(0, c₁²+c₂²)</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>X₁, X₂</td><td>两个独立的标准高斯随机数</td></tr>
+<tr><td>c₁, c₂</td><td>两个固定的系数，合起来是向量 c = (c₁,c₂)</td></tr>
+<tr><td>Z</td><td>加权和 = c 与 (X₁,X₂) 的内积</td></tr>
+<tr><td>c₁²+c₂²</td><td>Z 的方差 = ‖c‖²（向量 c 长度的平方）</td></tr>
+<tr><td>‖c‖</td><td>Z 的标准差 = c 的长度</td></tr></table>
+<div class="say"><b>大白话：</b>把一团圆形的高斯点云往 c 方向压成一根线，得到的数还是高斯，"宽度"等于 c 的长度。</div>
+<div class="eg"><b>小例子：</b>c = (3,4)：方差 = 3²+4² = 9+16 = 25，标准差 = √25 = 5 = ‖c‖。注意不是 3+4 = 7。</div>
+<div class="go">在哪玩：<a href="#play9">动手玩⑨ Z = c₁X₁+c₂X₂</a></div>
+</details>
+
+<details class="fcard" open id="f6"><summary>卡 6　范数、内积、矩阵乘向量</summary>
+<div class="eq">‖w‖ = √(w₁²+…+w_d²)　　⟨a,b⟩ = a₁b₁+…+a_d b_d　　(Gv)ᵢ = ⟨Gᵢ, v⟩</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>w, a, b, v</td><td>d 维向量（d 个数排成一排）；wⱼ 表示第 j 个分量</td></tr>
+<tr><td>d</td><td>维数，向量里数的个数</td></tr>
+<tr><td>‖w‖</td><td>范数：向量的长度（勾股定理推广）</td></tr>
+<tr><td>⟨a,b⟩</td><td>内积：对应位置相乘再加；b 为单位向量时是 a 在 b 方向上的投影长度</td></tr>
+<tr><td>G</td><td>k×d 矩阵（k 行 d 列）</td></tr>
+<tr><td>Gᵢ</td><td>G 的第 i 行（一个 d 维向量）</td></tr>
+<tr><td>Gv</td><td>k 个数组成的新向量，第 i 个数 = Gᵢ 与 v 的内积</td></tr></table>
+<div class="say"><b>大白话：</b>范数是"箭头多长"，内积是"两个箭头有多同向"，矩阵乘向量是"用 k 个方向各量一次影子"。</div>
+<div class="eg"><b>小例子：</b>w=(3,4)，u=(1,2)：‖w‖ = 5；w·u = 3×1+4×2 = 11。矩阵 G = [[1,0,2],[0,1,1]]（2×3），v=(1,2,3)：Gv = (1×1+0×2+2×3, 0×1+1×2+1×3) = (7, 5)，把 3 维压成了 2 维。</div>
+<div class="go">在哪玩：<a href="#play10">动手玩⑩ 拖动向量</a></div>
+</details>
+
+<details class="fcard" open id="f7"><summary>卡 7　JL 引理（随机降维）</summary>
+<div class="eq">k = 8 ln n/(ε²/2 − ε³/2)，φ(v) = Gv/√k，则 (1−ε)‖vᵢ−vⱼ‖² ≤ ‖φ(vᵢ)−φ(vⱼ)‖² ≤ (1+ε)‖vᵢ−vⱼ‖²</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>v₁…v_n</td><td>原来的 n 个数据点，每个是 d 维向量</td></tr>
+<tr><td>n</td><td>点的个数</td></tr>
+<tr><td>d</td><td>原来的维数（可能是一百万）</td></tr>
+<tr><td>k</td><td>压缩后的维数（要多少维）</td></tr>
+<tr><td>ε</td><td>允许的距离误差比例（读 epsilon），0 &lt; ε &lt; 1，如 0.1 = 10%</td></tr>
+<tr><td>G</td><td>k×d 矩阵，每个元素独立取自 N(0,1)（随机抽，不看数据）</td></tr>
+<tr><td>φ(v)</td><td>降维映射：先乘 G，再除以 √k 把长度校准回来</td></tr>
+<tr><td>‖vᵢ−vⱼ‖</td><td>点 i 与点 j 的距离</td></tr></table>
+<div class="say"><b>大白话：</b>把一万维的照片随机"拍扁"到几百维，任意两张照片之间的距离几乎没变（误差 ≤ ε），而且所需维数和原来多少维无关。</div>
+<div class="eg"><b>小例子：</b>n=1000, ε=0.1：ln 1000 ≈ 6.908，ε²/2−ε³/2 = 0.005−0.0005 = 0.0045，k = 8×6.908/0.0045 ≈ 12281。原来 d = 1,000,000 维，压缩约 81 倍。</div>
+<div class="go">在哪玩：<a href="#play11">动手玩⑪ 投影前后距离对比</a>、<a href="#play13">动手玩⑬ 需要多少维</a></div>
+</details>
+
+<details class="fcard" open id="f8"><summary>卡 8　单个向量的尾界（JL 的核心）</summary>
+<div class="eq">Z = X₁²+…+X_k²　　P[|Z − k| ≥ εk] ≤ 2·exp(−(ε²/2 − ε³/2)·k/2)</div>
+<table><tr><th>符号</th><th>含义</th></tr>
+<tr><td>Xᵢ</td><td>第 i 个标准高斯：Xᵢ = (Gw)ᵢ/‖w‖</td></tr>
+<tr><td>k</td><td>平方的个数 = 压缩后的维数</td></tr>
+<tr><td>Z</td><td>k 个高斯平方之和；平均 E[Z] = k（每个 Xᵢ² 平均 1）</td></tr>
+<tr><td>|Z−k|</td><td>Z 与平均值的偏差（取绝对值）</td></tr>
+<tr><td>εk</td><td>允许的偏差大小</td></tr>
+<tr><td>exp(…)</td><td>就是 e^(…)；括号里负得越多概率越小</td></tr></table>
+<div class="say"><b>大白话：</b>投影后的"长度平方"是 k 个独立量之和，几乎不偏离平均值；k 越大越准，且偏差概率按指数速度消失。</div>
+<div class="eg"><b>小例子：</b>k=400, ε=0.3：ε²/2−ε³/2 = 0.045−0.0135 = 0.0315；指数 = −0.0315×400/2 = −6.3；e^(−6.3) ≈ 0.0018；界 = 2×0.0018 ≈ 0.0037。即 Z 偏离 400 超过 120 的概率不到 0.4%。</div>
+<div class="go">在哪玩：<a href="#play12">动手玩⑫ Z 有多稳</a>、<a href="#exC">例题 C</a></div>
+</details>
+
 <!-- ============ §1 ============ -->
-<h2>§1 为什么不能给每个点分概率？σ-代数是什么？</h2>
+<h2 id="sec1">§1 为什么不能给每个点分概率？σ-代数是什么？</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 在 [0,1] 上"随便选一个数"（均匀分布）。选中恰好 0.5 的概率是多少？你会觉得是 0——否则 0.3、0.7、0.123… 每个点都有正概率，加起来早就超过 1 了。<br>
@@ -66,20 +212,24 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 解决办法：不谈"每个点"，只谈"某一些允许的事件（比如区间）"的概率。允许的事件组成的集合叫 σ-代数。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩①：在 [0,1] 上随机撒点，区间的概率 = 长度</div>
+<div class="card p" id="play1"><div class="tag">🎮 动手玩①：在 [0,1] 上随机撒点，区间的概率 = 长度</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 设 a=0.2、b=0.6，点"撒 100000 个"；② 下方"落入区间的频率"应非常接近区间长度 b−a = 0.4（卡 1：均匀分布里区间的概率 = 长度）；③ 再把 a、b 拖成同一个数：长度 = 0，频率几乎为 0——单个点的概率是 0。</div>
 拖动区间 [a,b]，撒点，看落在区间里的频率是否逼近长度 b−a。把 a、b 拖成同一个数，看看单个点的概率是多少。
 <div class="row">
-<label>a = <span class="val" id="u1_a_v">0.20</span><input type="range" id="u1_a" min="0" max="1" step="0.01" value="0.2"></label>
-<label>b = <span class="val" id="u1_b_v">0.60</span><input type="range" id="u1_b" min="0" max="1" step="0.01" value="0.6"></label>
+<label>a（区间左端）= <span class="val" id="u1_a_v">0.20</span><input type="range" id="u1_a" min="0" max="1" step="0.01" value="0.2"></label>
+<label>b（区间右端）= <span class="val" id="u1_b_v">0.60</span><input type="range" id="u1_b" min="0" max="1" step="0.01" value="0.6"></label>
 </div>
 <button class="b" onclick="throwU(10)">撒 10 个</button><button class="b" onclick="throwU(1000)">撒 1000 个</button><button class="b" onclick="throwU(100000)">撒 100000 个</button><button class="b ghost" onclick="resetU()">清零</button>
 <div id="u1_fig"></div><div class="out" id="u1_out"></div>
+<div class="tip"><b>读图提示：</b>横轴是 [0,1]，每个小圆点是一次随机撒的点（只显示最近 400 个，纵向高度随机，只为避免重叠）；橙色点 = 落进区间，浅橙色背景 = 区间 [a,b]。点撒得越多，"频率"越接近"长度"。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩②："概率 ≥ 1/n 的点至多 n 个"</div>
+<div class="card p" id="play2"><div class="tag">🎮 动手玩②："概率 ≥ 1/n 的点至多 n 个"</div>
+<div class="obs"><b>👀 你要观察什么：</b>拖动 n，看长条蛋糕被切成 n 块、每块 1/n、刚好用完总量 1；这说明"概率不小于 1/n 的点至多 n 个"；n 取遍 1,2,3,… 就得到：概率为正的点至多"可数个"（卡 1 的原因）。</div>
 把总共 1 的蛋糕切给一些点，每个点至少 1/n。拖动 n，看最多能分给几个点。
-<div class="row"><label>n = <span class="val" id="u2_n_v">5</span><input type="range" id="u2_n" min="1" max="20" step="1" value="5"></label></div>
+<div class="row"><label>n（每个点至少分到 1/n）= <span class="val" id="u2_n_v">5</span><input type="range" id="u2_n" min="1" max="20" step="1" value="5"></label></div>
 <div id="u2_fig"></div><div class="out" id="u2_out"></div>
+<div class="tip"><b>读图提示：</b>整条灰框 = 总量 1 的蛋糕，每个蓝块 = 一个点分到的 1/n。蓝块把整条填满后就没有位置再放第 n+1 块了。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -96,20 +246,24 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 你在"动手玩①"里看到的：区间的概率 = 长度；单点 [a,a] 的长度 = 0。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩③：自己搭一个 σ-代数（Ω = {1,2,3}）</div>
+<div class="card p" id="play3"><div class="tag">🎮 动手玩③：自己搭一个 σ-代数（Ω = {1,2,3}）</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 点击"只选 {1},{2}"：红字会列出缺了什么（比如 {1} 的补集 {2,3} 不在族里）；② 点"自动补全成 σ-代数"，系统把缺的补集、并集都加上，变绿；③ 对应卡 1 里 F 的三条规则：含 ∅、对补集封闭、对并集封闭。</div>
 点击下面的子集，把它们放进候选族 F，系统检查三条规则哪里不满足。（因为 Ω 只有 3 个元素，"可数个并"等价于"有限个并"。）
 <div id="sf_chips"></div>
 <button class="b ghost" onclick="presetSF([0,7])">只有 ∅ 和 Ω</button><button class="b ghost" onclick="presetSF([0,1,6,7])">∅,{1},{2,3},Ω</button><button class="b ghost" onclick="presetSF([0,1,2,3,4,5,6,7])">全部子集</button><button class="b ghost" onclick="presetSF([1,2])">只选 {1},{2}</button><button class="b" onclick="closeSF()">自动补全成 σ-代数</button>
 <div class="out" id="sf_out"></div>
+<div class="tip"><b>读图提示：</b>蓝色高亮的"药丸"= 已被选进 F 的子集；灰色 = 没选。{1,2} 表示"结果是 1 或 2"这个事件，∅ 表示"什么都不会发生"，Ω={1,2,3} 表示"一定发生"。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩④：讲义例 1.3——全部集中在 4 个点上的测度</div>
+<div class="card p" id="play4"><div class="tag">🎮 动手玩④：讲义例 1.3——全部集中在 4 个点上的测度</div>
+<div class="obs"><b>👀 你要观察什么：</b>拖 a、b 让区间盖住不同数量的圆点：每盖住一个红点 ν 增加 1/4，而均匀分布给的值是长度 b−a；两者几乎总是不同。这说明：符合卡 1 三条规则的测度不止一种，但这个只集中在 4 个点上，不是我们要的"均匀"。</div>
 Ω=[0,1]，F=所有子集，T = {0, 1/3, 2/3, 1}，ν(S) = |S∩T| / 4（S 里含有几个 T 的点，每个占 1/4）。拖区间 [a,b]，看 ν 和"均匀分布"的差别。
 <div class="row">
-<label>a = <span class="val" id="t_a_v">0.10</span><input type="range" id="t_a" min="0" max="1" step="0.01" value="0.1"></label>
-<label>b = <span class="val" id="t_b_v">0.70</span><input type="range" id="t_b" min="0" max="1" step="0.01" value="0.7"></label>
+<label>a（区间左端）= <span class="val" id="t_a_v">0.10</span><input type="range" id="t_a" min="0" max="1" step="0.01" value="0.1"></label>
+<label>b（区间右端）= <span class="val" id="t_b_v">0.70</span><input type="range" id="t_b" min="0" max="1" step="0.01" value="0.7"></label>
 </div>
 <div id="t_fig"></div><div class="out" id="t_out"></div>
+<div class="tip"><b>读图提示：</b>四个圆点是质量所在的 4 个位置（红 = 被区间盖住，灰 = 没盖住）；浅橙色是你选的区间。"|S∩T|" 的意思是"区间里含有几个 T 中的点"。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -119,20 +273,22 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 </div>
 
 <!-- ============ §2 ============ -->
-<h2>§2 随机变量、CDF 与密度</h2>
+<h2 id="sec2">§2 随机变量、CDF 与密度</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 离散时：随机变量 X 是 Ω → ℝ 的函数，期望是"概率加权平均"。连续时同一个想法，只是"加权求和"变成"加权积分"（积分就是"连续地求和"，面积）。<br>
 我们经常不关心背后的 Ω，只关心 X 的取值怎么分布。描述分布最方便的是<b>累积分布函数 CDF</b>：F(z) = P[X ≤ z]，也就是"X 不超过 z 的概率"。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑤：拖动 z，看密度的面积 = CDF 的高度</div>
+<div class="card p" id="play5"><div class="tag">🎮 动手玩⑤：拖动 z，看密度的面积 = CDF 的高度</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 选"均匀 [0,1]"，把 z 拖到 0.5：上图阴影面积 = 0.5，下图绿线在 z 处的高度也是 0.5；② 向右拖 z，阴影变大，绿线上升，最后到 1；③ 切换不同分布，看期望 E[X] 的数值（卡 2）。</div>
 选一个分布，拖动 z。左图是密度 f（阴影 = X ≤ z 的面积），右图是 CDF F(z)，两者始终相等。
 <div class="row">
-<label>分布：<select id="d_type"><option value="uni">均匀 [0,1]</option><option value="tri">三角形（密度 2x）</option><option value="gau">标准高斯 N(0,1)</option><option value="exp">指数分布 e^(−x)</option></select></label>
-<label>z = <span class="val" id="d_z_v">0.50</span><input type="range" id="d_z" min="-4" max="5" step="0.05" value="0.5"></label>
+<label>分布类型：<select id="d_type"><option value="uni">均匀 [0,1]</option><option value="tri">三角形（密度 2x）</option><option value="gau">标准高斯 N(0,1)</option><option value="exp">指数分布 e^(−x)</option></select></label>
+<label>z（"不超过 z"的那个门槛）= <span class="val" id="d_z_v">0.50</span><input type="range" id="d_z" min="-4" max="5" step="0.05" value="0.5"></label>
 </div>
 <div id="d_fig"></div><div class="out" id="d_out"></div>
+<div class="tip"><b>读图提示：</b>上图蓝线是密度 f，橙色阴影从最左到 z 的面积就是 P[X ≤ z]；下图绿线是 CDF，橙点的高度 = 阴影面积。CDF 只会向上走，从 0 升到 1。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -146,25 +302,27 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 </div>
 
 <!-- ============ §3 ============ -->
-<h2>§3 高斯随机变量（正态分布）</h2>
+<h2 id="sec3">§3 高斯随机变量（正态分布）</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 钟形曲线：身高、测量误差……大多数值挤在中间，两端迅速变少。均值 µ 决定钟的位置，方差 σ² 决定钟的胖瘦（σ 叫标准差）。<br>
 它的特殊之处：<b>两个独立高斯加起来还是高斯</b>；而且多维的高斯是"球对称"的（朝哪个方向看都一样），这是 JL 引理能成立的魔法来源。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑥：改 µ 和 σ，数面积，抽样</div>
+<div class="card p" id="play6"><div class="tag">🎮 动手玩⑥：改 µ 和 σ，数面积，抽样</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 拖 µ：钟形整体左右平移；拖 σ：σ 大钟变扁，σ 小钟变尖（卡 3）；② 保持 a=µ−σ、b=µ+σ，面积约 0.683，改成 ±2σ 约 0.954；③ 点"抽 10000 个"，蓝色直方图会贴着钟形曲线，文字里样本均值、方差接近 µ、σ²。</div>
 拖 µ、σ 看钟形怎么变；拖 a、b 看区间面积（= 概率）；点"抽样"用随机数检验样本直方图是否贴着曲线。
 <div class="row">
-<label>µ = <span class="val" id="g_m_v">0</span><input type="range" id="g_m" min="-3" max="3" step="0.1" value="0"></label>
-<label>σ = <span class="val" id="g_s_v">1</span><input type="range" id="g_s" min="0.3" max="3" step="0.1" value="1"></label>
+<label>µ（均值，钟的中心）= <span class="val" id="g_m_v">0</span><input type="range" id="g_m" min="-3" max="3" step="0.1" value="0"></label>
+<label>σ（标准差，钟的胖瘦）= <span class="val" id="g_s_v">1</span><input type="range" id="g_s" min="0.3" max="3" step="0.1" value="1"></label>
 </div>
 <div class="row">
-<label>a = <span class="val" id="g_a_v">-1</span><input type="range" id="g_a" min="-8" max="8" step="0.1" value="-1"></label>
-<label>b = <span class="val" id="g_b_v">1</span><input type="range" id="g_b" min="-8" max="8" step="0.1" value="1"></label>
+<label>a（区间左端）= <span class="val" id="g_a_v">-1</span><input type="range" id="g_a" min="-8" max="8" step="0.1" value="-1"></label>
+<label>b（区间右端）= <span class="val" id="g_b_v">1</span><input type="range" id="g_b" min="-8" max="8" step="0.1" value="1"></label>
 </div>
 <button class="b" onclick="sampG(100)">抽 100 个</button><button class="b" onclick="sampG(10000)">抽 10000 个</button><button class="b ghost" onclick="sampReset()">清空样本</button>
 <div id="g_fig"></div><div class="out" id="g_out"></div>
+<div class="tip"><b>读图提示：</b>深蓝曲线 = 密度 f，橙色阴影 = [a,b] 下的面积（即概率），绿色虚线 = 均值 µ，浅蓝柱 = 抽样得到的直方图。样本越多，浅蓝柱越贴近曲线。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -177,27 +335,33 @@ svg text{font-family:system-ui,"Microsoft YaHei",sans-serif}
 把 a=µ−σ，b=µ+σ，面积约 0.683；µ±2σ 约 0.954；µ±3σ 约 0.997（你可以验证）。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑦：面积真的是 √(2π) 吗？（归一化常数）</div>
+<div class="card p" id="play7"><div class="tag">🎮 动手玩⑦：面积真的是 √(2π) 吗？（归一化常数）</div>
+<div class="obs"><b>👀 你要观察什么：</b>拖 L（积分的范围 [−L, L]），看阴影面积从 L=1 时的约 1.71 慢慢增大，到 L=6 时几乎等于 √(2π) ≈ 2.5066；"除以 √(2π)"后的概率趋近 1。这对应卡 4 的第一条，也说明为什么密度前要乘 1/√(2π)。</div>
 曲线 e^(−x²/2) 在 [−L, L] 下的面积，随 L 增大会趋向多少？
-<div class="row"><label>L = <span class="val" id="n_L_v">1</span><input type="range" id="n_L" min="0.5" max="6" step="0.1" value="1"></label></div>
+<div class="row"><label>L（积分范围 −L 到 L）= <span class="val" id="n_L_v">1</span><input type="range" id="n_L" min="0.5" max="6" step="0.1" value="1"></label></div>
 <div id="n_fig"></div><div class="out" id="n_out"></div>
+<div class="tip"><b>读图提示：</b>蓝曲线是未乘常数的钟形 e^(−x²/2)，橙色阴影是 [−L,L] 之间的面积。看文字里"∫"的数值逐渐逼近"目标 √(2π)"。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑧：E[e^(λX²)] = 1/√(1−2λ)</div>
+<div class="card p" id="play8"><div class="tag">🎮 动手玩⑧：E[e^(λX²)] = 1/√(1−2λ)</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 选 λ=0.2，点"抽 50000 个样本"：样本平均值应接近公式值 1/√0.6 ≈ 1.29（卡 4 第二条）；② 把 λ 拖到 0.45 附近再抽几次：公式值变大（3.16），而样本平均每次差得更多，因为偶尔抽到大的 X 会让 e^(λX²) 特别大；③ λ 必须小于 1/2。</div>
 X ~ N(0,1)，抽样算平均，看是否等于公式（λ 必须小于 1/2，越接近 1/2 值爆炸得越快，样本平均也越不稳）。
-<div class="row"><label>λ = <span class="val" id="l_l_v">0.20</span><input type="range" id="l_l" min="0.02" max="0.45" step="0.01" value="0.2"></label></div>
+<div class="row"><label>λ（指数里 X² 的系数，须 &lt; 0.5）= <span class="val" id="l_l_v">0.20</span><input type="range" id="l_l" min="0.02" max="0.45" step="0.01" value="0.2"></label></div>
 <button class="b" onclick="runL()">抽 50000 个样本</button>
 <div class="out" id="l_out"></div>
+<div class="tip"><b>读图提示：</b>这个组件只有数字：粗体左边是"抽样算出的平均"，右边是"公式的理论值"，两者越接近说明公式越对。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑨：两个高斯的组合 Z = c₁X₁ + c₂X₂</div>
+<div class="card p" id="play9"><div class="tag">🎮 动手玩⑨：两个高斯的组合 Z = c₁X₁ + c₂X₂</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 保持 c=(3,4)，看右图直方图（Z 的分布）与红曲线 N(0,25) 重合，样本方差约 25，标准差约 5 = ‖c‖（卡 5）；② 改成 c=(5,0) 或 (0,5) 或 (−3,4)：方差仍是 25，因为长度 ‖c‖ 没变；③ 左图点云始终是圆形，不论 c 朝向哪里——这就是"球对称"。</div>
 X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁,X₂)，红箭头是向量 c=(c₁,c₂)。右图是 Z 的直方图，曲线是 N(0, c₁²+c₂²)。试试 c=(3,4)：方差是 9+16=25，标准差 5=‖c‖。
 <div class="row">
-<label>c₁ = <span class="val" id="z_a_v">3</span><input type="range" id="z_a" min="-4" max="4" step="0.5" value="3"></label>
-<label>c₂ = <span class="val" id="z_b_v">4</span><input type="range" id="z_b" min="-4" max="4" step="0.5" value="4"></label>
+<label>c₁（第一个系数）= <span class="val" id="z_a_v">3</span><input type="range" id="z_a" min="-4" max="4" step="0.5" value="3"></label>
+<label>c₂（第二个系数）= <span class="val" id="z_b_v">4</span><input type="range" id="z_b" min="-4" max="4" step="0.5" value="4"></label>
 </div>
 <button class="b" onclick="zResample()">重新抽样</button>
 <div id="z_fig"></div><div class="out" id="z_out"></div>
+<div class="tip"><b>读图提示：</b>左图每个小点 = 一次抽样的 (X₁,X₂)，红箭头 = 向量 c；右图浅蓝柱 = 4000 个 Z 的直方图，红曲线 = 理论的 N(0, c₁²+c₂²)。柱子贴着曲线说明公式成立。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -213,7 +377,7 @@ X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁
 </div>
 
 <!-- ============ §4 ============ -->
-<h2>§4 向量、范数、内积、投影：最简单的版本</h2>
+<h2 id="sec4">§4 向量、范数、内积、投影：最简单的版本</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 向量就是"一排数"，比如平面上的点 w=(3,4)：从原点走到那个点的箭头。<br>
@@ -222,14 +386,16 @@ X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁
 <b>两点的距离</b>就是它们之差的范数：‖v_i − v_j‖。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑩：拖动向量，观察长度、内积、投影</div>
+<div class="card p" id="play10"><div class="tag">🎮 动手玩⑩：拖动向量，观察长度、内积、投影</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 默认 w=(3,4)、u=(1,2)：长度 ‖w‖=5，内积 w·u=11（卡 6）；② 拖 u，使它与 w 垂直（如 u=(−4,3)）：内积变成 0；③ 绿色粗线 = w 在 u 方向上的"影子"，把 u 拖向 w 的方向，影子变长，等于 ‖w‖。</div>
 <div class="row">
-<label>w = (<span class="val" id="v_wx_v">3</span>,<span class="val" id="v_wy_v">4</span>)　x<input type="range" id="v_wx" min="-4" max="4" step="0.5" value="3"> y<input type="range" id="v_wy" min="-4" max="4" step="0.5" value="4"></label>
+<label>w（蓝箭头）的两个分量 = (<span class="val" id="v_wx_v">3</span>,<span class="val" id="v_wy_v">4</span>)　x（横向分量）<input type="range" id="v_wx" min="-4" max="4" step="0.5" value="3"> y（纵向分量）<input type="range" id="v_wy" min="-4" max="4" step="0.5" value="4"></label>
 </div>
 <div class="row">
-<label>u = (<span class="val" id="v_ux_v">1</span>,<span class="val" id="v_uy_v">2</span>)　x<input type="range" id="v_ux" min="-4" max="4" step="0.5" value="1"> y<input type="range" id="v_uy" min="-4" max="4" step="0.5" value="2"></label>
+<label>u（橙箭头）的两个分量 = (<span class="val" id="v_ux_v">1</span>,<span class="val" id="v_uy_v">2</span>)　x（横向分量）<input type="range" id="v_ux" min="-4" max="4" step="0.5" value="1"> y（纵向分量）<input type="range" id="v_uy" min="-4" max="4" step="0.5" value="2"></label>
 </div>
 <div id="v_fig"></div><div class="out" id="v_out"></div>
+<div class="tip"><b>读图提示：</b>蓝箭头 = w，橙箭头 = u，灰色虚线从 w 的尖端垂直落到 u 所在直线上，落点到原点的绿色粗线 = 投影长度（"影子"）。文字里依次给出长度、内积和距离。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -243,7 +409,7 @@ X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁
 </div>
 
 <!-- ============ §5 ============ -->
-<h2>§5 Johnson–Lindenstrauss 引理：随机降维</h2>
+<h2 id="sec5">§5 Johnson–Lindenstrauss 引理：随机降维</h2>
 
 <div class="card i"><div class="tag">🧠 先看直觉</div>
 你有 n 个数据点，每个点有 d 维（d 可能是一百万：比如一张图片的像素数）。很多算法随维数增长变得很慢。<br>
@@ -251,35 +417,41 @@ X₁, X₂ 是两个独立的标准高斯，左图每个点是一次抽样 (X₁
 所以：如果你只关心距离和角度（所有三角形近似保持），可以放心假设数据维数不高。
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑪：随机投影前后，点对距离对比</div>
+<div class="card p" id="play11"><div class="tag">🎮 动手玩⑪：随机投影前后，点对距离对比</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 先把 k 拖到 2~5：蓝点散得很开，很多红点跑出两条橙虚线之外（距离被扭曲）；② 把 k 逐渐拖到 100 以上：点全部收拢到绿色对角线附近，落在橙线之间的比例升到接近 100%；③ 改 d（原维数）几乎不影响结果——对应卡 7：k 与 d 无关；减小 ε 则需要更大的 k。</div>
 随机生成 n 个 d 维的点（分成几簇），用 k 个高斯随机方向投影并除以 √k。散点图：横轴 = 原距离，纵轴 = 投影后距离。点落在两条橙线（√(1±ε) 倍）之间 = 距离保持得好。拖 k 看从糟糕到良好的过程。
 <div class="row">
-<label>n = <span class="val" id="j_n_v">25</span><input type="range" id="j_n" min="5" max="40" step="1" value="25"></label>
-<label>d = <span class="val" id="j_d_v">100</span><input type="range" id="j_d" min="10" max="200" step="10" value="100"></label>
-<label>k = <span class="val" id="j_k_v">20</span><input type="range" id="j_k" min="1" max="200" step="1" value="20"></label>
-<label>ε = <span class="val" id="j_e_v">0.3</span><input type="range" id="j_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+<label>n（点数）= <span class="val" id="j_n_v">25</span><input type="range" id="j_n" min="5" max="40" step="1" value="25"></label>
+<label>d（原维数）= <span class="val" id="j_d_v">100</span><input type="range" id="j_d" min="10" max="200" step="10" value="100"></label>
+<label>k（压缩后维数）= <span class="val" id="j_k_v">20</span><input type="range" id="j_k" min="1" max="200" step="1" value="20"></label>
+<label>ε（允许误差）= <span class="val" id="j_e_v">0.3</span><input type="range" id="j_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
 </div>
 <button class="b" onclick="jBuild(true)">换一个随机矩阵 G</button>
 <div id="j_fig"></div><div class="out" id="j_out"></div>
+<div class="tip"><b>读图提示：</b>每个点 = 一对数据点；横轴是它们原来的距离，纵轴是压缩后的距离。绿线 y=x 表示"距离完全没变"，两条橙虚线是允许的误差范围（距离平方的比值在 1±ε 内）；蓝点合格，红点超出。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑫：单个向量的"平方长度"有多稳？（Z = ΣXᵢ²）</div>
+<div class="card p" id="play12"><div class="tag">🎮 动手玩⑫：单个向量的"平方长度"有多稳？（Z = ΣXᵢ²）</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 设 k=5，点"抽 4000 个 Z"：直方图又宽又歪，常常跑出橙线之外；② 把 k 拖到 200~400 再抽：直方图变窄变尖，几乎全部落在两条橙线 1−ε 与 1+ε 之间；③ 下方"频率"始终不超过"讲义的上界"（卡 8），而且 k 越大界越小。</div>
 取一个向量 w，Gw/‖w‖ 的 k 个分量都是独立标准高斯 Xᵢ，Z = ΣXᵢ² 是新长度² 乘 k / ‖w‖²，平均 = k。看 Z/k 的分布是否紧贴 1，落在 1±ε 之外的频率有多大。
 <div class="row">
-<label>k = <span class="val" id="q_k_v">50</span><input type="range" id="q_k" min="1" max="400" step="1" value="50"></label>
-<label>ε = <span class="val" id="q_e_v">0.3</span><input type="range" id="q_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+<label>k（平方的个数 = 压缩后维数）= <span class="val" id="q_k_v">50</span><input type="range" id="q_k" min="1" max="400" step="1" value="50"></label>
+<label>ε（允许的偏差比例）= <span class="val" id="q_e_v">0.3</span><input type="range" id="q_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
 </div>
 <button class="b" onclick="runQ()">抽 4000 个 Z</button>
 <div id="q_fig"></div><div class="out" id="q_out"></div>
+<div class="tip"><b>读图提示：</b>横轴是 Z/k（理想值 1，绿虚线），浅蓝柱 = 4000 次抽样的直方图，两条橙线 = 1−ε 和 1+ε。落在橙线外的比例就是"偏差概率"。改动滑块后需重新点按钮才会重画。</div>
 </div>
 
-<div class="card p"><div class="tag">🎮 动手玩⑬：到底需要多少维？k = 8 ln n / (ε²/2 − ε³/2)</div>
+<div class="card p" id="play13"><div class="tag">🎮 动手玩⑬：到底需要多少维？k = 8 ln n / (ε²/2 − ε³/2)</div>
+<div class="obs"><b>👀 你要观察什么：</b>① 拖"原维数 d"：k 的数字完全不变；② 拖 n：k 只随 ln n（对数）缓慢增大，n 从 10³ 增到 10⁶，k 才翻倍；③ 把 ε 减半：k 约变成 4 倍（1/ε²）。这就是卡 7 里 k 的公式。</div>
 <div class="row">
-<label>log₁₀ n = <span class="val" id="c_n_v">3</span><input type="range" id="c_n" min="1" max="9" step="0.5" value="3"></label>
-<label>ε = <span class="val" id="c_e_v">0.3</span><input type="range" id="c_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
-<label>原维数 log₁₀ d = <span class="val" id="c_d_v">6</span><input type="range" id="c_d" min="2" max="9" step="0.5" value="6"></label>
+<label>log₁₀ n（点数的位数，3 即 n=1000）= <span class="val" id="c_n_v">3</span><input type="range" id="c_n" min="1" max="9" step="0.5" value="3"></label>
+<label>ε（允许误差）= <span class="val" id="c_e_v">0.3</span><input type="range" id="c_e" min="0.1" max="0.9" step="0.05" value="0.3"></label>
+<label>原维数 log₁₀ d（6 即一百万维）= <span class="val" id="c_d_v">6</span><input type="range" id="c_d" min="2" max="9" step="0.5" value="6"></label>
 </div>
 <div class="out" id="c_out"></div>
+<div class="tip"><b>读图提示：</b>这个组件只有数字：粗体 k 是所需维数，"压缩比 d/k"绿字表示压缩有意义；红字 k ≥ d 表示压缩没用（原来维数太小）。</div>
 </div>
 
 <div class="card f"><div class="tag">📐 公式说人话</div>
@@ -502,7 +674,7 @@ stepper('exC',[
  '独立性：E[e^(λZ)] = ∏E[e^(λXᵢ²)] = (1−2λ)^(−k/2)（用例题 B）。所以上界 = ( e^(−2(1+ε)λ)/(1−2λ) )^(k/2)。',
  '选 λ = ε/(2(1+ε))（&lt;1/2）。代入得 ( e^(−ε)(1+ε) )^(k/2)。',
  '用 e^(−ε) ≤ 1−ε+ε²/2（泰勒展开）：(1−ε+ε²/2)(1+ε) = 1 − ε²/2 + ε³/2。再用 1+x ≤ eˣ：≤ exp(−(ε²/2−ε³/2)) 。所以 P[Z ≥ (1+ε)k] ≤ exp(−(ε²/2−ε³/2)·k/2)。',
- '另一侧 P[Z ≤ (1−ε)k] 同理（把 λ 换成 −λ）。合起来：P[|Z−k| ≥ εk] ≤ 2·exp(−(ε²/2−ε³/2)·k/2)。',
+ '另一侧 P[Z ≤ (1−ε)k]：对"Z 太小"这件事，取 e^(−λZ) ≥ e^(−λ(1−ε)k)，再做一遍 Markov 不等式，并用 E[e^(−λXᵢ²)] = (1+2λ)^(−1/2)（例题 B 里把 λ 换成 −λ 即得）；选 λ = ε/(2(1−ε))，得 ((1−ε)e^ε)^(k/2)；展开 e^ε = 1+ε+ε²/2+ε³/6+… 可得 (1−ε)e^ε = 1 − ε²/2 − ε³/3 − … ≤ 1−ε²/2 ≤ exp(−ε²/2) ≤ exp(−(ε²/2−ε³/2))，所以下尾的界也 ≤ exp(−(ε²/2−ε³/2)·k/2)。合起来：P[|Z−k| ≥ εk] ≤ 2·exp(−(ε²/2−ε³/2)·k/2)。',
  '取 k ≥ 6 ln n/(ε²/2−ε³/2)，指数 ≤ −3 ln n，得 P ≤ 2/n³。（讲义引理写 8，≥ 6，更强，所以也成立；动手玩⑫可以验证频率 ≤ 界。）',
  '<b>投影后 ‖Gw‖²/‖w‖² 是 k 个独立标准高斯的平方和，Chernoff 式的指数矩技巧给出指数级小的偏差概率——这个概率对任何 w（任何维度 d）都一样，所以 k 与 d 无关。</b>'
 ]);

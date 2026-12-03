@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L04 正交性与伴随 Â· TTIC 31150 Mathematical Toolkit</title><style>:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:200px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}}
+details.fc{background:#fff;border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:8px 14px;margin:10px 0}
+details.fc>summary{cursor:pointer;font-weight:700}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;background:#f4f8ea;border-radius:8px;padding:6px 12px;margin:8px 0;text-align:center;overflow-x:auto}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+.look{background:#e7f5ff;border:1px solid #a5d8ff;border-radius:8px;padding:6px 12px;margin:8px 0;font-size:15.5px}
+.q{margin:14px 0}
+svg.pl{touch-action:none;max-width:440px;margin:auto;cursor:crosshair}
+.fc p{margin:4px 0}
+</style></head><body><div class="wrap"><h1>Lecture 4 · 正交性与伴随</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版</div>
+<div class="hero"><b>🎯 这一课一句话</b>
+<p>上一课我们有了内积（长度和夹角）。这一课的核心想法是：<b>如果坐标轴彼此垂直、长度都是 1（正交基），一切都变得极其好算</b>——坐标就是“投影”，长度的平方就是坐标的平方和。我们还学一个万能工具 Gram–Schmidt：能把任何一组基“掰直”成正交基。最后引入<b>伴随</b>：对于线性变换 φ，有一个“镜像”φ*，把 φ 从内积的一边搬到另一边；对矩阵来说就是转置 Aᵀ。</p></div>
+<div class="toc"><a href="#gl">先备知识</a><a href="#fcard">公式卡</a><a href="#s1">1 正交</a><a href="#s2">2 投影与坐标</a><a href="#s3">3 Gram–Schmidt</a><a href="#s4">4 伴随</a><a href="#s5">5 自伴</a><a href="#ex">例题</a><a href="#quiz">自测</a><a href="#sum">小结</a></div>
+
+<div class="card" id="gl"><h2>🧰 先备知识 / 术语表</h2><div class="scroll"><table class="gl">
+<tr><td>内积 ⟨u,v⟩</td><td>对应坐标相乘再加。(1,2)·(3,1)=5。几何上 = ‖u‖‖v‖cosθ。</td></tr>
+<tr><td>范数 ‖v‖</td><td>长度 = √⟨v,v⟩。(3,4) 的长度是 5。</td></tr>
+<tr><td>单位向量</td><td>长度为 1 的向量；任何非零向量除以自己的长度就变成单位向量。</td></tr>
+<tr><td>基 / 坐标</td><td>一组“坐标轴”；坐标 = 沿各轴各走几份（见 L1）。</td></tr>
+<tr><td>转置 Aᵀ</td><td>把矩阵沿对角线翻转：[[1,2],[0,3]]ᵀ=[[1,0],[2,3]]（行变列）。</td></tr>
+<tr><td>对称矩阵</td><td>A=Aᵀ，如 [[2,1],[1,2]]。</td></tr>
+<tr><td>特征值/向量</td><td>L3：Av=λv 的 λ 与 v。</td></tr></table></div></div>
+
+<div class="card" id="fcard"><h2>📌 本课公式卡</h2>
+<details class="fc" open><summary>卡 1 · 正交：⟨u,v⟩ = 0</summary>
+<div class="fm">⟨u,v⟩ = 0　（垂直）；cos θ = ⟨u,v⟩ / (‖u‖·‖v‖)</div>
+<table class="gl"><tr><td>u, v</td><td>两个向量。</td></tr><tr><td>⟨u,v⟩</td><td>内积。</td></tr><tr><td>‖u‖‖v‖</td><td>两个长度相乘。</td></tr><tr><td>θ</td><td>两向量夹角；内积为 0 ⇒ cosθ=0 ⇒ θ=90°。</td></tr></table>
+<p><b>大白话：</b>正交 = 互相垂直 = 谁也不含对方的成分。一组两两正交的非零向量一定线性无关。</p>
+<p><b>小例子：</b>u=(1,2)，v=(−2,1)：⟨u,v⟩=1·(−2)+2·1=0，垂直。u=(1,0)，v=(1,1)：⟨u,v⟩=1，‖u‖=1，‖v‖=√2，cosθ=1/√2，θ=45°。</p>
+<p>👉 在哪玩：<a href="#s1">第 1 节</a></p></details>
+
+<details class="fc" open><summary>卡 2 · 正交基下的坐标：cᵢ = ⟨wᵢ, v⟩</summary>
+<div class="fm">v = Σᵢ cᵢ·wᵢ，cᵢ = ⟨wᵢ, v⟩；沿 w 的投影 = ⟨w,v⟩·w</div>
+<table class="gl"><tr><td>w₁…wₙ</td><td>正交基：两两垂直、长度都是 1。</td></tr><tr><td>cᵢ</td><td>v 在第 i 根轴上的坐标（也叫傅里叶系数）。</td></tr><tr><td>⟨wᵢ,v⟩</td><td>v 在 wᵢ 方向上的“影子长度”。</td></tr></table>
+<p><b>大白话：</b>坐标轴互相垂直时，想知道“沿某根轴走了几步”，只要把 v 往那根轴上投影量一下。</p>
+<p><b>小例子：</b>w₁=(1,1)/√2，w₂=(1,−1)/√2，v=(3,1)：c₁=(3+1)/√2≈2.83，c₂=(3−1)/√2≈1.41。验算 c₁w₁+c₂w₂=(2+1, 2−1)=(3,1) ✓。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节</a></p></details>
+
+<details class="fc" open><summary>卡 3 · Gram–Schmidt（掰直一组基）</summary>
+<div class="fm">u_{k+1} = v_{k+1} − Σᵢ≤ₖ ⟨wᵢ, v_{k+1}⟩·wᵢ；w_{k+1} = u_{k+1} / ‖u_{k+1}‖</div>
+<table class="gl"><tr><td>v₁…vₙ</td><td>你手里“歪”的线性无关向量。</td></tr><tr><td>wᵢ</td><td>已经得到的正交单位向量。</td></tr><tr><td>⟨wᵢ,v⟩wᵢ</td><td>v 沿 wᵢ 方向的分量（投影）。</td></tr><tr><td>u_{k+1}</td><td>把 v_{k+1} 里“已有方向”的分量全扣掉后剩下的垂直部分。</td></tr><tr><td>‖u‖</td><td>长度，用来除一下变成单位长度。</td></tr></table>
+<p><b>大白话：</b>先取第一根轴；第二根向量扣掉在第一根上的影子，剩下的就垂直了；再单位化。依次往下。</p>
+<p><b>小例子：</b>v₁=(1,1)，v₂=(1,0)：w₁=(1,1)/√2。⟨w₁,v₂⟩=1/√2，投影=(1/√2)·(1,1)/√2=(0.5,0.5)。u₂=(1,0)−(0.5,0.5)=(0.5,−0.5)，w₂=(1,−1)/√2。</p>
+<p>👉 在哪玩：<a href="#s3">第 3 节</a></p></details>
+
+<details class="fc" open><summary>卡 4 · 帕塞瓦尔恒等式</summary>
+<div class="fm">⟨u,v⟩ = Σᵢ ⟨u,wᵢ⟩·⟨wᵢ,v⟩；‖v‖² = Σᵢ cᵢ²</div>
+<table class="gl"><tr><td>u, v</td><td>任意两个向量。</td></tr><tr><td>wᵢ</td><td>任意一组正交基。</td></tr><tr><td>cᵢ</td><td>v 的坐标。</td></tr></table>
+<p><b>大白话：</b>用哪套垂直的坐标轴量，内积和长度都不变——只要轴是垂直单位的。</p>
+<p><b>小例子：</b>上面 v=(3,1)：c₁²+c₂²=8+2=10，而 ‖v‖²=9+1=10 ✓。</p>
+<p>👉 在哪玩：<a href="#s2">第 2 节（转动坐标轴）</a></p></details>
+
+<details class="fc" open><summary>卡 5 · 伴随：⟨w, φ(v)⟩ = ⟨φ*(w), v⟩</summary>
+<div class="fm">⟨w, A·v⟩ = ⟨Aᵀ·w, v⟩　（实数矩阵）</div>
+<table class="gl"><tr><td>φ</td><td>从 V 到 W 的线性变换（矩阵 A）。</td></tr><tr><td>φ*</td><td>伴随：从 W 回到 V，矩阵就是 Aᵀ。</td></tr><tr><td>v ∈ V，w ∈ W</td><td>输入空间的向量、输出空间的向量。</td></tr></table>
+<p><b>大白话：</b>想“先变换再和 w 比较”，等价于“先让 w 逆向变换再和原向量比较”。</p>
+<p><b>小例子：</b>A=[[1,2],[0,3]]，w=(1,1)，v=(2,1)：Av=(4,3)，⟨w,Av⟩=7；Aᵀw=(1,5)，⟨Aᵀw,v⟩=2+5=7 ✓。</p>
+<p>👉 在哪玩：<a href="#s4">第 4 节</a></p></details>
+
+<details class="fc" open><summary>卡 6 · 自伴（对称）矩阵：特征值为实，特征向量垂直</summary>
+<div class="fm">φ = φ*（A = Aᵀ）⇒ 特征值全是实数；不同特征值的特征向量互相正交</div>
+<table class="gl"><tr><td>φ = φ*</td><td>自伴：伴随就是自己（实矩阵时 A 对称）。</td></tr><tr><td>λ</td><td>特征值。</td></tr><tr><td>v₁,v₂</td><td>对应不同 λ 的特征向量。</td></tr></table>
+<p><b>大白话：</b>对称矩阵把空间沿“互相垂直的几根轴”拉伸，不会旋转，也不会歪着拉。</p>
+<p><b>小例子：</b>A=[[2,1],[1,2]]：λ=3 对应 (1,1)，λ=1 对应 (1,−1)，⟨(1,1),(1,−1)⟩=0 ✓。（下一课的实谱定理会证明这类矩阵总能对角化。）</p>
+<p>👉 在哪玩：<a href="#s5">第 5 节</a></p></details></div>
+
+<div class="card" id="s1"><h2>1 正交：互相垂直</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>两条马路成直角，往东走完全不会让你往北挪一步——东和北“互不干扰”。向量也一样：内积就是“两个向量有多少同向成分”，内积为 0 就是完全没有。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：拖出直角</div>
+<div class="look">👀 <b>你要观察什么：</b>拖橙色 u 和蓝色 v，看内积的正负：同向为正，反向为负，垂直恰好为 0（出现直角标记）。点“让 v ⊥ u”自动旋转 v；点“让 v ∥ u”看 cosθ=±1。对应卡 1。</div>
+<div class="ctl"><button class="alt" id="orPerp">让 v ⊥ u</button><button class="alt" id="orPar">让 v ∥ u</button></div>
+<svg id="orSvg"></svg><div class="out" id="orOut"></div>
+<div class="leg">读图提示：弧线是夹角 θ；内积 = ‖u‖‖v‖cosθ，所以夹角小于 90° 为正，大于 90° 为负。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>由 ⟨u,v⟩=‖u‖‖v‖cosθ 可得卡 1 的夹角公式。<b>命题 1.2</b>：两两正交的非零向量组线性无关。理由：若 a₁v₁+…+aₙvₙ=0，用 vⱼ 去做内积，其余项都是 0，只剩 aⱼ‖vⱼ‖²=0，所以 aⱼ=0。<b>标准正交</b>（orthonormal）= 两两正交 + 每个长度 1。</p>
+<div class="key">✨ 记住这一句：内积为 0 ⇔ 垂直；两两垂直的非零向量天然线性无关。</div></div></div>
+
+<div class="card" id="s2"><h2>2 投影与坐标：垂直轴下“量一量”就是坐标</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>阳光垂直照在地上，一根竹竿的影子长度，就是它在地面方向上的“成分”。如果坐标轴互相垂直，向量的每个坐标就是它在这根轴上的影子，不需要解方程。而且无论你把这套垂直坐标轴转到什么角度，向量的长度²都等于两个坐标的平方和。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：转动正交基</div>
+<div class="look">👀 <b>你要观察什么：</b>拖紫色 v，转动滑块 φ（正交基 w₁=橙、w₂=蓝 绕原点旋转）。虚线是垂直投影，c₁、c₂ 是影子长度。不论 φ 是多少，c₁²+c₂² 都等于 ‖v‖²，并且 Σ⟨u,wᵢ⟩⟨wᵢ,v⟩ 总是等于 ⟨u,v⟩（灰色 u=(1,2) 固定）。对应卡 2、卡 4。</div>
+<div class="ctl">φ（基转动的角度）= <input type="range" id="pjA" min="0" max="180" value="30"> <b id="pjAv">30</b>°</div>
+<svg id="pjSvg"></svg><div class="out" id="pjOut"></div>
+<div class="leg">读图提示：c₁=⟨w₁,v⟩、c₂=⟨w₂,v⟩；c₁w₁+c₂w₂ 拼回 v；平方和不随 φ 变化。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>设 v=Σcⱼwⱼ，两边与 wᵢ 做内积，正交使得除 j=i 外全为 0，只剩 ⟨wᵢ,v⟩=cᵢ（卡 2）。再把 v=Σcᵢwᵢ 代入 ⟨u,v⟩ 的一侧并拆开，就得到 Σ⟨u,wᵢ⟩⟨wᵢ,v⟩（卡 4）；令 u=v 得 ‖v‖²=Σcᵢ²。在标准基下它就是熟悉的“Σ uⱼvⱼ”，帕塞瓦尔说换任何正交基都一样。</p>
+<div class="key">✨ 记住这一句：正交基下，坐标 = 内积（投影），长度² = 坐标平方和，内积不随正交基改变。</div></div></div>
+
+<div class="card" id="s3"><h2>3 Gram–Schmidt：把歪的坐标轴掰直</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>你有两根歪着的木棍 v₁、v₂。想要两根互相垂直的：先留下 v₁（只把长度调成 1）；v₂ 在 v₁ 方向上有一段“影子”，把影子扣掉，剩下的就和 v₁ 垂直了。它们张成的平面完全没变。</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ①：一步一步掰直（平面）</div>
+<div class="look">👀 <b>你要观察什么：</b>先拖 v₁（橙）、v₂（蓝）。点“下一步”：①单位化 v₁ 得 w₁；②画出 v₂ 在 w₁ 上的投影（绿）；③v₂ 减去投影得到 u₂（红，垂直于 w₁）；④把 u₂ 单位化得 w₂。最后 w₁⊥w₂（卡 3）。</div>
+<div class="ctl"><button class="alt" id="gsPrev">← 上一步</button><button id="gsNext">下一步 →</button><button class="alt" id="gsRst">回到第 0 步</button> <b id="gsStep"></b></div>
+<svg id="gsSvg"></svg><div class="out" id="gsOut"></div>
+<div class="leg">读图提示：虚线垂线从 v₂ 的尖端落到 w₁ 所在直线；“红色 u₂ ⊥ 橙色 w₁”。</div></div>
+<div class="seg play"><div class="tag">🎮 动手玩 ②：三个向量的 Gram–Schmidt 计算器</div>
+<div class="look">👀 <b>你要观察什么：</b>每一行是一个向量（v₁,v₂,v₃），改数字后下面立刻给出 w₁,w₂,w₃，并列出 wᵢ·wⱼ 表：对角线都是 1，其余都是 0，说明标准正交。若输入的向量线性相关，会提示。</div>
+<div id="gs3In"></div><div class="scroll" id="gs3Out"></div>
+<div class="leg">读图提示：右边的“Gram 表”应该是单位矩阵；数值误差 ≈ 1e-16 显示为 0。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>归纳法：已有 w₁…wₖ 标准正交，生成同一个空间。定义 u_{k+1}=v_{k+1}−Σ⟨wᵢ,v_{k+1}⟩wᵢ，检查 ⟨u_{k+1},wⱼ⟩=⟨v_{k+1},wⱼ⟩−⟨wⱼ,v_{k+1}⟩=0。因为 v 线性无关，u 不为 0，才能除以 ‖u‖。<b>推论</b>：每个有限维内积空间都有标准正交基。</p>
+<div class="key">✨ 记住这一句：Gram–Schmidt = 逐个扣掉“在已有方向上的影子”再单位化；任何基都能这样掰直。</div></div></div>
+
+<div class="card" id="s4"><h2>4 伴随：把变换“搬到内积另一边”</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>内积 ⟨w, A v⟩ 在问：“A 把 v 变成什么后，与 w 有多同向？”伴随换了个角度：<b>让 w 逆着变换一下</b>，再和原来的 v 比较，得到的数一模一样。逆着变换用的矩阵正是 Aᵀ（实数情形）。注意 A 若是 2×3，v 在 R³，w 在 R²，Aᵀ 是 3×2，把 w 带回 R³。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：两边总相等</div>
+<div class="look">👀 <b>你要观察什么：</b>改 A 的六个数，或拖 v（R³）和 w（R²）的滑块。左边 ⟨w,Av⟩ 与右边 ⟨Aᵀw,v⟩ 永远一样（卡 5）。把 A 改成别的值也成立。</div>
+<div id="adUI"></div><div class="out" id="adOut"></div>
+<div class="leg">读图提示：A 是 2×3：φ(v)=Av 把 R³ 变到 R²；φ*(w)=Aᵀw 把 R² 变回 R³。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>⟨w,Av⟩ = wᵀAv = (Aᵀw)ᵀv = ⟨Aᵀw,v⟩。你滑动的 w 与 v 对应公式里的同名向量。一般内积空间里：每个线性变换都有<b>唯一</b>的伴随。证明用 Riesz 表示定理——线性函数 α:V→F 一定能写成 α(v)=⟨z,v⟩，z=Σα(wᵢ)wᵢ（wᵢ 是标准正交基）。复数情形用共轭转置。讲义例子：φ(f)(x)=f(2x)（[0,1]→[0,1/2]），伴随是 φ*(g)(y)=½g(y/2)，见例题 3。</p>
+<div class="key">✨ 记住这一句：伴随把 φ 从内积的右边搬到左边；实矩阵的伴随就是转置。</div></div></div>
+
+<div class="card" id="s5"><h2>5 自伴：对称矩阵的特殊礼物</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>对称矩阵（A=Aᵀ，自己就是自己的伴随）把圆压成<b>正椭圆</b>：最长轴和最短轴互相垂直，这两条轴就是特征方向，所以不会出现“歪着拉”。非对称矩阵可以把圆拉歪，特征方向不垂直，甚至有复特征值。</div>
+<div class="seg play"><div class="tag">🎮 动手玩：椭圆的轴垂直吗</div>
+<div class="look">👀 <b>你要观察什么：</b>黑色曲线是单位圆经过 A 之后的样子；橙、蓝箭头是特征向量。对称矩阵（预设前两个）时，两个箭头夹角恰为 90°，特征值全是实数。点预设的“非对称”和“旋转”，看特征向量不再垂直或消失。对应卡 6。</div>
+<div class="ctl">预设：<button class="alt" data-s="2,1,1,2">对称 [[2,1],[1,2]]</button><button class="alt" data-s="1,2,2,-1">对称 [[1,2],[2,−1]]</button><button class="alt" data-s="1,1,0,2">非对称 [[1,1],[0,2]]</button><button class="alt" data-s="0,-1,1,0">旋转</button><button class="org" id="sfSym">强制对称（c:=b）</button></div>
+<div id="sfUI"></div><svg id="sfSvg"></svg><div class="out" id="sfOut"></div>
+<div class="leg">读图提示：对称时判别式 (a−c)²+4b² 是“平方和”，永远 ≥ 0，所以特征值一定是实数。</div></div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p><b>特征值为实：</b>设 Av=λv，用 ⟨v,Av⟩ 两种方式计算：⟨v,Av⟩=λ⟨v,v⟩，又因 A 自伴，⟨v,Av⟩=⟨Av,v⟩=λ̄⟨v,v⟩，所以 λ=λ̄ 是实数。<b>特征向量垂直：</b>Av=λv，Aw=μw，λ≠μ，则 λ⟨w,v⟩=⟨w,Av⟩=⟨Aw,v⟩=μ⟨w,v⟩，(λ−μ)⟨w,v⟩=0，故 ⟨w,v⟩=0。图中“夹角 90°”就是它的数值验证。</p>
+<div class="key">✨ 记住这一句：自伴 ⇒ 特征值是实数、不同特征值的特征向量互相垂直。</div></div></div>
+
+<div class="card" id="ex"><h2>课上例题（一步一步点）</h2>
+<h3>例题 1：三维 Gram–Schmidt（v₁=(1,1,0), v₂=(1,0,1), v₃=(0,1,1)）</h3><div class="steps" id="ex1"></div>
+<h3>例题 2：傅里叶系数与帕塞瓦尔（v=(3,1)）</h3><div class="steps" id="ex2"></div>
+<h3>例题 3：函数空间的伴随（讲义例 2.4）</h3><div class="steps" id="ex3"></div></div>
+<div class="card" id="quiz"><h2>自测</h2><div id="quizBox"></div></div>
+<div class="card" id="sum"><h2>本课小结：一句话速查卡</h2><div class="scroll"><table>
+<tr><th>概念</th><th>公式</th><th>一句话</th></tr>
+<tr><td>正交</td><td>⟨u,v⟩=0</td><td>垂直；两两正交 ⇒ 线性无关</td></tr>
+<tr><td>坐标</td><td>cᵢ=⟨wᵢ,v⟩</td><td>正交基下坐标 = 投影</td></tr>
+<tr><td>Gram–Schmidt</td><td>u=v−Σ⟨wᵢ,v⟩wᵢ</td><td>扣影子再单位化</td></tr>
+<tr><td>帕塞瓦尔</td><td>‖v‖²=Σcᵢ²</td><td>换正交基，内积不变</td></tr>
+<tr><td>伴随</td><td>⟨w,φv⟩=⟨φ*w,v⟩；A→Aᵀ</td><td>变换搬到另一边</td></tr>
+<tr><td>自伴</td><td>A=Aᵀ</td><td>实特征值、特征向量垂直</td></tr></table></div>
+<div class="nav"><a href="l03-eigenvalues.html">← 上一课：L03 特征值与特征向量</a><a href="l05-spectral-theorem.html">下一课：L05 实谱定理 →</a></div></div>
+</div><script>"use strict";
+function $(id){return document.getElementById(id);}
+function f(x,d){d=d===undefined?2:d;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function Ln(x1,y1,x2,y2,c,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||1)+'"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';}
+function Ar(x1,y1,x2,y2,c,w){var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return '';var ux=dx/l,uy=dy/l,h=Math.min(11,l*0.5);
+  return Ln(x1,y1,x2-ux*h*0.6,y2-uy*h*0.6,c,w||2.5)+'<polygon points="'+x2+','+y2+' '+(x2-ux*h+uy*h*0.45)+','+(y2-uy*h-ux*h*0.45)+' '+(x2-ux*h-uy*h*0.45)+','+(y2-uy*h+ux*h*0.45)+'" fill="'+c+'"/>';}
+function Ci(x,y,r,c,s){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"'+(s?' stroke="'+s+'" stroke-width="2"':'')+'/>';}
+/* 平面坐标系：数学坐标 [-R,R] */
+function Pl(id,R,W){var s=$(id),H=W;s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('class','pl');
+  var k=W/(2*R),P={svg:s,k:k,W:W,H:H,R:R};
+  P.X=function(x){return W/2+x*k;};P.Y=function(y){return H/2-y*k;};
+  P.grid=function(){var h='';for(var i=-Math.floor(R);i<=Math.floor(R);i++){h+=Ln(P.X(i),0,P.X(i),H,i?'#e9e9e0':'#999',i?1:1.5)+Ln(0,P.Y(i),W,P.Y(i),i?'#e9e9e0':'#999',i?1:1.5);}return h;};
+  P.vec=function(x,y,c,w,x0,y0){x0=x0||0;y0=y0||0;return Ar(P.X(x0),P.Y(y0),P.X(x),P.Y(y),c,w);};
+  P.pt=function(x,y,c,r){return Ci(P.X(x),P.Y(y),r||5,c);};
+  P.h=function(q){return Ci(P.X(q.x),P.Y(q.y),9,q.c||'#2f6fed','#fff')+T(P.X(q.x)+12,P.Y(q.y)-10,q.n||'',{size:14,fill:q.c,w:700,anchor:'start'});};
+  P.poly=function(a,fill,st,op){return '<polygon points="'+a.map(function(p){return P.X(p[0])+','+P.Y(p[1]);}).join(' ')+'" fill="'+fill+'" fill-opacity="'+(op||0.3)+'" stroke="'+(st||'none')+'" stroke-width="2"/>';};
+  P.line=function(dx,dy,c,w,d){var m=3*R,l=Math.hypot(dx,dy);dx/=l;dy/=l;return Ln(P.X(-m*dx),P.Y(-m*dy),P.X(m*dx),P.Y(m*dy),c,w||2,d);};
+  P.txt=function(x,y,s,o){return T(P.X(x),P.Y(y),s,o);};
+  return P;}
+function mkDrag(P,pts,cb){var cur=-1,s=P.svg;
+  function pos(e){var r=s.getBoundingClientRect();return [(e.clientX-r.left)*P.W/r.width,(e.clientY-r.top)*P.H/r.height];}
+  function mv(e){if(cur<0)return;var p=pos(e),q=pts[cur];var x=(p[0]-P.W/2)/P.k,y=(P.H/2-p[1])/P.k;x=Math.max(-P.R,Math.min(P.R,x));y=Math.max(-P.R,Math.min(P.R,y));
+    if(!q.lockX)q.x=Math.round(x*10)/10;if(!q.lockY)q.y=Math.round(y*10)/10;cb(cur);}
+  s.addEventListener('pointerdown',function(e){var p=pos(e),best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot(P.X(q.x)-p[0],P.Y(q.y)-p[1]);if(d<bd){bd=d;best=i;}});if(bd<30){cur=best;try{s.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();mv(e);}});
+  s.addEventListener('pointermove',mv);s.addEventListener('pointerup',function(){cur=-1;});s.addEventListener('pointercancel',function(){cur=-1;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function mv2(A,v){return [A[0][0]*v[0]+A[0][1]*v[1],A[1][0]*v[0]+A[1][1]*v[1]];}
+function mmul(A,B){return A.map(function(r){return B[0].map(function(_,j){var s=0;for(var k=0;k<B.length;k++)s+=r[k]*B[k][j];return s;});});}
+function mtxt(A){return '['+A.map(function(r){return '['+r.map(function(x){return f(x,2);}).join(', ')+']';}).join(', ')+']';}
+function det2(A){return A[0][0]*A[1][1]-A[0][1]*A[1][0];}
+function eig2(A){var tr=A[0][0]+A[1][1],d=det2(A),disc=tr*tr/4-d;
+  if(disc<-1e-12)return {real:false,re:tr/2,im:Math.sqrt(-disc),l:[]};var s=Math.sqrt(Math.max(0,disc));return {real:true,l:[tr/2+s,tr/2-s]};}
+function evec(A,l){var a=A[0][0]-l,b=A[0][1],c=A[1][0],d=A[1][1]-l,v;
+  if(Math.abs(a)>1e-9||Math.abs(b)>1e-9)v=[-b,a];else if(Math.abs(c)>1e-9||Math.abs(d)>1e-9)v=[-d,c];else v=[1,0];var n=nrm(v);return [v[0]/n,v[1]/n];}
+function mat2UI(box,A,cb,lim){lim=lim||3;box=$(box);box.innerHTML='';box.className='ctl';var ins=[];
+  'abcd'.split('').forEach(function(nm,i){var r=i>>1,c=i&1,w=document.createElement('span'),inp=document.createElement('input'),b=document.createElement('b');
+    w.appendChild(document.createTextNode(nm+'='));inp.type='range';inp.min=-lim;inp.max=lim;inp.step=0.1;inp.value=A[r][c];inp.style.width='105px';b.textContent=f(A[r][c],1);
+    inp.oninput=function(){A[r][c]=+inp.value;b.textContent=f(A[r][c],1);cb();};w.appendChild(inp);w.appendChild(b);box.appendChild(w);ins.push([inp,b]);});
+  return {set:function(M){for(var i=0;i<4;i++){var r=i>>1,c=i&1;A[r][c]=M[r][c];ins[i][0].value=M[r][c];ins[i][1].textContent=f(M[r][c],1);}cb();}};}
+function mkSteps(id,steps,note){var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};$(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};show();}
+function mkQuiz(id,qs){var box=$(id);qs.forEach(function(q,i){var d=document.createElement('div');d.className='q';d.innerHTML='<b>第 '+(i+1)+' 题　</b>'+q.q;
+  var fb=document.createElement('div');fb.className='fb';var bs=[];
+  q.o.forEach(function(t,j){var b=document.createElement('button');b.className='opt';b.innerHTML=t;bs.push(b);
+    b.onclick=function(){if(d.done)return;d.done=1;bs[q.a].className='opt right';if(j!==q.a)b.className='opt wrong';fb.style.display='block';fb.innerHTML=(j===q.a?'<span class="ok">答对了！</span> ':'<span class="bad">不对。</span> ')+q.w;};d.appendChild(b);});
+  d.appendChild(fb);box.appendChild(d);});}
+
+function parse4(s){var m=s.split(',').map(Number);return [[m[0],m[1]],[m[2],m[3]]];}
+function evStr(e){return e.real?'λ₁ = <b>'+f(e.l[0],3)+'</b>，λ₂ = <b>'+f(e.l[1],3)+'</b>':'<span class="bad">没有实特征值</span>（复数 '+f(e.re,2)+' ± '+f(e.im,2)+'i）';}
+function vs(x){return '('+x.map(function(a){return f(a,3);}).join(', ')+')';}
+function arc(P,a,b,r,c){var d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;var s='';for(var i=0;i<=24;i++){var t=a+d*i/24;s+=(i?'L':'M')+P.X(r*Math.cos(t)).toFixed(1)+' '+P.Y(r*Math.sin(t)).toFixed(1);}return '<path d="'+s+'" fill="none" stroke="#555" stroke-width="2"/>';}
+function rightMark(P,a,b,sz){var ax=a[0]/nrm(a)*sz,ay=a[1]/nrm(a)*sz,bx=b[0]/nrm(b)*sz,by=b[1]/nrm(b)*sz;return P.poly([[0,0],[ax,ay],[ax+bx,ay+by],[bx,by]],'#2b8a3e','#2b8a3e',0.25);}
+/* ---- 1 正交 ---- */
+var orP=Pl('orSvg',4,440),orU={x:2,y:1,c:'#e8590c',n:'u'},orV={x:1,y:2,c:'#2f6fed',n:'v'};
+function orDraw(){
+  var u=[orU.x,orU.y],v=[orV.x,orV.y],nu=nrm(u),nv=nrm(v),s=orP.grid();
+  s+=orP.vec(u[0],u[1],'#e8590c',3)+orP.vec(v[0],v[1],'#2f6fed',3);
+  var uv=dot(u,v),o='⟨u,v⟩ = '+f(u[0],1)+'·'+f(v[0],1)+' + '+f(u[1],1)+'·'+f(v[1],1)+' = <b>'+f(uv,3)+'</b>。';
+  if(nu>0.05&&nv>0.05){var c=uv/(nu*nv);s+=arc(orP,Math.atan2(u[1],u[0]),Math.atan2(v[1],v[0]),0.8,'#555');if(Math.abs(c)<0.02)s+=rightMark(orP,u,v,0.4);
+    o+='<br>‖u‖ = '+f(nu,3)+'，‖v‖ = '+f(nv,3)+'，cosθ = ⟨u,v⟩/(‖u‖‖v‖) = <b>'+f(c,3)+'</b>，θ = <b>'+f(Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI,1)+'°</b>'+(Math.abs(c)<0.02?'。<span class="ok">垂直！内积 ≈ 0</span>':(c>0?'（锐角：内积为正）':'（钝角：内积为负）'))+'。';}
+  orP.svg.innerHTML=s+orP.h(orU)+orP.h(orV);$('orOut').innerHTML=o;
+}
+mkDrag(orP,[orU,orV],orDraw);
+$('orPerp').onclick=function(){var nu=nrm([orU.x,orU.y])||1,nv=nrm([orV.x,orV.y])||1;orV.x=-orU.y/nu*nv;orV.y=orU.x/nu*nv;orDraw();};
+$('orPar').onclick=function(){var nu=nrm([orU.x,orU.y])||1,nv=nrm([orV.x,orV.y])||1;orV.x=orU.x/nu*nv;orV.y=orU.y/nu*nv;orDraw();};orDraw();
+/* ---- 2 投影 ---- */
+var pjP=Pl('pjSvg',4,440),pjV={x:3,y:1.5,c:'#9c36b5',n:'v'},pjU=[1,2];
+function pjDraw(){
+  var a=+$('pjA').value;$('pjAv').textContent=a;var t=a*Math.PI/180,w1=[Math.cos(t),Math.sin(t)],w2=[-Math.sin(t),Math.cos(t)],v=[pjV.x,pjV.y];
+  var c1=dot(w1,v),c2=dot(w2,v),s=pjP.grid()+pjP.line(w1[0],w1[1],'#ffd8a8',2,'6 4')+pjP.line(w2[0],w2[1],'#a5c4ff',2,'6 4');
+  s+=Ln(pjP.X(v[0]),pjP.Y(v[1]),pjP.X(c1*w1[0]),pjP.Y(c1*w1[1]),'#e8590c',1.5,'4 3')+Ln(pjP.X(v[0]),pjP.Y(v[1]),pjP.X(c2*w2[0]),pjP.Y(c2*w2[1]),'#2f6fed',1.5,'4 3');
+  s+=pjP.pt(c1*w1[0],c1*w1[1],'#e8590c',5)+pjP.pt(c2*w2[0],c2*w2[1],'#2f6fed',5);
+  s+=pjP.vec(pjU[0],pjU[1],'#999',2)+pjP.txt(pjU[0]+0.3,pjU[1],'u=(1,2)',{size:12,fill:'#777',anchor:'start'});
+  s+=pjP.vec(w1[0],w1[1],'#e8590c',3.5)+pjP.vec(w2[0],w2[1],'#2f6fed',3.5)+pjP.txt(w1[0]*1.25,w1[1]*1.25,'w₁',{size:14,fill:'#e8590c',w:700})+pjP.txt(w2[0]*1.25,w2[1]*1.25,'w₂',{size:14,fill:'#2f6fed',w:700})+pjP.vec(v[0],v[1],'#9c36b5',3)+pjP.h(pjV);
+  pjP.svg.innerHTML=s;
+  var ru=dot(pjU,w1)*c1+dot(pjU,w2)*c2;
+  $('pjOut').innerHTML='v = ('+f(v[0],1)+', '+f(v[1],1)+')。 c₁ = ⟨w₁,v⟩ = <b>'+f(c1,3)+'</b>，c₂ = ⟨w₂,v⟩ = <b>'+f(c2,3)+'</b>。<br>拼回：c₁w₁+c₂w₂ = ('+f(c1*w1[0]+c2*w2[0],3)+', '+f(c1*w1[1]+c2*w2[1],3)+') = v ✓。<br>帕塞瓦尔：c₁²+c₂² = '+f(c1*c1+c2*c2,3)+'，‖v‖² = '+f(dot(v,v),3)+'。 ⟨u,v⟩ = '+f(dot(pjU,v),3)+'，Σ⟨u,wᵢ⟩⟨wᵢ,v⟩ = '+f(ru,3)+'。';
+}
+mkDrag(pjP,[pjV],pjDraw);$('pjA').oninput=pjDraw;pjDraw();
+/* ---- 3 Gram-Schmidt ---- */
+var gsP=Pl('gsSvg',4,440),gsA={x:3,y:1,c:'#e8590c',n:'v₁'},gsB={x:1,y:2.5,c:'#2f6fed',n:'v₂'},gsS=0;
+function gsDraw(){
+  var v1=[gsA.x,gsA.y],v2=[gsB.x,gsB.y],n1=nrm(v1),s=gsP.grid(),o='',names=['起点：两根歪着的向量','① 把 v₁ 单位化得 w₁','② 求 v₂ 在 w₁ 上的投影','③ v₂ 减去投影，得到垂直部分 u₂','④ 把 u₂ 单位化得 w₂'];
+  $('gsStep').textContent='第 '+gsS+' / 4 步：'+names[gsS];
+  s+=gsP.vec(v1[0],v1[1],gsS?'#f4b183':'#e8590c',3)+gsP.vec(v2[0],v2[1],'#2f6fed',3);
+  if(n1<0.05){gsP.svg.innerHTML=s+gsP.h(gsA)+gsP.h(gsB);$('gsOut').innerHTML='v₁ 太短，拖长一点。';return;}
+  var w1=[v1[0]/n1,v1[1]/n1],c=dot(w1,v2),pr=[c*w1[0],c*w1[1]],u2=[v2[0]-pr[0],v2[1]-pr[1]],n2=nrm(u2),w2=n2>1e-6?[u2[0]/n2,u2[1]/n2]:null;
+  o='v₁ = '+vs(v1)+'，v₂ = '+vs(v2)+'，cos(夹角) = '+f(dot(v1,v2)/(n1*nrm(v2)||1),3)+'。';
+  if(gsS>=1){s+='<circle cx="'+gsP.X(0)+'" cy="'+gsP.Y(0)+'" r="'+gsP.k+'" fill="none" stroke="#ccc" stroke-dasharray="4 4"/>'+gsP.vec(w1[0],w1[1],'#c2410c',4);o='w₁ = v₁/‖v₁‖ = '+vs(v1)+' / '+f(n1,3)+' = <b>'+vs(w1)+'</b>，长度 = '+f(nrm(w1),3)+'。';}
+  if(gsS>=2){s+=Ln(gsP.X(v2[0]),gsP.Y(v2[1]),gsP.X(pr[0]),gsP.Y(pr[1]),'#2b8a3e',1.5,'4 3')+gsP.vec(pr[0],pr[1],'#2b8a3e',4);o='⟨w₁,v₂⟩ = <b>'+f(c,3)+'</b>；投影 = ⟨w₁,v₂⟩·w₁ = <b>'+vs(pr)+'</b>（v₂ 在 w₁ 方向上的“影子”）。';}
+  if(gsS>=3){s+=gsP.vec(u2[0],u2[1],'#c92a2a',4)+gsP.vec(v2[0],v2[1],'#c92a2a',1.5,pr[0],pr[1]);o='u₂ = v₂ − 投影 = <b>'+vs(u2)+'</b>；检查 ⟨w₁,u₂⟩ = <b>'+f(dot(w1,u2),4)+'</b>（≈0，垂直 ✓）。'+(n2<0.05?'<br><span class="bad">u₂ 几乎为 0：v₁、v₂ 几乎共线（线性相关），没法掰直。</span>':'');}
+  if(gsS>=4&&w2){s+=gsP.vec(w2[0],w2[1],'#9c36b5',4)+rightMark(gsP,w1,w2,0.4);o='w₂ = u₂/‖u₂‖ = <b>'+vs(w2)+'</b>（‖u₂‖='+f(n2,3)+'）。检查 ⟨w₁,w₂⟩ = <b>'+f(dot(w1,w2),4)+'</b>，‖w₁‖=‖w₂‖=1：标准正交 ✓。';}
+  gsP.svg.innerHTML=s+gsP.h(gsA)+gsP.h(gsB);$('gsOut').innerHTML=o;$('gsPrev').disabled=gsS===0;$('gsNext').disabled=gsS===4;
+}
+mkDrag(gsP,[gsA,gsB],gsDraw);$('gsNext').onclick=function(){if(gsS<4){gsS++;gsDraw();}};$('gsPrev').onclick=function(){if(gsS>0){gsS--;gsDraw();}};$('gsRst').onclick=function(){gsS=0;gsDraw();};gsDraw();
+function gs(V){var W=[];for(var i=0;i<V.length;i++){var u=V[i].slice();W.forEach(function(w){var c=dot(w,V[i]);for(var k=0;k<u.length;k++)u[k]-=c*w[k];});var n=nrm(u);if(n<1e-9)return {fail:i};W.push(u.map(function(x){return x/n;}));}return {W:W};}
+var g3V=[[1,1,0],[1,0,1],[0,1,1]];
+(function(){var h='<table class="mat">';for(var i=0;i<3;i++){h+='<tr><th>v'+(i+1)+'</th>';for(var j=0;j<3;j++)h+='<td><input type="number" step="any" value="'+g3V[i][j]+'" style="width:60px" data-i="'+i+'" data-j="'+j+'"></td>';h+='</tr>';}$('gs3In').innerHTML=h+'</table>';})();
+function g3Run(){
+  var r=gs(g3V),h='';
+  if(r.fail!==undefined){$('gs3Out').innerHTML='<span class="bad">v'+(r.fail+1)+' 能被前面的向量拼出来（线性相关），扣完影子后变成 0，无法继续。</span>';return;}
+  h='<table class="mat"><tr><th></th><th>wᵢ（标准正交基）</th><th>wᵢ·w₁</th><th>wᵢ·w₂</th><th>wᵢ·w₃</th></tr>';
+  r.W.forEach(function(w,i){h+='<tr><th>w'+(i+1)+'</th><td style="width:auto;white-space:nowrap">'+vs(w)+'</td>';r.W.forEach(function(x){var d=dot(w,x);h+='<td'+(Math.abs(d)<1e-9?'':' style="background:#d3f9d8"')+'>'+f(Math.abs(d)<1e-9?0:d,3)+'</td>';});h+='</tr>';});
+  $('gs3Out').innerHTML=h+'</table>';
+}
+Array.prototype.forEach.call(document.querySelectorAll('#gs3In input'),function(inp){inp.oninput=function(){g3V[+inp.getAttribute('data-i')][+inp.getAttribute('data-j')]=+inp.value;g3Run();};});g3Run();
+/* ---- 4 伴随 ---- */
+var adA=[[1,2,0],[0,1,3]],adv=[1,2,-1],adw=[1,-1];
+(function(){var box=$('adUI'),h='<table class="mat"><tr><th>A (2×3)</th><td colspan="3" style="width:auto">'+'</td></tr>';
+  var t='<div class="ctl">A = ';for(var i=0;i<2;i++){t+='<span style="display:inline-block;margin-right:10px">';for(var j=0;j<3;j++)t+='<input type="number" step="any" style="width:56px" value="'+adA[i][j]+'" data-r="'+i+'" data-c="'+j+'"> ';t+='</span>';}t+='</div>';
+  t+='<div class="ctl">v∈R³：';for(var k=0;k<3;k++)t+='v'+(k+1)+'=<input type="range" min="-3" max="3" step="0.5" value="'+adv[k]+'" data-v="'+k+'"><b id="adv'+k+'"></b> ';t+='</div><div class="ctl">w∈R²：';for(var m=0;m<2;m++)t+='w'+(m+1)+'=<input type="range" min="-3" max="3" step="0.5" value="'+adw[m]+'" data-w="'+m+'"><b id="adw'+m+'"></b> ';t+='</div>';box.innerHTML=t;
+  Array.prototype.forEach.call(box.querySelectorAll('input'),function(x){x.oninput=function(){if(x.hasAttribute('data-r'))adA[+x.getAttribute('data-r')][+x.getAttribute('data-c')]=+x.value;else if(x.hasAttribute('data-v'))adv[+x.getAttribute('data-v')]=+x.value;else adw[+x.getAttribute('data-w')]=+x.value;adDraw();};});})();
+function adDraw(){
+  for(var k=0;k<3;k++)$('adv'+k).textContent=adv[k];for(var m=0;m<2;m++)$('adw'+m).textContent=adw[m];
+  var Av=adA.map(function(r){return dot(r,adv);}),At=[0,1,2].map(function(j){return adA[0][j]*adw[0]+adA[1][j]*adw[1];}),L=dot(adw,Av),R=dot(At,adv);
+  $('adOut').innerHTML='A·v = '+vs(Av)+'，所以 ⟨w, Av⟩ = '+f(adw[0],1)+'·'+f(Av[0],2)+' + '+f(adw[1],1)+'·'+f(Av[1],2)+' = <b>'+f(L,3)+'</b>。<br>Aᵀ·w = '+vs(At)+'（Aᵀ 是 3×2：第 j 行是 A 的第 j 列），所以 ⟨Aᵀw, v⟩ = <b>'+f(R,3)+'</b>。<br>'+(Math.abs(L-R)<1e-9?'<span class="ok">两边相等 ✓</span>':'<span class="bad">不相等</span>');
+}
+adDraw();
+/* ---- 5 自伴 ---- */
+var sfA=[[2,1],[1,2]],sfP=Pl('sfSvg',4,440),sfUI;
+function sfDraw(){
+  var A=sfA,e=eig2(A),s=sfP.grid()+'<circle cx="'+sfP.X(0)+'" cy="'+sfP.Y(0)+'" r="'+sfP.k+'" fill="none" stroke="#bbb" stroke-dasharray="4 4"/>',d='',i;
+  for(i=0;i<=120;i++){var t=2*Math.PI*i/120,p=mv2(A,[Math.cos(t),Math.sin(t)]);d+=(i?'L':'M')+sfP.X(p[0]).toFixed(1)+' '+sfP.Y(p[1]).toFixed(1);}
+  s+='<path d="'+d+'" fill="#2f6fed" fill-opacity=".08" stroke="#222" stroke-width="2.5"/>';
+  var sym=Math.abs(A[0][1]-A[1][0])<1e-6,o='A = '+mtxt(A)+'：'+(sym?'<span class="ok">对称（自伴）</span>':'<span class="bad">不对称</span>')+'。特征值：'+evStr(e)+'。';
+  if(e.real){
+    var distinct=Math.abs(e.l[0]-e.l[1])>1e-9,u1=evec(A,e.l[0]),u2=distinct?evec(A,e.l[1]):[-u1[1],u1[0]];
+    s+=sfP.vec(u1[0]*Math.min(3.5,Math.max(1,Math.abs(e.l[0]))),u1[1]*Math.min(3.5,Math.max(1,Math.abs(e.l[0]))),'#e8590c',3.5)+sfP.vec(u2[0]*Math.min(3.5,Math.max(1,Math.abs(e.l[1]))),u2[1]*Math.min(3.5,Math.max(1,Math.abs(e.l[1]))),'#2f6fed',3.5);
+    var c=dot(u1,u2);o+='<br>特征向量 u₁='+vs(u1)+'（橙），u₂='+vs(u2)+'（蓝）；⟨u₁,u₂⟩ = <b>'+f(c,3)+'</b>，夹角 = <b>'+f(Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI,1)+'°</b>'+(Math.abs(c)<1e-6?' <span class="ok">（垂直 ✓）</span>':(distinct?' <span class="bad">（不垂直）</span>':''))+'。';
+    if(!distinct)o+='<br>两个特征值相同，任选一对垂直方向即可。';
+  }else o+='<br>没有实特征向量（圆被旋转扭曲了）。';
+  if(sym)o+='<br>判别式 (a−c)²+4b² = '+f(Math.pow(A[0][0]-A[1][1],2)+4*A[0][1]*A[0][1],3)+' ≥ 0，所以特征值一定是实数。';
+  sfP.svg.innerHTML=s;$('sfOut').innerHTML=o;
+}
+sfUI=mat2UI('sfUI',sfA,sfDraw,3);
+Array.prototype.forEach.call(document.querySelectorAll('[data-s]'),function(b){b.onclick=function(){var m=b.getAttribute('data-s').split(',').map(Number);sfUI.set([[m[0],m[1]],[m[2],m[3]]]);};});
+$('sfSym').onclick=function(){sfUI.set([[sfA[0][0],sfA[0][1]],[sfA[0][1],sfA[1][1]]]);};sfDraw();
+/* ---- 例题 ---- */
+mkSteps('ex1',[
+ {t:'输入三个线性无关的向量 v₁=(1,1,0)，v₂=(1,0,1)，v₃=(0,1,1)。',v:function(){return '先求 w₁ = v₁/‖v₁‖：‖v₁‖=√2。';}},
+ {t:'w₁ = v₁/‖v₁‖。',v:function(){var r=gs([[1,1,0]]);return 'w₁ = <b>'+vs(r.W[0])+'</b>。';}},
+ {t:'扣掉 v₂ 在 w₁ 方向的影子，再单位化。',v:function(){var w1=gs([[1,1,0]]).W[0],c=dot(w1,[1,0,1]),u=[1-c*w1[0],0-c*w1[1],1-c*w1[2]];return '⟨w₁,v₂⟩ = '+f(c,3)+'；u₂ = v₂ − '+f(c,3)+'·w₁ = '+vs(u)+'；‖u₂‖ = '+f(nrm(u),3)+'；w₂ = <b>'+vs(u.map(function(x){return x/nrm(u);}))+'</b>。';}},
+ {t:'v₃ 要同时扣掉 w₁、w₂ 两个方向的影子，再单位化。',v:function(){var r=gs([[1,1,0],[1,0,1],[0,1,1]]),W=r.W,v3=[0,1,1],c1=dot(W[0],v3),c2=dot(W[1],v3),u=[0,1,2].map(function(k){return v3[k]-c1*W[0][k]-c2*W[1][k];});return '⟨w₁,v₃⟩='+f(c1,3)+'，⟨w₂,v₃⟩='+f(c2,3)+'；u₃ = '+vs(u)+'；w₃ = <b>'+vs(W[2])+'</b>。';}},
+ {t:'验证：任意两个 wᵢ 的内积都是 0，每个长度是 1。',v:function(){var W=gs([[1,1,0],[1,0,1],[0,1,1]]).W;return 'w₁·w₂ = '+f(dot(W[0],W[1]),4)+'，w₁·w₃ = '+f(dot(W[0],W[2]),4)+'，w₂·w₃ = '+f(dot(W[1],W[2]),4)+'，‖w₃‖ = '+f(nrm(W[2]),4)+'。';}}
+],'Gram–Schmidt 每一步都只是“减去在已有方向上的影子，再除以长度”。');
+mkSteps('ex2',[
+ {t:'取标准正交基 w₁=(1,1)/√2，w₂=(1,−1)/√2，向量 v=(3,1)。'},
+ {t:'傅里叶系数就是内积：cᵢ=⟨wᵢ,v⟩。',v:function(){var s=Math.SQRT2;return 'c₁ = (3+1)/√2 = <b>'+f(4/s,3)+'</b>，c₂ = (3−1)/√2 = <b>'+f(2/s,3)+'</b>。';}},
+ {t:'验证 v = c₁w₁ + c₂w₂。',v:function(){var s=Math.SQRT2,c1=4/s,c2=2/s;return 'c₁w₁+c₂w₂ = ('+f((c1+c2)/s,3)+', '+f((c1-c2)/s,3)+') = (3, 1) ✓。';}},
+ {t:'帕塞瓦尔：长度²等于系数平方和；内积也可以用系数算。取 u=(1,2)。',v:function(){var s=Math.SQRT2,c1=4/s,c2=2/s,a1=3/s,a2=-1/s;return 'c₁²+c₂² = '+f(c1*c1,2)+' + '+f(c2*c2,2)+' = <b>'+f(c1*c1+c2*c2,2)+'</b> = ‖v‖² = 9+1 ✓。<br>⟨u,w₁⟩=3/√2，⟨u,w₂⟩=−1/√2：Σ⟨u,wᵢ⟩⟨wᵢ,v⟩ = '+f(a1*c1+a2*c2,2)+' = ⟨u,v⟩ = 1·3+2·1 = 5 ✓。';}}
+],'在正交基里，系数就是内积；换任何正交基，长度和内积都不变。');
+mkSteps('ex3',[
+ {t:'V=[0,1] 上的函数，内积 ⟨f₁,f₂⟩=∫₀¹ f₁f₂dx；W=[0,1/2] 上的函数，内积 ⟨g₁,g₂⟩=∫₀^½ g₁g₂dx。φ(f)(x)=f(2x)（把图形压窄一半）。'},
+ {t:'取例子 f(x)=x，g(x)=1，算 ⟨g, φ(f)⟩ = ∫₀^½ 1·(2x) dx（程序用 1000 个小矩形近似积分）。',v:function(){var s=0,n=1000;for(var i=0;i<n;i++){var x=(i+0.5)*0.5/n;s+=2*x*0.5/n;}return '数值积分结果 = <b>'+f(s,5)+'</b>（精确值 1/4）。';}},
+ {t:'猜伴随：换元 u=2x，dx=du/2，⟨g,φf⟩=∫₀¹ g(u/2)·f(u)·(1/2) du，所以 φ*(g)(y) = ½·g(y/2)。'},
+ {t:'验证 ⟨φ*(g), f⟩ = ∫₀¹ ½·g(y/2)·f(y) dy。',v:function(){var s=0,n=1000;for(var i=0;i<n;i++){var y=(i+0.5)/n;s+=0.5*1*y/n;}return '= ∫₀¹ ½·y dy ≈ <b>'+f(s,5)+'</b>，与上一步的 0.25000 相同 ✓。这就是 ⟨g,φf⟩=⟨φ*g,f⟩。';}}
+],'伴随不一定是转置：在函数空间里它是“换元后带系数”的变换，但永远满足 ⟨w,φv⟩=⟨φ*w,v⟩。');
+mkQuiz('quizBox',[
+ {q:'u=(1,2)，v=(2,−1)，它们的关系是？',o:['平行','垂直','夹角是锐角','夹角是钝角'],a:1,w:'⟨u,v⟩=1·2+2·(−1)=0，内积为 0 ⇒ 垂直。'},
+ {q:'用 Gram–Schmidt：v₁=(3,4)，v₂=(1,0)。w₁=(0.6,0.8)，u₂ = v₂ − ⟨w₁,v₂⟩w₁ = ？',o:['(0.64, −0.48)','(0.4, −0.8)','(1, 0)','(−0.64, 0.48)'],a:0,w:'⟨w₁,v₂⟩=0.6，投影=0.6·(0.6,0.8)=(0.36,0.48)，u₂=(1,0)−(0.36,0.48)=(0.64,−0.48)；检查 0.6·0.64+0.8·(−0.48)=0 ✓。'},
+ {q:'实矩阵 A=[[1,2],[3,4]]（标准内积）的伴随矩阵是？',o:['[[1,2],[3,4]]','[[4,−2],[−3,1]]','[[1,3],[2,4]]','[[4,3],[2,1]]'],a:2,w:'实数情形伴随就是转置 Aᵀ：行变列，得 [[1,3],[2,4]]。'}
+]);
+</script></body></html>

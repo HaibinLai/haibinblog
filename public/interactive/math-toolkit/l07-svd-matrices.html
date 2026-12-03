@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L07 矩阵的 SVD 与低秩近似 · TTIC 31150 Mathematical Toolkit</title>
+<style>
+:root{--bg:#fafaf7;--blue:#2f6fed;--orange:#e8590c;--ok:#2b8a3e;--bad:#c92a2a;--line:#dcdcd2;--ink:#222}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:16.5px;line-height:1.7}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:10px 0 4px}
+h2{font-size:23px;margin:0 0 10px;color:var(--blue)}
+h3{font-size:18px;margin:14px 0 6px}
+.hero{background:linear-gradient(135deg,#e7efff,#fff4e8);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.hero p{margin:6px 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.toc a{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:2px 12px;color:var(--blue);text-decoration:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.seg{border-left:5px solid var(--blue);padding:4px 0 4px 14px;margin:12px 0}
+.seg.play{border-color:var(--orange)}
+.seg.math{border-color:var(--ok)}
+.seg>.tag{font-weight:700;margin-bottom:4px}
+.key{background:#fff3bf;border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid #f1d96b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button{font:inherit;font-size:15px;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+button.org{background:var(--orange)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(1.08)}
+input[type=range]{width:180px;max-width:100%}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+svg{width:100%;height:auto;display:block;background:#fcfcfa;border:1px solid var(--line);border-radius:8px}
+.out{background:#f3f6fd;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.out b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef2fb}
+.scroll{overflow-x:auto}
+code,.m{font-family:Consolas,"Courier New",monospace;background:#f1f1ea;padding:0 4px;border-radius:4px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.chip{display:inline-block;border:2px solid var(--blue);border-radius:8px;padding:2px 12px;margin:2px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--blue);color:#fff}
+.steps .box{background:#f8f8f3;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;min-height:60px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);margin:5px 0;border-radius:8px;padding:6px 12px}
+.opt.right{background:#d3f9d8;border-color:var(--ok)}.opt.wrong{background:#ffe3e3;border-color:var(--bad)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:8px;background:#f1f3f5;display:none}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.nav a,.nav span{padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);text-decoration:none}
+.nav span{color:#999}
+.leg{font-size:14px;color:#555}
+.sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px}
+.mat td{text-align:center;width:34px;font-family:Consolas,monospace}
+.mx{display:inline-block;vertical-align:middle;border-left:2px solid #555;border-right:2px solid #555;border-radius:6px;padding:0 6px;margin:0 4px;font-family:Consolas,monospace;font-size:15px;line-height:1.35}
+.mx div{white-space:pre}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fc{border:1px solid var(--line);border-left:5px solid #1b4fb8;border-radius:10px;padding:8px 14px;margin:12px 0;background:#fffefa}
+.fc summary{font-weight:700;cursor:pointer;font-size:17px;color:#1b4fb8}
+.fm{font-family:Consolas,"Courier New",monospace;font-size:18px;font-weight:700;color:#1b4fb8;text-align:center;background:#eef3ff;padding:6px 8px;border-radius:8px;margin:8px 0;overflow-x:auto}
+.fc table{margin:6px 0}.fc td:first-child{white-space:nowrap;font-family:Consolas,monospace;width:1%}
+.obs{background:#fff8e6;border:1px solid #f1d96b;border-radius:8px;padding:6px 12px;margin:6px 0;font-size:15.5px}
+.gl td:first-child{white-space:nowrap;font-weight:700;width:1%}
+@media(max-width:560px){body{font-size:16px}.wrap{padding:10px}.g2{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lecture 7 · 矩阵的 SVD 与低秩近似</h1>
+<div class="leg">TTIC 31150 Mathematical Toolkit · 给基础薄弱同学的“先玩再算”版（简版）</div>
+
+<div class="hero">
+<b>🎯 这一课一句话</b>
+<p>上一课我们知道：任何矩阵 = 若干块“秩 1 积木”之和。这一课把它写成三个矩阵相乘 <b>A = W·Σ·Vᵀ</b>（方便计算机处理），然后回答一个很实用的问题：<b>如果我只保留 k 块最重的积木，能还原出多像的矩阵？</b>——这就是图像压缩、数据降噪的原理。</p>
+<p>结论非常漂亮：保留前 k 块就是<b>最优</b>的，而且误差正好等于“第一块被丢掉的积木的重量 σₖ₊₁”。</p>
+</div>
+
+<div class="card" id="pre">
+<h2>🧰 先备知识 / 术语表</h2>
+<div class="scroll"><table class="gl">
+<tr><td>奇异值分解 SVD（上节课）</td><td>A=Σσᵢwᵢvᵢᵀ：σᵢ 是积木重量（从大到小），wᵢ 是输出方向，vᵢ 是输入方向，wᵢ 之间、vᵢ 之间都两两垂直、长度为 1。</td></tr>
+<tr><td>矩阵形状 m×n</td><td>m 行 n 列。(m×r)·(r×n) 能乘，结果是 m×n：中间的 r 要相同。</td></tr>
+<tr><td>对角矩阵 Σ</td><td>只有对角线上有数、其他都是 0 的矩阵，如 diag(5,3)=[[5,0],[0,3]]。</td></tr>
+<tr><td>酉/正交矩阵 U</td><td>各列两两垂直且长度为 1 的方阵（实数时叫正交矩阵）。性质：UᵀU=I（单位矩阵，对角线全 1），所以它只“旋转/翻转”，不改变长度。</td></tr>
+<tr><td>范数 Norm</td><td>衡量“大小”的数。向量的长度 ‖v‖=√(各分量平方和)。矩阵有两种常用的：谱范数 ‖M‖₂=“M 最多能把单位向量拉长多少倍”，Frobenius 范数 ‖M‖_F=√(所有元素平方和)。</td></tr>
+<tr><td>秩 Rank</td><td>矩阵里“真正独立的积木块数”；rank≤k 就是“最多 k 块积木”。</td></tr>
+<tr><td>低秩近似</td><td>用秩不超过 k 的矩阵 B 去逼近 A，让 A−B 尽量小。</td></tr>
+</table></div>
+</div>
+
+<div class="card" id="fcards">
+<h2>📌 本课公式卡（先看懂这些，再去玩）</h2>
+<p class="leg">小例子：A=diag(3,2,1)=[[3,0,0],[0,2,0],[0,0,1]]。它的 σ=3,2,1，wᵢ=vᵢ=第 i 个坐标轴方向。</p>
+
+<details class="fc" open><summary>公式 1：瘦版 SVD　A = W·Σ·Vᵀ</summary>
+<div class="fm">A(m×n) = W(m×r) · Σ(r×r) · Vᵀ(r×n)</div>
+<table><tr><td>A</td><td>m×n 的原矩阵（m 行 n 列）</td></tr><tr><td>r</td><td>A 的秩 = 非零奇异值个数</td></tr><tr><td>W</td><td>m×r，第 i 列是左奇异向量 wᵢ</td></tr><tr><td>Σ</td><td>r×r 对角矩阵，对角线是 σ₁≥…≥σᵣ&gt;0</td></tr><tr><td>V</td><td>n×r，第 i 列是右奇异向量 vᵢ；Vᵀ 是它的转置（第 i 行是 vᵢᵀ）</td></tr></table>
+<p><b>大白话：</b>把“Σσᵢwᵢvᵢᵀ”整理成三个矩阵连乘：左边一排“输出方向”，中间“重量”，右边一排“输入方向”。</p>
+<p><b>数字例子：</b>A=diag(3,2,1)：W=V=I(3×3)，Σ=diag(3,2,1)，W·Σ·Vᵀ=A。第一块积木 σ₁w₁v₁ᵀ=3·(1,0,0)ᵀ(1,0,0)=[[3,0,0],[0,0,0],[0,0,0]]。</p>
+<p><b>在哪玩：</b><a href="#s1">小节 1 游戏①</a>。</p></details>
+
+<details class="fc" open><summary>公式 2：完整版 SVD（把 W、V 补成方阵）</summary>
+<div class="fm">A = Wₘ · Σ′ · Vₙᵀ，Wₘ 是 m×m，Vₙ 是 n×n，Σ′ 是 m×n</div>
+<table><tr><td>Wₘ</td><td>在 W 后面再补 m−r 列，使 m 个列还是互相垂直、长度 1（正交矩阵）</td></tr><tr><td>Vₙ</td><td>同理补成 n×n</td></tr><tr><td>Σ′</td><td>m×n：前 r 个对角元是 σᵢ，其余全是 0</td></tr><tr><td>WₘᵀWₘ=I</td><td>方阵的“列垂直”等价于“转置就是逆”</td></tr></table>
+<p><b>大白话：</b>瘦版只保留有用的积木；完整版多补几根“没人用”的垂直方向，让两边都变成方阵，写起来整齐。</p>
+<p><b>数字例子：</b>2×3 矩阵 A=[[1,1,0],[0,1,1]]（见例题 1）：瘦版 V 是 3×2，完整版补上第 3 列 (1,−1,1)/√3，Σ′ 是 2×3=[[√3,0,0],[0,1,0]]。</p>
+<p><b>在哪玩：</b><a href="#s1">小节 1 游戏①</a> 的下半部分。</p></details>
+
+<details class="fc" open><summary>公式 3：只保留前 k 块积木</summary>
+<div class="fm">Aₖ = Σᵢ₌₁ᵏ σᵢ·wᵢvᵢᵀ</div>
+<table><tr><td>k</td><td>你选的“保留几块积木”（k&lt;r）</td></tr><tr><td>Aₖ</td><td>A 的秩 k 近似（rank 不超过 k）</td></tr><tr><td>σᵢ·wᵢvᵢᵀ</td><td>第 i 块积木（σ 大的在前）</td></tr></table>
+<p><b>大白话：</b>只留最重的 k 块，扔掉小的零碎。</p>
+<p><b>数字例子：</b>A=diag(3,2,1)，k=1：A₁=[[3,0,0],[0,0,0],[0,0,0]]；k=2：A₂=diag(3,2,0)。</p>
+<p><b>在哪玩：</b><a href="#s2">小节 2 游戏②</a>（k 滑块）。</p></details>
+
+<details class="fc" open><summary>公式 4：误差有多大？</summary>
+<div class="fm">‖A − Aₖ‖₂ = σₖ₊₁　　‖A − Aₖ‖_F = √(σₖ₊₁² + … + σᵣ²)　　‖M‖₂ = σ₁</div>
+<table><tr><td>‖·‖₂</td><td>谱范数：矩阵能把单位向量拉长的最大倍数（=最大奇异值）</td></tr><tr><td>‖·‖_F</td><td>Frobenius 范数：所有元素平方和的平方根</td></tr><tr><td>σₖ₊₁</td><td>被丢掉的积木里最重的那块的重量</td></tr><tr><td>σₖ₊₁²+…+σᵣ²</td><td>所有被丢掉的积木重量平方加起来</td></tr></table>
+<p><b>大白话：</b>误差只看被丢掉的积木：谱范数看最大一块，Frobenius 看总体能量。</p>
+<p><b>数字例子：</b>A=diag(3,2,1)，k=1：A−A₁=diag(0,2,1)。最多拉长 2 倍（取 e₂），所以谱范数=σ₂=2；Frobenius=√(4+1)=√5≈2.236。</p>
+<p><b>在哪玩：</b><a href="#s2">小节 2 游戏②</a>，输出框里的“实测误差”与“公式值”会对上。</p></details>
+
+<details class="fc" open><summary>公式 5：Aₖ 是最优的（Eckart–Young 型结论）</summary>
+<div class="fm">对任何 rank(B) ≤ k：‖A − B‖₂ ≥ σₖ₊₁ = ‖A − Aₖ‖₂</div>
+<table><tr><td>B</td><td>任何一个你能想到的、秩不超过 k 的矩阵</td></tr><tr><td>≥</td><td>“至少”：没有任何 B 能做得比 Aₖ 更好</td></tr></table>
+<p><b>大白话：</b>想用 k 块积木逼近 A，最优选择就是“留最重的 k 块”，别的选法最多打个平手。</p>
+<p><b>数字例子：</b>A=diag(3,2,1)，k=1，任取 B=[[4,1,0],[0,0,0],[0,0,0]]：‖A−B‖₂ 一定 ≥2（例题 3 给出原因）。</p>
+<p><b>在哪玩：</b><a href="#s3">小节 3 游戏③</a>：随机挑很多 B，没有一个能低于橙线。</p></details>
+</div>
+
+<div class="toc">
+<a href="#pre">先备知识</a><a href="#fcards">公式卡</a><a href="#s1">1 三个矩阵相乘</a><a href="#s2">2 图像压缩</a><a href="#s3">3 谁是最优</a><a href="#ex">课上例题</a><a href="#quiz">自测</a><a href="#sum">小结</a>
+</div>
+
+<!-- ===== 1 ===== -->
+<div class="card" id="s1">
+<h2>1 A = W·Σ·Vᵀ：三个矩阵拼起来</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+把 SVD 想成一条流水线：输入向量先被 Vᵀ“量出在每根输入轴上有多少”，再被 Σ“按重量放大”，最后被 W“摆到输出轴的方向上”。瘦版只保留有用的 r 条轴；完整版把没用的轴也补上，让 W、V 成为方阵。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ①：改形状，真的做一遍 SVD</div>
+<div class="obs">👀 <b>你要观察什么：</b>拖 m、n（A 有几行几列）和 r（秩）。看上排“瘦版”三个矩阵的形状如何随之变化（公式卡 1），下排“完整版”如何补成方阵（公式卡 2）。输出框里程序对一个随机的、秩恰为 r 的 m×n 矩阵做了真正的 SVD：数出的非零奇异值个数应当等于 r，重建误差≈0。</div>
+<div class="ctl">m（行数）= <input type="range" id="s7m" min="2" max="8" value="5" oninput="c1()"> <b id="s7mv"></b>　n（列数）= <input type="range" id="s7n" min="2" max="8" value="3" oninput="c1()"> <b id="s7nv"></b>　r（秩）= <input type="range" id="s7r" min="1" max="8" value="2" oninput="c1()"> <b id="s7rv"></b>　<button class="alt" onclick="c1()">换一个随机矩阵</button></div>
+<svg id="c1Svg" viewBox="0 0 600 300"></svg>
+<div class="leg">读图提示：蓝=W（左奇异向量），橙对角=Σ（重量），绿=Vᵀ（右奇异向量），灰=A。方块大小就是真实的行列数。r 会自动不超过 min(m,n)。</div>
+<div class="out" id="c1Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>瘦版：W 是 m×r，Σ 是 r×r，V 是 n×r，乘起来 (m×r)(r×r)(r×n)=m×n ✓（形状里的 r 就是你拖的 r）。完整版里，补出来的列同样两两垂直，所以 WₘᵀWₘ=I。上方“补成方阵”的灰色空白部分对应的奇异值是 0，不影响乘积。</p>
+<div class="key">✨ 记住这一句：A=WΣVᵀ，W、V 的列垂直归一，Σ 是递减的正对角线；瘦版省空间，完整版方便推导。</div></div>
+</div>
+
+<!-- ===== 2 ===== -->
+<div class="card" id="s2">
+<h2>2 低秩近似：只留最重的 k 块，图像还像不像？</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+一张 24×24 的灰度图就是一个 24×24 的矩阵。把它拆成 24 块积木，重的积木决定“大轮廓”，轻的积木只是“细节和噪点”。只留前 k 块，图像就是“k 块积木拼出来的版本”。存储量从 24×24=576 个数降到 k×(24+24+1)。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ②：拖 k，重建图像</div>
+<div class="obs">👀 <b>你要观察什么：</b>先选一张图，然后从 k=0 慢慢拖到 24：右边的重建图越来越像左边的原图。下面柱状图是 24 个奇异值 σ（橙柱=已保留的前 k 个）：σ 掉得越快，需要的 k 越小。最后看输出框里“实测谱范数误差”是否等于 σ_{k+1}、“实测 Frobenius 误差”是否等于公式值（公式卡 3、4）。</div>
+<div class="ctl">图：<select id="s7img" onchange="c2prep()"><option value="0">笑脸</option><option value="1">房子</option><option value="2">斜条纹+方块</option></select>　k（保留积木数）= <input type="range" id="s7k" min="0" max="24" value="3" oninput="c2()"> <b id="s7kv"></b></div>
+<svg id="c2Svg" viewBox="0 0 600 270"></svg>
+<svg id="c2Bar" viewBox="0 0 600 190" style="margin-top:8px"></svg>
+<div class="leg">读图提示：左=原图 A，右=Aₖ（越亮越白；重建值可能略微超出 0~1，会被截断显示）。柱状图横轴是第几个奇异值，纵轴是 σ 的大小。</div>
+<div class="out" id="c2Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>Aₖ=Σᵢ₌₁ᵏσᵢwᵢvᵢᵀ，谱范数误差 ‖A−Aₖ‖₂=σₖ₊₁，Frobenius 误差=√(σₖ₊₁²+…)。你拖的 k 就是公式里的 k；输出框里“实测”是程序把 A−Aₖ 真的算出来再量大小，“公式值”是直接读奇异值，两者一致。存储：W 的前 k 列（m·k 个数）+ V 的前 k 列（n·k）+ k 个 σ，共 k(m+n+1)；比 m·n 小得多时压缩才划算。</p>
+<div class="key">✨ 记住这一句：前 k 块积木就是最好的 k 块；误差由“第一块被扔掉的 σ”决定，奇异值衰减得越快，压缩越划算。</div></div>
+</div>
+
+<!-- ===== 3 ===== -->
+<div class="card" id="s3">
+<h2>3 擂台赛：有人能打败 SVD 吗？</h2>
+<div class="seg"><div class="tag">🧠 先看直觉</div>
+你想用“只有 k 块积木”的矩阵 B 去逼近 A。你可以乱选一个 B，也可以在“最优的 Aₖ”附近微调。结论是：<b>没有任何 B 的误差能低于 σₖ₊₁</b>。我们让电脑随机挑几千个 B，看看谁最接近。
+</div>
+<div class="seg play"><div class="tag">🎮 动手玩 ③：随机挑战者</div>
+<div class="obs">👀 <b>你要观察什么：</b>点“来 300 个挑战者”。每个蓝点是一个随机的秩≤k 矩阵 B 的误差 ‖A−B‖₂（有的是随便乱选的，有的是在 Aₖ 附近微调的）。橙线是 σ_{k+1}。点再多，也不会有点钻到橙线以下，这就是公式卡 5；最接近的点只会无限贴近橙线。换 k 或换矩阵再试。</div>
+<div class="ctl">k = <input type="range" id="s7ak" min="1" max="3" value="1" oninput="c3reset()"> <b id="s7akv"></b>　<button onclick="c3run(300)">来 300 个挑战者</button><button class="alt" onclick="c3run(3000)">来 3000 个</button><button class="alt" onclick="c3new()">换一个 4×4 矩阵 A</button></div>
+<svg id="c3Svg" viewBox="0 0 600 260"></svg>
+<div class="leg">读图提示：横轴=挑战者编号，纵轴=误差 ‖A−B‖₂；橙色实线=σ_{k+1}（理论下界）；绿点=SVD 给出的 Aₖ（正好落在橙线上）。</div>
+<div class="out" id="c3Out"></div>
+</div>
+<div class="seg math"><div class="tag">📐 公式说人话</div>
+<p>下界的证明思路（讲义命题 2.4）：B 的秩≤k，所以它把 n−k 维的空间压成 0（核）。而 v₁..vₖ₊₁ 张成的子空间有 k+1 维，两者在 n 维空间里“挤不下”，必有一个非零向量 z 同时在两边：Bz=0 且 z 在前 k+1 个奇异方向里。于是 ‖(A−B)z‖=‖Az‖≥σₖ₊₁‖z‖。也就是说：不管 B 怎么选，总有一个方向上误差至少 σₖ₊₁。（例题 3 用数字走一遍。）</p>
+<div class="key">✨ 记住这一句：任何秩≤k 的 B 都至少有 σₖ₊₁ 的误差，而 SVD 的 Aₖ 恰好达到它——所以它最优。</div></div>
+</div>
+
+<!-- ===== Examples ===== -->
+<div class="card" id="ex">
+<h2>课上例题（一步一步点）</h2>
+<h3>例题 1：一个 2×3 矩阵的瘦版与完整版 SVD</h3>
+<div class="steps" id="ex1"></div>
+<h3>例题 2：为什么 ‖A−Aₖ‖₂ = σₖ₊₁？（A=diag(5,3,1)，k=1）</h3>
+<div class="steps" id="ex2"></div>
+<h3>例题 3：为什么别的 B 做不到更好？（下界的数字演示）</h3>
+<div class="steps" id="ex3"></div>
+</div>
+
+<div class="card" id="quiz">
+<h2>自测</h2>
+<div id="quizBox"></div>
+</div>
+
+<div class="card" id="sum">
+<h2>本课小结：一句话速查卡</h2>
+<div class="scroll"><table>
+<tr><th>内容</th><th>公式</th><th>一句话</th></tr>
+<tr><td>瘦版 SVD</td><td>A=WΣVᵀ，(m×r)(r×r)(r×n)</td><td>只留有用的 r 条轴</td></tr>
+<tr><td>完整版</td><td>A=WₘΣ′Vₙᵀ</td><td>补成方阵，WᵀW=I</td></tr>
+<tr><td>低秩近似</td><td>Aₖ=Σᵢ≤ₖσᵢwᵢvᵢᵀ</td><td>留最重的 k 块</td></tr>
+<tr><td>误差</td><td>‖A−Aₖ‖₂=σₖ₊₁；‖A−Aₖ‖_F=√Σᵢ&gt;ₖσᵢ²</td><td>只看被丢掉的</td></tr>
+<tr><td>谱范数</td><td>‖M‖₂=σ₁</td><td>最大拉伸倍数</td></tr>
+<tr><td>最优性</td><td>rank B≤k ⇒ ‖A−B‖₂≥σₖ₊₁</td><td>没人能打败 Aₖ</td></tr>
+<tr><td>存储</td><td>k(m+n+1) vs mn</td><td>压缩的好处</td></tr>
+</table></div>
+<div class="nav"><a href="l06-svd.html">← 上一课：L06 SVD</a><a href="l08-svd-applications.html">下一课：L08 SVD 应用 →</a></div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ---------- 基础工具 ---------- */
+function $(id){return document.getElementById(id);}
+function f(x,d){if(d===undefined)d=3;var s=Number(x).toFixed(d);if(Number(s)===0)s=(0).toFixed(d);return s;}
+function T(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.size||12)+'" fill="'+(o.fill||'#444')+'" text-anchor="'+(o.anchor||'middle')+'"'+(o.w?' font-weight="'+o.w+'"':'')+'>'+s+'</text>';}
+function sl(id,vid,d){var v=Number($(id).value);if(vid)$(vid).textContent=f(v,d===undefined?1:d);return v;}
+/* ---------- 矩阵（二维数组，行优先） ---------- */
+function mat(m,n,fn){var A=[];for(var i=0;i<m;i++){A[i]=[];for(var j=0;j<n;j++)A[i][j]=fn(i,j);}return A;}
+function mul(A,B){var m=A.length,k=B.length,n=B[0].length;return mat(m,n,function(i,j){var s=0;for(var t=0;t<k;t++)s+=A[i][t]*B[t][j];return s;});}
+function tp(A){return mat(A[0].length,A.length,function(i,j){return A[j][i];});}
+function mv(A,v){return A.map(function(r){var s=0;for(var j=0;j<v.length;j++)s+=r[j]*v[j];return s;});}
+function dot(a,b){var s=0;for(var i=0;i<a.length;i++)s+=a[i]*b[i];return s;}
+function nrm(a){return Math.sqrt(dot(a,a));}
+function add(A,B,c){return mat(A.length,A[0].length,function(i,j){return A[i][j]+(c===undefined?1:c)*B[i][j];});}
+function fro(A){var s=0;A.forEach(function(r){r.forEach(function(x){s+=x*x;});});return Math.sqrt(s);}
+function outer(u,v,c){c=c===undefined?1:c;return mat(u.length,v.length,function(i,j){return c*u[i]*v[j];});}
+function zeros(m,n){return mat(m,n,function(){return 0;});}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function gauss(){var u=1-Math.random(),v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+/* 对称矩阵的 Jacobi 特征分解：返回 vals（从大到小）与 vecs（vecs[i] 是第 i 个特征向量） */
+function jacobi(S){
+  var n=S.length,A=S.map(function(r){return r.slice();}),V=mat(n,n,function(i,j){return i===j?1:0;});
+  for(var sw=0;sw<80;sw++){
+    var off=0,p,q,k;for(p=0;p<n;p++)for(q=p+1;q<n;q++)off+=A[p][q]*A[p][q];
+    if(off<1e-24)break;
+    for(p=0;p<n-1;p++)for(q=p+1;q<n;q++){
+      if(Math.abs(A[p][q])<1e-300)continue;
+      var th=(A[q][q]-A[p][p])/(2*A[p][q]),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(k=0;k<n;k++){var a1=A[k][p],a2=A[k][q];A[k][p]=c*a1-s*a2;A[k][q]=s*a1+c*a2;}
+      for(k=0;k<n;k++){var b1=A[p][k],b2=A[q][k];A[p][k]=c*b1-s*b2;A[q][k]=s*b1+c*b2;}
+      for(k=0;k<n;k++){var v1=V[k][p],v2=V[k][q];V[k][p]=c*v1-s*v2;V[k][q]=s*v1+c*v2;}
+    }
+  }
+  var idx=[];for(var i=0;i<n;i++)idx.push(i);
+  idx.sort(function(x,y){return A[y][y]-A[x][x];});
+  return {vals:idx.map(function(i){return A[i][i];}),vecs:idx.map(function(i){return V.map(function(r){return r[i];});})};
+}
+/* SVD：A(m×n) = Σ σ_i u_i v_iᵀ（只保留 σ>0 的项）。返回 {s:[σ], U:[u_i], V:[v_i], n:总个数} */
+function svd(A){
+  var m=A.length,n=A[0].length,e=jacobi(mul(tp(A),A)),s=[],U=[],V=[],top=0;
+  for(var i=0;i<n;i++){var sg=Math.sqrt(Math.max(e.vals[i],0));if(i===0)top=sg;if(sg<=1e-6*top||sg<1e-9)break;
+    var v=e.vecs[i],u=mv(A,v).map(function(x){return x/sg;});s.push(sg);U.push(u);V.push(v);}
+  return {s:s,U:U,V:V};
+}
+function svdRecon(S,k){var m=S.U[0].length,n=S.V[0].length,B=zeros(m,n);for(var i=0;i<Math.min(k,S.s.length);i++)B=add(B,outer(S.U[i],S.V[i],S.s[i]));return B;}
+function specNorm(M){var e=jacobi(mul(tp(M),M));return Math.sqrt(Math.max(e.vals[0],0));}
+/* 2×2 对称矩阵特征分解（闭式）：[[a,b],[b,c]] */
+function eigSym2(a,b,c){var m=(a+c)/2,d=Math.sqrt(((a-c)/2)*((a-c)/2)+b*b),th=0.5*Math.atan2(2*b,a-c);
+  return {l:[m+d,m-d],v:[[Math.cos(th),Math.sin(th)],[-Math.sin(th),Math.cos(th)]],th:th};}
+/* ---------- 显示 ---------- */
+function mxH(A,d){d=d===undefined?1:d;return '<span class="mx">'+A.map(function(r){return '<div>'+r.map(function(x){var s=f(x,d);return ('      '+s).slice(-(d+4));}).join(' ')+'</div>';}).join('')+'</span>';}
+function vecH(v,d){return '('+v.map(function(x){return f(x,d===undefined?3:d);}).join(', ')+')';}
+function heatCol(v,vmax){var t=Math.max(-1,Math.min(1,v/(vmax||1))),r,g,b;
+  if(t>=0){r=255-(255-232)*t;g=255-(255-89)*t;b=255-(255-12)*t;}else{t=-t;r=255-(255-47)*t;g=255-(255-111)*t;b=255-(255-237)*t;}
+  return 'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';}
+function heat(A,x,y,cell,vmax,num,gray){var s='';for(var i=0;i<A.length;i++)for(var j=0;j<A[0].length;j++){
+  var col=gray?('rgb('+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+','+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+','+Math.round(255*Math.max(0,Math.min(1,A[i][j])))+')'):heatCol(A[i][j],vmax);
+  s+='<rect x="'+(x+j*cell)+'" y="'+(y+i*cell)+'" width="'+cell+'" height="'+cell+'" fill="'+col+'" stroke="'+(num?'#ccc':'none')+'" stroke-width="0.5"/>';
+  if(num)s+=T(x+j*cell+cell/2,y+i*cell+cell/2+4,f(A[i][j],1),{size:Math.min(12,cell/3.2),fill:'#222'});}
+  return s+'<rect x="'+x+'" y="'+y+'" width="'+(A[0].length*cell)+'" height="'+(A.length*cell)+'" fill="none" stroke="#666"/>';}
+/* ---------- 平面作图 ---------- */
+function mkP(W,H,R){return {W:W,H:H,R:R,s:Math.min(W,H)/(2*R)};}
+function PX(p,x){return p.W/2+x*p.s;}
+function PY(p,y){return p.H/2-y*p.s;}
+function pGrid(p){var s='',R=Math.floor(p.R);for(var k=-R;k<=R;k++){var c=k?'#ecece4':'#999';
+  s+='<line x1="'+PX(p,k)+'" x2="'+PX(p,k)+'" y1="0" y2="'+p.H+'" stroke="'+c+'"/><line x1="0" x2="'+p.W+'" y1="'+PY(p,k)+'" y2="'+PY(p,k)+'" stroke="'+c+'"/>';}return s;}
+function pArrow(p,x1,y1,x2,y2,col,w,lab,dash){
+  var X1=PX(p,x1),Y1=PY(p,y1),X2=PX(p,x2),Y2=PY(p,y2),dx=X2-X1,dy=Y2-Y1,L=Math.hypot(dx,dy);if(L<1e-6)return '';
+  var ux=dx/L,uy=dy/L,h=Math.min(10,L*0.6),bx=X2-h*ux,by=Y2-h*uy;
+  return '<line x1="'+X1+'" y1="'+Y1+'" x2="'+bx+'" y2="'+by+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="5 4"':'')+'/><polygon points="'+X2+','+Y2+' '+(bx-4*uy)+','+(by+4*ux)+' '+(bx+4*uy)+','+(by-4*ux)+'" fill="'+col+'"/>'+(lab?T(X2+ux*12,Y2+uy*12+4,lab,{size:13,fill:col,w:700}):'');}
+function pPath(p,pts,col,w,fill,dash){var d='';pts.forEach(function(q,i){d+=(i?'L':'M')+PX(p,q[0]).toFixed(1)+' '+PY(p,q[1]).toFixed(1);});
+  return '<path d="'+d+(fill?'Z':'')+'" fill="'+(fill||'none')+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="6 4"':'')+'/>';}
+function circlePts(n,fn){var r=[];for(var i=0;i<=n;i++){var t=2*Math.PI*i/n;r.push(fn(Math.cos(t),Math.sin(t)));}return r;}
+/* 柱状图：vals 蓝柱，hl=前 k 个染橙色 */
+function barChart(svg,vals,k,labPrefix,H){H=H||190;var W=600,L=40,B=26,Tp=10,n=vals.length,bw=(W-L-10)/n,mx=Math.max.apply(null,vals)||1,s='';
+  for(var t=0;t<=4;t++){var y=Tp+(H-Tp-B)*(1-t/4);s+='<line x1="'+L+'" x2="'+(W-10)+'" y1="'+y+'" y2="'+y+'" stroke="#e5e5dc"/>'+T(L-4,y+4,f(mx*t/4,mx>20?0:1),{anchor:'end',size:10});}
+  vals.forEach(function(v,i){var h=(H-Tp-B)*v/mx;s+='<rect x="'+(L+i*bw+bw*0.12)+'" y="'+(H-B-h)+'" width="'+(bw*0.76)+'" height="'+h+'" fill="'+(i<k?'#e8590c':'#9db8f5')+'"/>';
+    if(n<=30||i%2===0)s+=T(L+i*bw+bw/2,H-B+13,(labPrefix||'')+(i+1),{size:10});});
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=s;}
+/* ---------- 分步例题 ---------- */
+function mkSteps(id,steps,note){
+  var el=$(id),i=0;
+  el.innerHTML='<div class="box" id="'+id+'b"></div><div class="ctl"><button class="alt" id="'+id+'p">← 上一步</button><button id="'+id+'n">下一步 →</button><span class="leg" id="'+id+'c"></span></div>';
+  function show(){var s=steps[i],h='<b>第 '+(i+1)+' 步：</b>'+s.t+(s.v?'<div style="margin-top:8px">'+s.v()+'</div>':'');
+    if(i===steps.length-1)h+='<div class="key">✨ 要记住的是：'+note+'</div>';
+    $(id+'b').innerHTML=h;$(id+'p').disabled=i===0;$(id+'n').disabled=i===steps.length-1;$(id+'c').textContent=(i+1)+' / '+steps.length;}
+  $(id+'p').onclick=function(){if(i>0){i--;show();}};
+  $(id+'n').onclick=function(){if(i<steps.length-1){i++;show();}};
+  show();
+}
+/* ---------- 自测 ---------- */
+var QZ=[];
+function mkQuiz(quiz){QZ=quiz;var h='';
+  quiz.forEach(function(q,i){h+='<div style="margin:14px 0"><b>第 '+(i+1)+' 题：</b>'+q.q;
+    if(q.num)h+='<div class="ctl"><input type="number" step="any" id="qn'+i+'" style="width:100px"><button onclick="qNum('+i+')">提交</button></div>';
+    else q.o.forEach(function(o,j){h+='<button class="opt" id="q'+i+'_'+j+'" onclick="qPick('+i+','+j+')">'+String.fromCharCode(65+j)+'. '+o+'</button>';});
+    h+='<div class="fb" id="fb'+i+'"></div></div>';});
+  $('quizBox').innerHTML=h;}
+function qFb(i,ok){var b=$('fb'+i);b.style.display='block';b.innerHTML=(ok?'<span class="ok">✅ 答对了！</span> ':'<span class="bad">❌ 不对。</span> ')+QZ[i].e;}
+function qPick(i,j){var q=QZ[i];for(var k=0;k<q.o.length;k++){$('q'+i+'_'+k).disabled=true;}
+  $('q'+i+'_'+q.a).classList.add('right');if(j!==q.a)$('q'+i+'_'+j).classList.add('wrong');qFb(i,j===q.a);}
+function qNum(i){var v=parseFloat($('qn'+i).value);if(isNaN(v))return;qFb(i,Math.abs(v-QZ[i].a)<=1e-6+1e-3*Math.abs(QZ[i].a));}
+
+
+/* ---------- ① 形状 ---------- */
+function blk(x,y,w,h,col,lab,sub){return '<rect x="'+x+'" y="'+y+'" width="'+Math.max(w,0.5)+'" height="'+Math.max(h,0.5)+'" fill="'+col+'" stroke="#555" stroke-width="1"/>'+T(x+w/2,y+h/2+4,lab,{size:12,w:700})+T(x+w/2,y-5,sub,{size:11,fill:'#555'});}
+function sig(x,y,u,rows,cols,r){var s='<rect x="'+x+'" y="'+y+'" width="'+(cols*u)+'" height="'+(rows*u)+'" fill="#fff" stroke="#555"/>';for(var i=0;i<r;i++)s+='<rect x="'+(x+i*u)+'" y="'+(y+i*u)+'" width="'+u+'" height="'+u+'" fill="#ffd8a8" stroke="#e8590c"/>';return s;}
+function c1(){
+  var m=sl('s7m','s7mv',0),n=sl('s7n','s7nv',0),rmax=Math.min(m,n),r=Math.min(Number($('s7r').value),rmax);$('s7rv').textContent=r;
+  var u=Math.min(14,Math.floor(460/(m+3*n+4))),s='',x=10,y=30;
+  s+=T(300,16,'瘦版：A = W · Σ · Vᵀ',{size:13,w:700});
+  s+=blk(x,y,n*u,m*u,'#eee','A',m+'×'+n)+T(x+n*u+9,y+m*u/2+4,'=',{size:16});x+=n*u+22;
+  s+=blk(x,y,r*u,m*u,'#cfe0ff','W',m+'×'+r)+T(x+r*u+4,y+m*u/2+4,'·',{size:16});x+=r*u+14;
+  s+=sig(x,y,u,r,r,r)+T(x+r*u/2,y-5,'Σ '+r+'×'+r,{size:11,fill:'#555'})+T(x+r*u+4,y+r*u/2+4,'·',{size:16});x+=r*u+14;
+  s+=blk(x,y,n*u,r*u,'#c9efd1','Vᵀ',r+'×'+n);
+  x=10;y=190;s+=T(300,176,'完整版：A = Wₘ · Σ′ · Vₙᵀ',{size:13,w:700});
+  s+=blk(x,y,n*u,m*u,'#eee','A',m+'×'+n)+T(x+n*u+9,y+m*u/2+4,'=',{size:16});x+=n*u+22;
+  s+=blk(x,y,m*u,m*u,'#cfe0ff','Wₘ',m+'×'+m)+T(x+m*u+4,y+m*u/2+4,'·',{size:16});x+=m*u+14;
+  s+=sig(x,y,u,m,n,r)+T(x+n*u/2,y-5,'Σ′ '+m+'×'+n,{size:11,fill:'#555'})+T(x+n*u+4,y+m*u/2+4,'·',{size:16});x+=n*u+14;
+  s+=blk(x,y,n*u,n*u,'#c9efd1','Vₙᵀ',n+'×'+n);
+  $('c1Svg').innerHTML=s;
+  var B=mat(m,r,function(){return Math.round(rnd(-3,4));}),C=mat(r,n,function(){return Math.round(rnd(-3,4));}),A=mul(B,C),S=svd(A);
+  var P=svdRecon(S,S.s.length),E=add(A,P,-1);
+  var WW=S.U.length?mat(S.U.length,S.U.length,function(i,j){return dot(S.U[i],S.U[j])-(i===j?1:0);}):[[0]];
+  $('c1Out').innerHTML='随机造的 A（'+m+'×'+n+'，秩设为 '+r+'）= B(m×r)·C(r×n)。程序做 SVD：数出非零奇异值 <b>'+S.s.length+'</b> 个（'+(S.s.length===r?'<span class="ok">= r ✓</span>':'<span class="bad">≠ r（偶然降秩，再点一次随机）</span>')+'），σ = '+S.s.map(function(x){return f(x,2);}).join('，')+'。<br>重建误差 ‖A−WΣVᵀ‖_F = '+(fro(E)<1e-8?'≈0（'+fro(E).toExponential(1)+'）':f(fro(E),6))+'；列垂直检验 ‖WᵀW−I‖_F = '+(fro(WW)<1e-8?'≈0':f(fro(WW),6))+'。';
+}
+/* ---------- ② 图像 ---------- */
+function mkImg(kind){var N=24;return mat(N,N,function(i,j){var y=i+0.5,x=j+0.5,v=0.12+0.06*Math.sin(i/3);
+  if(kind===0){var dx=x-12,dy=y-12,rr=Math.hypot(dx,dy);if(rr<10.5)v=0.82-0.18*rr/10.5;
+    if(Math.hypot(x-8.3,y-9.2)<1.7||Math.hypot(x-15.7,y-9.2)<1.7)v=0.08;
+    var mr=Math.hypot(dx,dy-1.5);if(mr>6&&mr<7.6&&y>14)v=0.1;}
+  else if(kind===1){var roof=(y<11&&y>3&&Math.abs(x-12)<(y-3)*1.5);if(roof)v=0.55;if(y>=11&&y<21&&x>5&&x<19)v=0.85;
+    if(y>=14&&y<21&&x>10&&x<14)v=0.2;if(y>=13&&y<16&&((x>6.5&&x<9.5)||(x>15&&x<17.5)))v=0.3;}
+  else{v=0.5+0.4*Math.sin((x+y)*0.7);if(x>14&&x<21&&y>3&&y<10)v=0.95;if(x>3&&x<9&&y>14&&y<20)v=0.05;}
+  return Math.max(0,Math.min(1,v));});}
+var IMG=null,IS=null;
+function c2prep(){IMG=mkImg(Number($('s7img').value));IS=svd(IMG);c2();}
+function c2(){
+  var k=sl('s7k','s7kv',0),kk=Math.min(k,IS.s.length),R=svdRecon(IS,kk),D=add(IMG,R,-1),s='';
+  s+=T(130,16,'原图 A（24×24）',{size:13,w:700})+heat(IMG,10,26,10,1,false,true);
+  s+=T(430,16,'重建 Aₖ（k='+k+'）',{size:13,w:700})+heat(R,310,26,10,1,false,true);
+  s+=T(285,150,'→',{size:24});
+  $('c2Svg').innerHTML=s;
+  barChart($('c2Bar'),IS.s.concat(new Array(24-IS.s.length).fill(0)),kk,'');
+  var sp=kk<IS.s.length?IS.s[kk]:0,spM=specNorm(D),fm=Math.sqrt(IS.s.slice(kk).reduce(function(a,x){return a+x*x;},0));
+  $('c2Out').innerHTML='前 '+k+' 个奇异值之后：σ<sub>k+1</sub> = <b>'+f(sp,4)+'</b>。<br>实测谱范数误差 ‖A−Aₖ‖₂ = <b>'+f(spM,4)+'</b>（应等于 σ<sub>k+1</sub>）；实测 Frobenius 误差 = <b>'+f(fro(D),4)+'</b>，公式 √(σₖ₊₁²+…) = '+f(fm,4)+'。<br>存储：k(m+n+1) = '+(k*49)+' 个数，原图 576 个数（'+(k*49<576?'节省 '+f(100-k*49/5.76,0)+'%':'已不划算')+'）。奇异值总个数（秩）= '+IS.s.length+'。';
+}
+/* ---------- ③ 擂台 ---------- */
+var A4=null,S4=null,C3=[],C3best=1e9;
+function c3new(){A4=mat(4,4,function(){return Math.round(rnd(-3,4));});S4=svd(A4);c3reset();}
+function c3reset(){C3=[];C3best=1e9;sl('s7ak','s7akv',0);c3draw();}
+function randMat(m,n){return mat(m,n,function(){return gauss();});}
+function c3run(N){
+  var k=Math.min(Number($('s7ak').value),S4.s.length);
+  for(var t=0;t<N;t++){
+    var type=Math.floor(Math.random()*3),B;
+    if(type===0){var Q=randMat(4,k);
+      // 随机列空间：B = Q·(QᵀQ)⁻¹QᵀA 用最小二乘的做法：Gram-Schmidt 后投影
+      var cols=[];for(var c=0;c<k;c++){var v=Q.map(function(r){return r[c];});cols.forEach(function(q){var d=dot(q,v);v=v.map(function(x,i){return x-d*q[i];});});var nv=nrm(v);cols.push(v.map(function(x){return x/nv;}));}
+      B=zeros(4,4);cols.forEach(function(q){B=add(B,outer(q,mv(tp(A4),q)));});}
+    else{var dl=Math.exp(rnd(Math.log(0.01),Math.log(1.5))),Uk=mat(4,k,function(i,j){return S4.U[j][i]+dl*gauss();}),Vk=mat(k,4,function(i,j){return S4.s[i]*(S4.V[i][j]+(type===2?dl*gauss():0));});B=mul(Uk,Vk);}
+    var err=specNorm(add(A4,B,-1));C3.push(err);if(err<C3best)C3best=err;
+  }
+  if(C3.length>6000)C3=C3.slice(-6000);c3draw();
+}
+function c3draw(){
+  var k=Math.min(Number($('s7ak').value),S4.s.length),sk=k<S4.s.length?S4.s[k]:0,W=600,H=260,L=44,Rm=12,Tp=12,B=26,ymax=Math.max(S4.s[0],1)*1.05,s='';
+  function Y(v){return Tp+(H-Tp-B)*(1-Math.min(v,ymax)/ymax);}
+  for(var t=0;t<=4;t++){var yv=ymax*t/4;s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(yv)+'" y2="'+Y(yv)+'" stroke="#e5e5dc"/>'+T(L-4,Y(yv)+4,f(yv,1),{anchor:'end',size:11});}
+  var n=C3.length;C3.forEach(function(e,i){var x=L+(W-L-Rm)*(n>1?i/(n-1):0.5);s+='<circle cx="'+x.toFixed(1)+'" cy="'+Y(e).toFixed(1)+'" r="2" fill="#2f6fed" opacity="0.55"/>';});
+  s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(sk)+'" y2="'+Y(sk)+'" stroke="#e8590c" stroke-width="2.5"/>'+T(W-Rm-2,Y(sk)-5,'σ_{k+1} = '+f(sk,3),{anchor:'end',size:12,fill:'#e8590c',w:700});
+  s+='<circle cx="'+(L+8)+'" cy="'+Y(sk)+'" r="5" fill="#2b8a3e"/>'+T(L+16,Y(sk)+(sk>0.4?16:-8),'Aₖ',{anchor:'start',size:12,fill:'#2b8a3e',w:700});
+  s+=T(W/2,H-4,'挑战者编号',{size:11,fill:'#666'});
+  $('c3Svg').innerHTML=s;
+  $('c3Out').innerHTML='A = '+mxH(A4,0)+' 奇异值 '+S4.s.map(function(x){return f(x,3);}).join('，')+'。k='+k+'：理论下界 σ<sub>k+1</sub> = <b>'+f(sk,4)+'</b>。<br>已有 <b>'+C3.length+'</b> 个挑战者，最低误差 = <b>'+(C3.length?f(C3best,4):'—')+'</b>'+(C3.length?(C3best>=sk-1e-9?'　<span class="ok">≥ σ<sub>k+1</sub>，没人能打败 SVD ✓</span>':'　<span class="bad">低于下界？？</span>'):'')+'。';
+}
+/* ---------- 例题 ---------- */
+(function(){
+  var A=[[1,1,0],[0,1,1]],e=jacobi(mul(tp(A),A)),s=[Math.sqrt(e.vals[0]),Math.sqrt(e.vals[1])];
+  var w=[0,1].map(function(i){return mv(A,e.vecs[i]).map(function(x){return x/s[i];});});
+  mkSteps('ex1',[
+   {t:'A=[[1,1,0],[0,1,1]] 是 2×3。先算 AᵀA（3×3）：列与列的内积。',v:function(){return 'AᵀA = '+mxH(mul(tp(A),A),0);}},
+   {t:'AᵀA 的特征值是 3、1、0（迹=4，只有两个非零）。奇异值 σ₁=√3≈1.732，σ₂=1，所以秩 r=2。',v:function(){return '程序：λ='+e.vals.map(function(x){return f(x,3);}).join('、')+'；σ='+s.map(function(x){return f(x,4);}).join('、')+'。';}},
+   {t:'瘦版：V（3×2）取前两个特征向量作列；W（2×2）的列 wᵢ=Avᵢ/σᵢ；Σ=diag(√3,1)。',v:function(){var V=tp([e.vecs[0],e.vecs[1]]),W=tp(w);return 'V = '+mxH(V,3)+'　W = '+mxH(W,3)+'<br>检验 W·Σ·Vᵀ = '+mxH(mul(mul(W,[[s[0],0],[0,s[1]]]),tp(V)),3)+' = A ✓';}},
+   {t:'完整版：V 还差一列（3×3 需要 3 根垂直轴），就是对应 λ=0 的特征向量——被 A 压成 0 的方向，大约 (1,−1,1)/√3。Σ′ 补一列 0 变成 2×3。',v:function(){var v3=e.vecs[2];return '第 3 个右奇异向量 v₃='+vecH(v3,3)+'；A·v₃='+vecH(mv(A,v3),4)+'（≈0，被压没了 ✓）。完整版 Σ′ = [[σ₁,0,0],[0,σ₂,0]]。';}}
+  ],'瘦版 = 只保留非零奇异值对应的列；完整版 = 再补上被压成 0 的方向，W、V 变方阵。');
+  var D=[[5,0,0],[0,3,0],[0,0,1]];
+  mkSteps('ex2',[
+   {t:'A=diag(5,3,1)，奇异值 5、3、1，wᵢ=vᵢ=坐标轴。k=1：A₁=diag(5,0,0)，所以 A−A₁=diag(0,3,1)。'},
+   {t:'任取向量 v=(c₁,c₂,c₃)。(A−A₁)v=(0,3c₂,c₃)，长度平方=9c₂²+c₃²。',v:function(){var vs=[[0,1,0],[0,0.6,0.8],[1,0,0],[0.5,0.5,0.707]],h='<div class="scroll"><table><tr><th>v（先单位化）</th><th>‖(A−A₁)v‖</th></tr>';vs.forEach(function(v){var nv=nrm(v),u=v.map(function(x){return x/nv;}),r=mv([[0,0,0],[0,3,0],[0,0,1]],u);h+='<tr><td>'+vecH(u,3)+'</td><td>'+f(nrm(r),4)+'</td></tr>';});return h+'</table></div>';}},
+   {t:'因为 9c₂²+c₃² ≤ 9(c₂²+c₃²) ≤ 9‖v‖²，所以任何单位向量最多被拉长 3 倍；取 v=e₂ 恰好是 3。因此 ‖A−A₁‖₂=3=σ₂ ✓。',v:function(){return '程序用谱范数公式：‖diag(0,3,1)‖₂ = '+f(specNorm([[0,0,0],[0,3,0],[0,0,1]]),4)+'。';}}
+  ],'丢掉前 k 块后，剩下的矩阵最多把向量拉长 σₖ₊₁ 倍，这就是误差。');
+  var Bm=[[4,1,0],[0,0,0],[0,0,0]];
+  mkSteps('ex3',[
+   {t:'仍用 A=diag(5,3,1)，k=1。随便取一个秩 1 的 B，例如 B=[[4,1,0],[0,0,0],[0,0,0]]（只有一行非零，秩 1）。目标：找一个 z，使 ‖(A−B)z‖≥σ₂‖z‖=3‖z‖。'},
+   {t:'B 的“核”（被 B 压成 0 的向量）至少有 3−1=2 维；前 k+1=2 个奇异方向 v₁、v₂ 张成 2 维平面。3 维空间里两个 2 维子空间一定相交（至少一条线）：2+2−3≥1。'},
+   {t:'具体找：z 在 e₁e₂ 平面里，且 Bz=0，即 4z₁+z₂=0，取 z=(1,−4,0)/√17。',v:function(){var z=[1,-4,0].map(function(x){return x/Math.sqrt(17);});return 'z='+vecH(z,4)+'，B·z='+vecH(mv(Bm,z),4)+'（=0 ✓）。';}},
+   {t:'于是 (A−B)z=Az，长度 √(25+9·16)/√17=√(169/17)≈3.153 ≥ 3=σ₂。所以 ‖A−B‖₂≥3，没有任何 B 能打败 A₁。',v:function(){var z=[1,-4,0].map(function(x){return x/Math.sqrt(17);});return '程序：‖Az‖='+f(nrm(mv(D,z)),4)+'；整个矩阵 ‖A−B‖₂='+f(specNorm(add(D,Bm,-1)),4)+' ≥ 3 ✓';}}
+  ],'核（被压成 0 的方向）与“前 k+1 个奇异方向”必然相交，在那个方向上误差至少 σₖ₊₁。');
+})();
+
+mkQuiz([
+ {q:'A 是 5×3 矩阵，秩为 3。瘦版 SVD A=WΣVᵀ 中，W、Σ、V 的形状依次是？',o:['5×3、3×3、3×3','5×5、5×3、3×3','3×5、3×3、3×3','5×3、5×3、3×3'],a:0,e:'W 是 m×r=5×3，Σ 是 r×r=3×3，V 是 n×r=3×3（Vᵀ 也是 3×3）。乘起来 (5×3)(3×3)(3×3)=5×3 ✓。'},
+ {q:'A 的奇异值是 10、4、1。最优秩 2 近似 A₂ 的谱范数误差 ‖A−A₂‖₂ 是多少？（填数字）',num:true,a:1,e:'误差=σ₃=1（被丢掉的第一个奇异值）。'},
+ {q:'一张 100×100 的灰度图，用 k=5 的低秩近似存储，需要存多少个数？（k(m+n+1)，填数字）',num:true,a:1005,e:'5×(100+100+1)=1005 个数，原图要 10000 个，约节省 90%。'}
+]);
+c1();c2prep();c3new();
+</script>
+</body>
+</html>
