@@ -1,6 +1,6 @@
 ---
 title: "重读 PipeDream：从 1F1B 到梯度延迟"
-description: "同样跑完四个批次，为什么换一下前向和反向的顺序，激活显存就能从 4 GB 降到 2 GB？沿着第二个批次的梯度往回走，看看流水线调度如何影响权重版本和学习率的稳定区间。"
+description: "我认为理解 PipeDream 最好的方式，就是按照作者设计系统时所遇到的问题，一步步推导下去。"
 publishedAt: "2026-12-14T12:27:49-06:00"
 category: Paper Reading
 categories: []
@@ -10,242 +10,316 @@ draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120650-5fe2d1b7791c.png
 cardImageFit: contain
-publisherRevision: cc86a3f6-a935-44aa-81c1-5a4c4f126ac7
+publisherRevision: 6465c984-09c4-428f-a220-12942c968ea4
 ---
 
 **SOSP 2019** · [PipeDream: Generalized Pipeline Parallelism for DNN Training](https://www.microsoft.com/en-us/research/publication/pipedream-generalized-pipeline-parallelism-for-dnn-training/)
 
-本文的图号和章节号沿用 2018 年的预印本 [PipeDream: Fast and Efficient Pipeline Parallel DNN Training](https://arxiv.org/pdf/1806.03377)。这篇也是我的 [Large Scale Machine Learning 系列读书笔记](https://www.haibinlaiblog.top/posts/large-scale-machine-learning-reading-list/)之一。
+**arXiv 2018** · [PipeDream: Fast and Efficient Pipeline Parallel DNN Training](https://arxiv.org/pdf/1806.03377)
 
-从优化的角度讲，流水线并行（Pipeline Parallelism，PP）这个 idea 其实并不难想。学 CPU 五级流水线时，我们就知道，第一条指令进入下一个阶段，前一个阶段就可以去处理第二条指令了。
+[Large Scale Machine Learning Reading list](https://www.haibinlaiblog.top/posts/large-scale-machine-learning-reading-list/)
 
-把一个四层神经网络切成两半，放到两张 GPU 上。GPU 0 算完前两层，把结果发给 GPU 1。趁着 GPU 1 算后两层，GPU 0 当然可以去处理下一批数据。
+这篇文章提出了pipeline parallelism，为后续的AI训练奠定了坚实的基础。
 
-问题在于，**训练还得往回走一趟**。等第二个批次的梯度回到 GPU 0，第一个批次可能已经更新了权重。这时候，反向传播到底该用哪一版权重？
+从优化的角度讲，PP的idea其实并不难想。从CPU的五阶段流水线开始，对数据进行一步步处理就已经成为了一个经典的处理模式。不过，PP非常看工作量的大小。如果你的模型或者workload本身就不是很大，再进行拆分的话非常容易造成大量的通信bottleneck。这也是为什么，在AlexNet等早期时代没有PP，因为那时瓶颈主要是大数据，因此大家讲究Data Parallelism，Parameter Server。后来随着ResNet等超级深的DL模型出现，模型越来越大，大家因此使用Tensor/Model Parallelism。但是，如果模型继续变大变深，单纯的TP在“深”上会出问题，比如一次Forward，前面的隐藏层计算完了，开始计算后面的计算层，此时前面的隐藏层就在内存里瞎等浪费了。所以从某种角度上说，PP是一种解放内存的优化方法。从这个角度讲，这也是为什么我们能看到它在很多大模型的训练里出现的多。（很多都是PP2 TP8 DP64等，靠DP scale，因此也让我们不得不思考，其实大部分引擎的优化，也就是到16-64卡就可以结束了，后续都是大DP的情况，这也是为什么许多厂的infra组虽然责任重大，但是卡也不是很多）
 
-## 为什么要做流水线并行？
+> Although data-parallel training works well with some popular models that have high computation to-communication ratios, two important trends threaten its efficacy. First, growing model sizes increase per aggregation communication. Indeed, some widely-used models are large enough that the communication over heads already eclipse computation time, limiting scaling and dominating total training time (e.g., up to 85% of training time for VGG-16 [36]). Second, rapid increases in GPU compute capacity further shift the bottleneck of training towards communication across models. Our results show these effects quantitatively (Figure 1) for three generations of NVIDIA GPUs (Kepler, Pascal, and Volta), across five different DNN models.
 
-早期做大规模训练，经常讨论的是数据并行（Data Parallelism，DP）和参数服务器（Parameter Server）。每张卡都有一份完整的模型，各自拿一部分数据来算，再同步梯度。只要计算量相对于通信量足够大，DP 就很好用。
+作者观察到了两个趋势：
 
-PipeDream 的作者观察到了两个趋势。
+- **模型越来越大**，导致每轮梯度同步的通信量越来越大。
+- **GPU 算力越来越强**，计算时间越来越短，使得通信开销占比越来越高。
 
-- **模型越来越大。** 需要同步的参数越多，每轮梯度聚合的通信量就越大。
-- **GPU 算得越来越快。** 同样的计算用时变短，原来能被计算盖住的通信开销就暴露出来了。
+论文中甚至指出，VGG-16 的通信开销最高可以占训练时间的 **85%**。因此，作者希望找到一种能够减少通信量的并行方式。
 
-[预印本的引言](https://arxiv.org/pdf/1806.03377#page=1)提到，VGG-16 在特定配置下的通信开销最高占到了训练时间的 **85%**。即便优化 AllReduce，把能提前发送的梯度分桶传输，最后一部分通信仍可能让 GPU 等待。
+> However, even though model paral lelism enables training of very large models, traditional model parallelism can lead to severe underutilization of compute resources since it either actively uses only one worker at a time (if each layer is assigned to a worker) or cannot overlap computation and communication (if each layer is partitioned). In addition, determining how best to partition a DNN model among workers is a challeng ing task even for the most experienced machine learning practitioners [30], often leading to additional inefficiency.
+
+> Goyal et al. [14] uses more efficient implementations of all_reduce, like the recursive halving-and-doubling algorithm and the bucket algorithm to reduce the amount of data being sent over the network [39]. Others have explored techniques from the HPC literature to reduce the overhead of communication [2, 41]. But all these reduction approaches still involve synchronous commu nication patterns, resulting in smaller network stalls that only slightly alleviate the communication bottleneck in troduced due to ever growing model sizes and faster com pute capabilities.
+
+当时的MP并行，只是将不同的层分配给不同的 GPU。是没有互相intra的概念的，它只减少了内存的开销，但是GPU的利用率并不高。从时间线上来看，作者希望实现这样的变化：
+
+```text
+传统同步 DP：
+
+计算  [Forward][Backward]        [Forward][Backward]
+通信                     [Comm]
+                         ↑ GPU 等待
+
+PP 的理想情况：
+
+计算  [Compute 1][Compute 2][Compute 3][Compute 4]
+通信             [Comm 1]   [Comm 2]   [Comm 3]
+                 ↑ 通信与计算重叠
+```
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;align-items:start">
   <figure data-paper-figure>
     <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/pipedream/figure-2-data-parallelism-141294fcb363.png" alt="四台机器各自保存完整的神经网络，参数同步在相邻两轮计算之间留下空隙">
-    <figcaption>原文图 2 · 数据并行。黑色区间是参数同步造成的等待。</figcaption>
   </figure>
   <figure data-paper-figure>
     <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/pipedream/figure-4-pipeline-parallelism-c25760d1c9a3.png" alt="神经网络按层划分给四台机器，相邻阶段在后台传递激活和梯度">
-    <figcaption>原文图 4 · 流水线并行。黑色区间与其他批次的计算重叠。</figcaption>
   </figure>
 </div>
 
-再看模型并行（Model Parallelism，MP）。把模型按层切开放到不同的 GPU 上，确实能减少单卡需要存放的参数。但如果一次只跑一个批次，前面的卡算完了，就只能等后面的卡把梯度传回来。看看下面这张图，四张卡里，同一时刻只有一张在干活。
+下面两张图列出了解决方案的效果：
+
+传统的模型并行MP：
 
 <figure data-paper-figure>
   <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120709-7f5ff91c1299.png" alt="传统按层模型并行的时间线中，同一批次的蓝色前向块和绿色反向块依次经过四台机器">
-  <figcaption>原文图 3 · 蓝色表示前向，绿色表示反向，数字是批次编号，斜线区域是空闲时间。</figcaption>
 </figure>
 
-如果把不同批次交错起来，第一张卡就能利用这段时间继续往前算。再往后看，进入稳态以后，同一列里四台机器都在忙。
+新的pipeline并行：（其实在后来，由于PP的广泛使用，大家都默认MP是PP了）
 
 <figure data-paper-figure>
   <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120650-5fe2d1b7791c.png" alt="PipeDream 预热后四台机器交错执行不同批次的前向和反向传播，稳态中空闲区域消失">
-  <figcaption>原文图 8 · 从左侧的预热到右侧的稳态。沿着数字 5 走一遍，后面还会用到这张图。</figcaption>
 </figure>
 
-当然，PP 很看工作量。如果每一段只算了一会儿，就要把一大块激活发给下一张卡，通信反而会成为瓶颈。这也是为什么切模型时，既要看各段的计算是否均衡，也要看切口处要传多少数据。
+一个值得注意的事情是，文章用了BSP并行模型来解释他们的工作。这个模型在我们之前的blog里也有做过：[PRAM, BSP, logP Model | Haibin's Blog](https://www.haibinlaiblog.top/posts/pram-bsp-logp-model/)
 
-我觉得大模型训练里有个挺有意思的现象。拿 PP 2、TP 8、DP 64 举例，两个流水线阶段，每个阶段用 8 张卡做张量并行（Tensor Parallelism，TP）。整个任务用了 1,024 张卡，但一份模型只跨了 16 张卡，剩下的规模来自 64 个数据并行副本。所以，研究一个训练引擎怎么切模型、怎么排流水线，很多问题在十几张卡上就能看出来。放大到整个集群，还得看副本之间的通信。
+接下来有一些有趣的细节问题：
 
-论文还用到了 BSP（Bulk Synchronous Parallel）模型。之前我在 [PRAM、BSP 和 logP 模型](https://www.haibinlaiblog.top/posts/pram-bsp-logp-model/)里也讨论过它。
+- **1F1B**：如何让 GPU 尽可能忙起来？
+- **Weight Stashing**：GPU 忙起来之后，如何保证梯度计算的正确性？
+- **Gradient Staleness**：即使梯度计算正确了，如何处理梯度过时的问题？
 
-我认为理解 PipeDream 最好的方式，就是沿着作者设计系统时遇到的问题，一步步推下去。
+这三个概念其实是环环相扣的。我认为理解 PipeDream 最好的方式，就是按照作者设计系统时所遇到的问题，一步步推导下去。前两个主要是计算机系统问题，第三个则进入了数学优化的范畴。
 
-1. **1F1B** 怎么让 GPU 忙起来，同时少存一些激活？
-2. **Weight Stashing** 不同批次交错执行，反向传播应该读哪一版权重？
-3. **Gradient Staleness** 即使梯度算对了，用它来更新现在的参数还合适吗？
+为了方便理解，我们从一个最简单的例子出发。
 
-前两个主要是计算机系统问题，第三个就进入了数学优化的范畴。
+## 1. 1F1B（One Forward One Backward）
 
-## 1. 1F1B 到底省了什么？
-
-还是从刚才那个四层网络出发。我们把它划分成两个阶段（Stage），GPU 0 负责前两层，GPU 1 负责后两层。
+假设我们有一个四层神经网络，分别部署在两张 GPU 上。
 
 ```text
-            Forward →
-Input → [L1, L2] → [L3, L4] → Loss
-          GPU 0      GPU 1
-            ← Backward
+                 Forward
+          ────────────────────→
+
+ Input → [Layer 1, 2] → [Layer 3, 4] → Loss
+            GPU 0          GPU 1
+
+          ←────────────────────
+                 Backward
 ```
 
-现在有四个 mini-batch，分别记为 1、2、3、4。用 $F_i$ 表示第 $i$ 个批次在当前阶段的前向传播，用 $B_i$ 表示反向传播。假设每个阶段的一次前向或反向都需要一个时间单位，暂时忽略通信和参数更新的耗时。时间线里用小圆点表示空闲。
+我们将这个神经网络划分为两个 Stage。
 
-### 最朴素的模型并行
+- Stage 0 负责前两层。
+- Stage 1 负责后两层。
 
-先看头两个批次。第一个批次跑完前向和反向，第二个批次再进来。
+现在，我们有四个 Mini-batch，分别记为 1、2、3、4。
+
+用 $F_i$ 表示第 $i$ 个 Mini-batch 的前向传播，用 $B_i$ 表示其反向传播。
+
+### 最朴素的模型并行 MP
+
+假设每一次前向和反向传播都需要一个单位的时间，忽略通信开销。
 
 ```text
-t      1  2  3  4  5  6  7  8
-GPU 0 F1  .  . B1 F2  .  . B2
-GPU 1  . F1 B1  .  . F2 B2  .
+时间 →  1  2  3  4  5  6  7  8
+
+GPU 0  F1  ·  · B1 F2  ·  · B2
+GPU 1   · F1 B1  ·  · F2 B2  ·
 ```
 
-每张 GPU 有一半的时间都在等另一张 GPU。这些空闲的时间段就是流水线气泡（Pipeline Bubble）。照这个排法，跑完四个批次需要 16 个时间单位。
+其中 `·` 表示 GPU 空闲。
 
-那么，当 GPU 1 正在处理第一个批次时，为什么不让 GPU 0 直接开始处理第二个批次？
+可以发现，每张 GPU 有一半的时间都在等待另一张 GPU 完成计算。这些空闲时间在流水线中被称为 **Pipeline Bubble（流水线气泡）**。那么，当 GPU 1 正在处理第一个 Mini-batch 时，为什么不让 GPU 0 直接开始处理第二个 Mini-batch？
 
-### 先做完所有前向，再做反向
+### 先执行所有 Forward，再执行所有 Backward
+
+一种非常自然的调度方法是：
 
 ```text
-t      1  2  3  4  5  6  7  8  9 10
-GPU 0 F1 F2 F3 F4  .  . B4 B3 B2 B1
-GPU 1  . F1 F2 F3 F4 B4 B3 B2 B1  .
+时间 →  1  2  3  4  5  6  7  8  9 10
+
+GPU 0  F1 F2 F3 F4  ·  · B4 B3 B2 B1
+GPU 1   · F1 F2 F3 F4 B4 B3 B2 B1  ·
 ```
 
-这种调度通常称为 **All Forward All Backward（AFAB）**。[GPipe](https://arxiv.org/abs/1811.06965) 采用了类似的调度，只是它把一个 mini-batch 切成多个 micro-batch，累积完梯度再统一更新。这里先只比较计算顺序。
+这种调度方式通常称为 **All Forward All Backward（AFAB）**，也是 GPipe 所采用的基本调度思想。现在，GPU 的利用率从 50% 提升到了 80%。但这里又一个问题出现了。
 
-每张卡做了 4 次前向、4 次反向，一共忙了 8 个时间单位。四个批次用 10 个时间单位就跑完了，理想利用率从 50% 提高到了 80%。
-
-但这里又出现了一个问题。反向传播需要用到前向传播时保存的中间结果，也就是激活（Activations）。假设每个批次在 GPU 0 上留下 1 GB 激活。等 GPU 0 做完 $F_4$，它手里已经攒了 4 GB，要等到第 7 个时间单位执行 $B_4$，才能释放第一份。
-
-如果一口气做 128 次前向呢？在不做重计算的情况下，光是激活就要占 128 GB 显存。
-
-既然做一次反向就能释放一份激活，为什么不早点做？
-
-### 一次前向，一次反向
-
-PipeDream 用的是 **1F1B（One Forward One Backward）**。流水线预热之后，每个阶段交替执行一次前向和一次反向。
+我们知道，神经网络在进行反向传播时，需要利用前向传播过程中保存的中间结果（Activations）。假设每个 Mini-batch 在一个 Stage 上产生的 Activation 占用 1 GB 显存。当 GPU 0 执行完四次 Forward 时，它需要保存：
 
 ```text
-t      1  2  3  4  5  6  7  8  9 10
-GPU 0 F1 F2  . B1 F3 B2 F4 B3  . B4
-GPU 1  . F1 B1 F2 B2 F3 B3 F4 B4  .
+F1 → 保存 Activation 1    1 GB
+F2 → 保存 Activation 2    2 GB
+F3 → 保存 Activation 3    3 GB
+F4 → 保存 Activation 4    4 GB
 ```
 
-沿着 GPU 0 这一行看，$F_2$ 做完，GPU 0 等了一个时间单位。第 4 个时间单位，来自 GPU 1 的梯度已经到了，它就先做 $B_1$，腾出显存，再做 $F_3$。
+直到反向传播开始，这部分显存才能逐渐释放。如果我们有 128 个 Mini-batch 呢？在不进行重计算的情况下，保存 Activation 的显存开销会随着批次数线性增长。于是，既然 Backward 可以释放 Forward 所占用的显存，为什么不尽早执行 Backward？
 
-| 时间 | 操作 | 保留的批次 | 激活显存 |
-| ---: | :---: | :--- | ---: |
-| 1 | $F_1$ | 1 | 1 GB |
-| 2 | $F_2$ | 1、2 | 2 GB |
-| 4 | $B_1$ | 2 | 1 GB |
-| 5 | $F_3$ | 2、3 | 2 GB |
-| 6 | $B_2$ | 3 | 1 GB |
-| 7 | $F_4$ | 3、4 | 2 GB |
-| 8 | $B_3$ | 4 | 1 GB |
-| 10 | $B_4$ | 无 | 0 GB |
+### 1F1B 调度
 
-**两个排法都花了 10 个时间单位，GPU 0 的激活峰值却从 4 GB 降到了 2 GB。** 即使后面还有源源不断的批次进来，这个峰值也不会继续增长。
+PipeDream 采用的策略是，在流水线完成预热之后，每执行一次前向传播，就执行一次反向传播。
 
-对于有 $P$ 个阶段、$M$ 个批次的简单流水线，假设 $M\ge P$，每个批次在同一阶段占用的激活显存固定，且不做重计算，可以比较最吃显存的输入阶段。
+```text
+时间 →  1  2  3  4  5  6  7  8  9 10
 
-| 调度方式 | 激活份数上界 | 本例峰值 |
-| :--- | :---: | ---: |
-| AFAB | $O(M)$ | 4 GB |
-| 1F1B | $O(P)$ | 2 GB |
+GPU 0  F1 F2  · B1 F3 B2 F4 B3  · B4
+GPU 1   · F1 B1 F2 B2 F3 B3 F4 B4  ·
+```
 
-这里只算了激活。原始 PipeDream 还会持续注入新的批次，避免每次更新参数都排空流水线。这就引出了另一笔显存开销。
-
-## 2. Weight Stashing，反向传播该用哪一版权重？
-
-假设 GPU 0 的初始参数是 $\theta_0$，每次反向传播结束后立即更新一次参数。这里的下标表示已经完成的更新次数，和时间线上的时刻是两回事。
-
-请特别注意第二个批次。
-
-- 第 2 个时间单位，$F_2$ 用的是 $\theta_0$。
-- 第 4 个时间单位，$B_1$ 结束，权重从 $\theta_0$ 更新到 $\theta_1$。
-- 第 6 个时间单位，轮到 $B_2$。此时最新的权重已经是 $\theta_1$。
-
-直接拿 $\theta_1$ 来算 $B_2$，会有什么问题？
-
-### 从链式法则看版本不一致
-
-把 GPU 0 上的两层拿出来看。为了方便推导，暂时忽略激活函数，给这个两层网络配一个平方损失。
+观察 GPU 0 的执行顺序：
 
 $$
-h=W_1x,\qquad \hat y=W_2h
+F_1{\rightarrow} F_2{\rightarrow} B_1 {\rightarrow} F_3{\rightarrow} B_2 {\rightarrow} F_4{\rightarrow} B_3{\rightarrow} B_4
+$$
+
+此时，GPU 0 保存 Activation 的数量变化为：
+
+|操作|保存的 Activation|显存占用|
+|---|---|---:|
+|F1|1|1 GB|
+|F2|1、2|2 GB|
+|B1|2|1 GB|
+|F3|2、3|2 GB|
+|B2|3|1 GB|
+|F4|3、4|2 GB|
+|B3|4|1 GB|
+|B4|无|0 GB|
+
+峰值显存从 4 GB 降到了 2 GB。而且，如果后面还有源源不断的 Mini-batch 输入，这个峰值也不会继续增长。对于一个具有 $P$ 个 Stage、$M$ 个批次的简单流水线，在不考虑重计算时：
+
+|调度方式|单个 Stage 的最大<br>Activation 存储量级|
+|---|---|
+|AFAB|$O(M)$|
+|1F1B|$O(P)$，假设 $M\geq P$|
+
+这里需要注意，上述两个有限批次的例子都花费了 10 个时间单位。1F1B 的优势之一是减少同时存活的 Activation 数量。原始 PipeDream 还通过持续注入 Mini-batch，避免每次参数更新都排空流水线。从本质上讲，1F1B 是一种对计算任务的调度算法。
+
+## 2. Weight Stashing（权重暂存）
+
+假设初始参数为 $\theta_0$，每次 Backward 结束后立即更新一次参数。
+
+| 时间  | 操作  | 当前参数                            |
+| --- | --- | ------------------------------- |
+| 1   | F1  | $\theta_0$                    |
+| 2   | F2  | $\theta_0$                    |
+| 4   | B1  | $\theta_0\rightarrow\theta_1$ |
+| 5   | F3  | $\theta_1$                    |
+| 6   | B2  | $\theta_1\rightarrow\theta_2$ |
+| 7   | F4  | $\theta_2$                    |
+| 8   | B3  | $\theta_2\rightarrow\theta_3$ |
+
+请特别注意第二个 Mini-batch。
+
+它的 Forward 使用的是：
+
+$$
+\theta_0
+$$
+
+然而，等到它执行 Backward 时，模型参数已经变成了：
+
+$$
+\theta_1
+$$
+
+这合理吗？我们从反向传播的数学原理来看。
+
+### 为什么 Forward 和 Backward 必须使用相同的参数？
+
+假设我们有一个简单的两层神经网络，为了方便推导，暂时忽略激活函数。
+
+$$
+h=W_1x
 $$
 
 $$
-L=\frac{1}{2}\lVert\hat y-y\rVert_2^2
+\hat y=W_2h
 $$
 
-根据链式法则，
+损失函数为：
 
 $$
-\begin{aligned}
-\frac{\partial L}{\partial W_2}
-  &= (\hat y-y)h^\top, \\
-\frac{\partial L}{\partial W_1}
-  &= W_2^\top(\hat y-y)x^\top.
-\end{aligned}
+L=\frac12\|\hat y-y\|^2
 $$
 
-假设前向传播用的是第 0 版参数，那么预测值为
+根据链式法则：
 
 $$
-\hat y^{(0)}=W_2^{(0)}W_1^{(0)}x.
+\frac{\partial L}{\partial W_2} =(\hat y-y)h^T
 $$
 
-令 $e^{(0)}=\hat y^{(0)}-y$。我们把第一层权重的正确梯度 $g$ 和直接读取最新权重算出来的 $\tilde g$ 摆在一起。
-
 $$
-\begin{aligned}
-g &= \bigl(W_2^{(0)}\bigr)^\top e^{(0)}x^\top, \\
-\tilde g &= \bigl(W_2^{(1)}\bigr)^\top e^{(0)}x^\top.
-\end{aligned}
+\frac{\partial L}{\partial W_1} =W_2^T(\hat y-y)x^T
 $$
 
-差别就在 $W_2$ 的上标。预测误差来自旧参数，反向传播经过第二层时却乘了新权重的转置。这样一来，我们把两次不同计算的信息混在了一起，$\tilde g$ 一般就不等于这次前向传播对应的梯度了。
-
-### 把前向用过的权重留到反向
-
-既然权重会在前向和反向之间发生变化，能不能把前向用过的版本先存下来？这就是 **Weight Stashing（权重暂存）**。
-
-再看 GPU 0。表中“计算用的版本”指这一次前向或反向读取的权重，“最新版本”指这次操作结束时的权重。
-
-| 时间 | 操作 | 计算版本 | 最新版本 |
-| ---: | :---: | :---: | :---: |
-| 1 | $F_1$ | $\theta_0$ | $\theta_0$ |
-| 2 | $F_2$ | $\theta_0$ | $\theta_0$ |
-| 4 | $B_1$ | $\theta_0$ | $\theta_1$ |
-| 5 | $F_3$ | $\theta_1$ | $\theta_1$ |
-| 6 | $B_2$ | $\theta_0$ | $\theta_2$ |
-| 7 | $F_4$ | $\theta_2$ | $\theta_2$ |
-| 8 | $B_3$ | $\theta_1$ | $\theta_3$ |
-| 10 | $B_4$ | $\theta_2$ | $\theta_4$ |
-
-第 6 个时间单位最有意思。$B_2$ 读回 $F_2$ 用过的 $\theta_0$，用它计算梯度 $g_2$，再把这个梯度用到当时最新的 $\theta_1$ 上。
+假设前向传播使用的是旧参数：
 
 $$
-\theta_2=\theta_1-\eta g_2
+W_1^{(0)},W_2^{(0)}
 $$
 
-用伪代码表示，大致是这样。这里 $y$ 是当前阶段的输出，$dy$ 是后一个阶段传回的梯度。
+那么：
+
+$$
+\hat y^{(0)}=W_2^{(0)}W_1^{(0)}x
+$$
+
+正确的梯度应该是：
+
+$$
+\boxed{ \frac{\partial L}{\partial W_1} = (W_2^{(0)})^T(\hat y^{(0)}-y)x^T }
+$$
+
+然而，在反向传播开始之前，$W_2$ 已经被更新为 $W_2^{(1)}$。如果直接使用当前参数进行反向传播，我们得到的是：
+
+$$
+\boxed{ \tilde g= (W_2^{(1)})^T(\hat y^{(0)}-y)x^T }
+$$
+
+注意这里的版本差异。预测结果来自旧参数，而链式法则中的权重却来自新参数。我们实际上将两个不同计算过程的信息混在了一起。
+
+反向传播所依赖的计算图与实际使用的参数已经不一致了。
+
+### PipeDream 的解决方案
+
+既然参数会在 Forward 和 Backward 之间发生变化，那么我们能否将 Forward 使用的参数版本保存下来？
+
+这便是 Weight Stashing。
+
+| 时间 | 操作 | 使用版本 | 当前最新版本 |
+| --- | --- | --- | --- |
+| t1 | F1 | θ₀ | θ₀ |
+| t2 | F2 | θ₀ | θ₀ |
+| t3 | B1 | θ₀ | θ₁ |
+| t4 | F3 | θ₁ | θ₁ |
+| t5 | B2 | θ₀ | θ₂ |
+| t6 | F4 | θ₂ | θ₂ |
+| t7 | B3 | θ₁ | θ₃ |
+
+对于每一个 Mini-batch：
+
+1. Forward 时记录当前使用的权重版本。
+2. Backward 时读取对应版本的权重。
+3. 利用该版本计算梯度。
+4. 将梯度应用到最新版本的参数上。
+5. 当旧版本不再被任何批次需要时，释放它。
+
+可以用下面的伪代码表示：
 
 ```python
 # Forward
-weights = current_weights.copy()
-y, act = forward(x, weights)
-saved[batch_id] = (weights, act)
+saved_weights[batch_id] = current_weights.copy()
+output = forward(x, saved_weights[batch_id])
 
 # Backward
-weights, act = saved.pop(batch_id)
-grad = backward(dy, act, weights)
+weights = saved_weights[batch_id]
+grad = backward(output_grad, weights)
 
 # Update
 current_weights -= lr * grad
+
+# Release
+del saved_weights[batch_id]
 ```
 
-实际实现中，使用同一版本的批次可以共享权重副本。比如 $F_1$ 和 $F_2$ 都读了 $\theta_0$，只要等 $B_1$ 和 $B_2$ 都用完，就可以释放这一版了。
+实际实现中，使用相同版本的批次可以共享权重副本。
 
-这个设计让我想到了数据库里的 **MVCC（Multi-Version Concurrency Control，多版本并发控制）**。不同任务可以读各自需要的版本，少等一会儿，代价就是要多存几版权重。
+这个设计非常像数据库中的 **MVCC（Multi-Version Concurrency Control，多版本并发控制）**。不同的计算任务可以访问不同版本的数据，从而减少等待，同时维持各自所需的一致性。不过，它也有代价，即额外的权重存储开销。
 
 ## 3. Vertical Sync，跨阶段的版本怎么对齐？
 
