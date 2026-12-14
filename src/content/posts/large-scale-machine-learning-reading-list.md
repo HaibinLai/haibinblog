@@ -10,11 +10,11 @@ language: en
 draft: false
 cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-11/reading-list/d470d771aec8c869b1b366bbfd3297ef-2bef43fe12d8.jpg"
 showCitation: true
-publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
+publisherRevision: 4ce72649-47c6-44f4-b7db-3320689b1fba
 ---
 # Reading list
 
-**2 of 72 readings completed** · [Reading notes and related posts](#reading-notes)
+**3 of 72 readings completed** · [Reading notes and related posts](#reading-notes)
 
 ## Module 1: Foundations of scalable learning
 
@@ -55,7 +55,7 @@ publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
 - [Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM](https://arxiv.org/abs/2104.04473). SC.
 - [Measuring the Effects of Data Parallelism on Neural Network Training](https://arxiv.org/abs/1811.03600). JMLR.
 - [Roofline: An Insightful Visual Performance Model for Multicore Architectures](https://doi.org/10.1145/1498765.1498785). CACM.
-- [PipeDream: Generalized Pipeline Parallelism for DNN Training](https://arxiv.org/abs/1806.03377). SOSP.
+- [PipeDream: Generalized Pipeline Parallelism for DNN Training](https://arxiv.org/abs/1806.03377). SOSP. · **Read** · [My notes](https://www.haibinlaiblog.top/posts/pipedream/)
 - [Large Batch Optimization for Deep Learning: Training BERT in 76 Minutes](https://arxiv.org/abs/1904.00962). ICLR.
 
 ## Module 2: Practical ML systems beyond accuracies
@@ -146,6 +146,7 @@ publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
 
 - [重读 Adam](https://www.haibinlaiblog.top/posts/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/) — How Adam estimates gradient moments, why bias correction matters, and what changed when I reran the MNIST experiments.
 - [What Is Muon? From Vector to Matrix Optimizers, and a Family Tree](https://www.haibinlaiblog.top/posts/what-is-muon-optimizer/) — How Muon orthogonalizes matrix updates and where it fits alongside Adam and Shampoo.
+- [重读 PipeDream：从 1F1B 到梯度延迟](https://www.haibinlaiblog.top/posts/pipedream/) — How 1F1B reduces activation memory, why PipeDream keeps multiple weight versions, and how delayed gradients affect learning rate stability.
 
 ### Related posts
 
