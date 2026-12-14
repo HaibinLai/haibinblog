@@ -1,5 +1,5 @@
 ---
-title: 重读 Adam：从 SGD 到自适应矩估计与五组复现实验
+title: 重读 Adam
 description: 梯度相差 100 倍，为什么 Adam 第一步几乎走得一样远？从动量、二阶矩和偏差修正推到更新公式，再用 MNIST 和一个凸优化反例检验直觉。
 publishedAt: 2026-12-14
 updatedAt: 2026-12-14
