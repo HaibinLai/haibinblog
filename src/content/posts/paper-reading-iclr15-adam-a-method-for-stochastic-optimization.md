@@ -14,190 +14,361 @@ showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/hparam-bias-correction-f5ea82313a85.png
 ---
 
-[原论文](https://arxiv.org/pdf/1412.6980) · Diederik P. Kingma、Jimmy Lei Ba · ICLR 2015
+[Adam: A Method for Stochastic Optimization](https://arxiv.org/pdf/1412.6980)
 
-[机器学习系列文章](https://www.haibinlaiblog.top/posts/large-scale-machine-learning-reading-list/) · [系列代码仓库](https://github.com/HaibinLai/large-scale-ml-reproduce)
+ICLR15 · Diederik P. Kingma, Jimmy Lei Ba
 
-假设一个参数的梯度是 1，另一个是 100。用最朴素的 SGD 更新，第二个参数会走出第一个参数 100 倍的距离。换成 Adam 呢？
+机器学习系列文章 https://www.haibinlaiblog.top/posts/large-scale-machine-learning-reading-list/
+复现代码仓库： https://github.com/HaibinLai/large-scale-ml-reproduce 
 
-有意思的是，**在第一步，两个参数几乎会走一样远。**
 
-我们常用「Momentum 加 RMSProp，再做个偏差修正」来记 Adam 的公式。可要回答上面的问题，还得把这句话拆开来看。为什么要把梯度平方再开方？为什么两个滑动平均都从零开始，最后一除，偏差却没有抵消？如果去掉偏差修正，把学习率调小一点，效果又会怎样？
+这篇博客里，我们将回顾Adam这篇文章，重新思考这个非常经典的优化器。
 
-这篇博客里，我们从 SGD 一路推到 Adam，再回到我在 MNIST 上做的几组实验。最后一个问题的答案，多少有点出乎我的意料。
+首先，什么是优化器？从数学上讲，优化器是一种求解最优化问题的迭代算法。它是一种映射：接收当前的信息，产生下一时刻的参数和状态。假设我们有一个环境/空间，我们在这个空间中的一个初始位置，而我们的目标像走迷宫一样走到一个目标位置。我们可以瞪眼法直接求得答案，又或者，一步步行走迭代走到终点。后者就是优化器/优化算法的发挥地。
 
-## 从 SGD 说起
+优化空间可以是离散的也可以是连续的。对于连续优化问题，根据算法所利用的导数信息的阶数，我们可以将优化算法大致分为以下几类。
 
-想象一下走迷宫。要是能俯瞰整张地图，或许靠「瞪眼法」就能找到出口。训练神经网络时，我们通常只能在当前位置算一算损失和梯度，再决定下一步往哪儿走、走多远。
+1. 零阶优化算法（Zeroth-order Optimization）
+    仅利用目标函数的函数值进行优化，无须直接获取其导数信息。典型的算法包括随机搜索、Nelder-Mead 算法等。
+2. 一阶优化算法（First-order Optimization）
+    利用目标函数的一阶导数信息，即梯度（Gradient），确定参数的更新方向与步幅。最经典的一阶优化算法是梯度下降法（Gradient Descent），其基本思想是沿着目标函数的负梯度方向更新参数，从而逐步减小目标函数值。
+3. 二阶及高阶优化算法（Second-order and Higher-order Optimization）
+    在一阶导数的基础上，进一步利用目标函数的二阶乃至更高阶导数信息。以牛顿法（Newton's Method）为例，它利用由二阶偏导数组成的 Hessian 矩阵来刻画目标函数的局部曲率，从而更精确地确定参数的更新方向与步幅。然而，显式计算、存储和处理 Hessian 矩阵通常需要较高的计算与存储开销，这也限制了此类方法在大规模深度学习中的应用。
 
-把这件事写成数学语言，迭代优化器就是一个映射。它接收当前参数、这一步获得的信息，以及此前保留下来的状态，给出下一步的参数和状态。
+本文的主角 Adam是一种一阶优化算法。那么，Adam 与之前的最朴素的梯度下降法究竟有什么区别？它又是如何从有限的梯度信息中，构造出更加有效的参数更新策略的？
 
-对于连续优化问题，随机搜索这类零阶方法只需要函数值，梯度下降这类一阶方法还会用到梯度，牛顿法则进一步利用二阶导数描述局部曲率。Adam 属于一阶方法。后面我们会反复见到「二阶矩」，这里的「二阶」指的是平方，和求两次导数是两回事。
+## Adam之前：SGD
 
-### SGD 每次看多少数据？
+这篇文章在产生时，主流的优化算法主要是带动量和权重衰减的 SGD。比如经典的AlexNet，paper里用的batchsize 128 + momentum动量 0.9（让更新方向沿着历史方向持续前进，抑制来回震荡，在平坦方向上加速）。
 
-设训练集有 $N$ 个样本，第 $i$ 个样本的损失是 $\ell_i(\theta)$。我们希望最小化平均损失
+SGD通过在样本里随机采样来估计真实的梯度，从而一步步梯度下降寻找最优值。
 
-$$
-L(\theta)=\frac{1}{N}\sum_{i=1}^N\ell_i(\theta).
-$$
+为了让读者同步之前的知识，我们先科普在深度学习优化器的“动量”和“权重衰减”的思想。
 
-每走一步都把整个训练集算一遍，代价太高。于是我们随机抽取一小批样本 $B_t$，用这批样本的平均梯度估计全量梯度。这就是深度学习里常说的 mini-batch SGD。
 
-$$
-\begin{aligned}
-g_t&=\frac{1}{|B_t|}\sum_{i\in B_t}\nabla\ell_i(\theta_{t-1}),\\
-\theta_t&=\theta_{t-1}-\alpha g_t.
-\end{aligned}
-$$
+### 动量
 
-下文统一用 $\alpha$ 表示学习率，用 $\epsilon$ 表示 Adam 分母里的小常数。涉及向量时，平方、开方和除法都按元素计算。
+朴素的 SGD 在每次迭代时，仅利用当前的梯度信息来更新参数。然而，历史梯度同样蕴含着关于目标函数的信息，我们能否将这些信息也利用起来？
 
-### 动量让优化器记住了什么？
+Momentum 的灵感来源于物理学中的动量。想象一颗沿着山坡滚落的小球，它在运动过程中会不断积累速度。因此，它下一时刻的运动方向既取决于当前位置的坡度，也受到此前运动状态的影响。从本质上讲，Momentum 为优化器引入了记忆机制，使其能够从历史梯度中提取较为稳定的下降趋势。
 
-换一批样本，梯度就可能换一个方向。如果连续几步都在同一个方向上前进，偶尔有一批样本让梯度反了过来，我们要不要立刻掉头？
 
-Momentum 的做法是给过去的梯度保留一点发言权。为了方便和 Adam 对照，这里采用指数移动平均（EMA）的写法，令 $m_0=0$。
+![paste-20261206-223655](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-223655-3c4da914c429.png)
 
-$$
-\begin{aligned}
-m_t&=\beta m_{t-1}+(1-\beta)g_t,\\
-\theta_t&=\theta_{t-1}-\alpha m_t.
-\end{aligned}
-$$
+在梯度方向较为一致的维度上，历史梯度相互累积，使更新方向更加稳定。在梯度方向频繁变化的维度上，历史梯度相互抵消，从而抑制参数更新过程中的震荡。
 
-把第一行展开，就能看到每一步梯度在当前更新中占多大分量。
+（PS：关于动量，学界也研发了很多种玩法，除了我们这里的标准动量外，还有Nesterover动量等，这里用了Tian的large sclae ML课件进行展示）
 
-$$
-m_t=(1-\beta)\sum_{i=1}^{t}\beta^{t-i}g_i.
-$$
+![paste-20261206-223854](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-223854-b66f5d52bc75.png)
 
-当 $\beta=0.9$ 时，最近三次梯度的权重依次是 0.1、0.09 和 0.081。在狭长的山谷里，横跨谷底的梯度分量来回变号，平均后会相互抵消。沿着山谷向前的分量大多同号，就保留了下来。
 
-![动量法的更新示意](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-223655-3c4da914c429.png)
+### 权重衰减
 
-有些教材把动量写成 $u_t=\beta u_{t-1}+g_t$。在零初始化、固定 $\beta$ 的条件下，两个写法相差一个常数因子 $m_t=(1-\beta)u_t$。对照论文里的学习率时，得先看看它用的是哪一种写法。
+在训练神经网络的过程中，我们通常希望模型在拟合训练数据的同时，也能保持良好的泛化能力。为此，一种常见的做法是限制模型参数的大小，避免权重过度增长。权重衰减的思想非常简单。在每次更新参数时，额外让参数按照一定的比例向零收缩：
 
-下面这张图还比较了普通动量和 Nesterov 动量，图示来自 Tian 的 Large Scale Machine Learning 课程讲义。
+$$ \theta_{t+1}=\theta_t-\eta g_t-\eta\lambda\theta_t$$
 
-![普通动量与 Nesterov 动量](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-223854-b66f5d52bc75.png)
+将其稍作整理：
 
-### 权重衰减和 L2 正则化
+$$ \boxed{\theta_{t+1}=(1-\eta\lambda)\theta_t-\eta g_t} $$
 
-再来看另一个经常和 SGD 一起出现的操作。假设每次更新时，我们都把参数向零收缩一点。
+其中，$\lambda$ 为权重衰减系数，用于控制参数的衰减程度。可以发现，即使当前梯度为零，参数仍然会以一定的比例逐渐衰减。
+
+要理解为什么权重衰减能够改善泛化能力，首先需要思考一个问题：参数的大小与模型的复杂度之间有什么关系？
+
+#### 1. 从函数的角度理解
+
+假设我们有一个简单的线性模型：
+
+
 
 $$
-\theta_t=(1-\alpha\lambda)\theta_{t-1}-\alpha g_t.
+ f(x)=w^Tx+b 
 $$
 
-这就是权重衰减（Weight Decay）。只要 $0<\alpha\lambda<1$，即使这一步的数据梯度为零，非零权重的绝对值也会减小。
 
-为什么偏好较小的权重？先看线性模型 $f(x)=w^\top x+b$。输入变化 $\Delta x$ 时，由柯西–施瓦茨不等式可得
 
-$$
-|\Delta f|=|w^\top\Delta x|\leq\|w\|_2\|\Delta x\|_2.
-$$
+现在，对输入 $x$ 施加一个微小的扰动 $\Delta x$，那么模型输出的变化为：
 
-在输入尺度固定的条件下，限制 $\|w\|_2$ 就能限制模型对微小扰动的敏感程度。类似地，对由线性层和 ReLU 组成的前馈网络，各层权重矩阵的谱范数之积给出了一个上界。
+
 
 $$
-\|f(x)-f(y)\|_2\leq
-\left(\prod_{i=1}^n\|W_i\|_2\right)\|x-y\|_2.
+ \begin{aligned} \Delta f &=f(x+\Delta x)-f(x)\\ &=w^T\Delta x \end{aligned} 
 $$
 
-这个上界可能很松。尤其引入归一化层以后，单看权重大小，很难判断模型在测试集上表现如何。
 
-另一种表达这种偏好的方式，是在损失中加入 L2 正则项。
 
-$$
-\tilde L(\theta)=L(\theta)+\frac{\lambda}{2}\|\theta\|_2^2.
-$$
+根据柯西–施瓦茨不等式：
 
-假设两个模型的训练损失都是 1，取 $\lambda=0.1$，看看这个额外的惩罚会怎样影响选择。
 
-| 模型 | 权重 | 权重平方和 | 正则项 | 总损失 |
-|---|---|---:|---:|---:|
-| A | $[1,1,1]$ | 3 | 0.15 | 1.15 |
-| B | $[3,0,0]$ | 9 | 0.45 | 1.45 |
-
-这个目标函数更偏好 A。至于 A 的泛化能力是否更好，还得看未参与训练的数据。
-
-将正则项的梯度代入朴素 SGD，有
 
 $$
-\begin{aligned}
-\theta_t&=\theta_{t-1}-\alpha(g_t+\lambda\theta_{t-1})\\
-&=(1-\alpha\lambda)\theta_{t-1}-\alpha g_t.
-\end{aligned}
+ \boxed{|\Delta f|\leq \|w\|_2\|\Delta x\|_2} 
 $$
 
-两种写法恰好等价。换成 Adam，情况就不同了。把 $\lambda\theta$ 加进梯度，它也会参与两个滑动平均的计算。直接收缩参数则不会改变这一步的矩估计。这个区别，正是后来 [AdamW](https://arxiv.org/abs/1711.05101) 的出发点。
 
-## 学习率该怎么调？
 
-读早期的深度学习论文时，我很喜欢看作者是怎么调学习率的。
+这意味着，对于相同大小的输入扰动，权重的范数越大，模型输出可能产生的最大变化就越大。
 
-[AlexNet](https://papers.nips.cc/paper/4824-imagenet-classification-with-deep-convolutional-neural-networks) 用了大小为 128 的 mini-batch，动量系数为 0.9，权重衰减系数为 0.0005。把原文里的学习率记号换成 $\alpha$，更新过程可以写成
+换句话说，**权重的大小在一定程度上控制了模型对输入变化的敏感程度。**
 
-$$
-\begin{aligned}
-u_t&=0.9u_{t-1}-\alpha(g_t+0.0005\,\theta_{t-1}),\\
-\theta_t&=\theta_{t-1}+u_t.
-\end{aligned}
-$$
+而训练数据中往往包含噪声。如果模型对这些微小的变化过于敏感，就更容易将噪声也作为规律学习下来，从而产生过拟合。
 
-注意，衰减项也进入了速度变量。作者从 0.01 开始训练，每当验证误差不再改善，就手动把学习率除以 10，整个训练过程一共调了三次。
+#### 2. 从模型复杂度的角度理解
 
-![AlexNet 论文中的训练设置](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-214048-bfc9b64e79a9.png)
+假设我们使用一个高阶多项式来拟合数据：
 
-![学习率与训练过程](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-224038-84e759a33e64.png)
 
-到了 [GoogLeNet](https://arxiv.org/abs/1409.4842)，作者使用异步 SGD，动量系数同样是 0.9，学习率则按预先设定的计划每 8 个 epoch 降低 4%。推理时使用经过 Polyak 平均的模型参数。
-
-这两种做法都在回答**什么时候该把全局学习率调小**。但即使时间表选得很好，同一时刻，不同参数也可能需要完全不同的步幅。
-
-想想一个词袋模型。「的」几乎每批都会出现，一个生僻词可能几千步才出现一次。等到这个生僻词第一次提供有用的梯度时，全局学习率或许已经降了好几轮。能不能让每个参数根据自己的更新历史来决定该走多远？
-
-### AdaGrad 给每个参数记一笔账
-
-[AdaGrad](https://jmlr.org/papers/v12/duchi11a.html) 为每个参数累加历史梯度的平方，再用累加值的平方根缩放当前梯度。
 
 $$
-\begin{aligned}
-v_t&=v_{t-1}+g_t^2,\\
-\theta_t&=\theta_{t-1}-\frac{\alpha}{\sqrt{v_t}+\epsilon}g_t.
-\end{aligned}
+ f(x)=w_0+w_1x+w_2x^2+\cdots+w_nx^n 
 $$
 
-假设每次非零梯度的绝对值都是 1，忽略 $\epsilon$。一个参数第 100 次收到非零梯度，步幅是 $\alpha/10$。另一个参数第一次收到非零梯度，步幅仍是 $\alpha$。这就解释了 AdaGrad 为什么适合稀疏特征。
 
-代价也很直观。过去的每一次更新都永久留在分母里。在全局学习率固定时，有效学习率只会减小或保持不变。
 
-### RMSProp 让旧梯度逐渐退出
+当模型具有足够的表达能力时，可能存在许多组参数都能很好地拟合训练数据。
 
-如果训练初期出现过一次特别大的梯度，几万步之后，它还应该对今天的更新有那么大的影响吗？
+其中，一些解对应的函数相对平滑，而另一些解则可能通过剧烈的局部震荡来拟合训练数据中的噪声。
 
-RMSProp 把累加换成了前面见过的指数移动平均。
+引入 L2 正则化后：
+
+
 
 $$
-\begin{aligned}
-v_t&=\beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
-\theta_t&=\theta_{t-1}-\frac{\alpha}{\sqrt{v_t}+\epsilon}g_t.
-\end{aligned}
+ \min_\theta \underbrace{L(\theta)}_{\text{拟合训练数据}} + \underbrace{\frac{\lambda}{2}\|\theta\|_2^2}_{\text{限制参数规模}} 
 $$
 
-旧梯度的影响逐渐减弱，分母就可以随近期的梯度尺度一起增减。对于数据分布随时间变化的在线学习任务，这一点尤其有用。
 
-现在把几种算法排在一起，Adam 的轮廓已经很清楚了。
 
-| 算法 | 保存了哪些历史信息 | 用来做什么 |
-|---|---|---|
-| 朴素 SGD | 无 | 直接跟随当前梯度 |
-| Momentum | 梯度的指数移动平均 | 平滑更新方向 |
-| AdaGrad | 梯度平方的累加和 | 根据全部历史调整步幅 |
-| RMSProp | 梯度平方的指数移动平均 | 根据近期尺度调整步幅 |
+此时，在训练误差相近的情况下，优化算法会倾向于选择参数范数更小的解。
 
-Momentum 在平均 $g_t$，RMSProp 在平均 $g_t^2$。**如果把这两个平均值都留下来呢？**
+这实际上为模型引入了一种**归纳偏置（Inductive Bias）**，即我们预先偏好某一类解，认为它们更有可能捕捉到数据背后的真实规律。
+
+#### 3. 从神经网络的角度理解
+
+对于一个多层神经网络：
+
+
+
+$$
+ f(x)=W_n\sigma(W_{n-1}\cdots\sigma(W_1x)) 
+$$
+
+
+
+假设激活函数为 ReLU，那么可以得到：
+
+
+
+$$
+ \|f(x_1)-f(x_2)\|_2 \leq \left(\prod_{i=1}^{n}\|W_i\|_2\right) \|x_1-x_2\|_2 
+$$
+
+
+
+其中，$\|W_i\|_2$ 表示第 $i$ 层权重矩阵的谱范数。
+
+右侧的权重范数乘积给出了网络 **Lipschitz 常数**的一个上界，刻画了网络放大输入扰动的潜在能力。
+
+权重衰减通过抑制权重规模，可以间接限制这一上界，从而有助于提高模型的稳定性。
+
+#### 4. 权重越小，泛化能力就越好吗？
+
+显然也不一定。
+
+如果所有参数都趋近于零，模型也可能失去拟合真实规律的能力。
+
+| 权重衰减系数 | 可能产生的结果          |
+| ------ | ---------------- |
+| 过小     | 模型容易过拟合，方差较高     |
+| 适中     | 在拟合能力与泛化能力之间取得平衡 |
+| 过大     | 模型容易欠拟合，偏差较高     |
+
+此外，在包含 Batch Normalization 等归一化结构的现代神经网络中，权重的大小与函数复杂度之间的关系更加微妙，权重衰减还会通过改变有效学习率影响训练过程。
+
+
+**更本质地讲，权重衰减是一种对模型解空间施加偏好的机制。**
+
+训练数据通常不足以唯一确定一个模型。在众多能够解释训练数据的解中，权重衰减引导优化器倾向于寻找参数范数较小的解。当这种偏好与数据背后的真实规律相契合时，模型就有可能获得更好的泛化能力。
+
+### 权重衰减与 L2 正则化
+
+如果你熟悉 L2 正则化，可能会发现上面的公式似曾相识。
+
+我们在原始损失函数中加入一个 L2 正则项：
+
+
+
+$$
+ \tilde L(\theta)=L(\theta)+\frac{\lambda}{2}\|\theta\|_2^2 
+$$
+
+
+
+对其求导：
+
+
+
+$$
+ \nabla_\theta\tilde L(\theta) =\nabla_\theta L(\theta)+\lambda\theta 
+$$
+
+
+
+将其代入朴素 SGD 的更新公式：
+
+
+
+$$
+ \begin{aligned} \theta_{t+1} &=\theta_t-\eta(g_t+\lambda\theta_t)\\ &=(1-\eta\lambda)\theta_t-\eta g_t \end{aligned} 
+$$
+
+
+
+我们得到了与权重衰减完全相同的更新公式。因此，**对于朴素 SGD 而言，L2 正则化与权重衰减在数学上是等价的。** 然而，当我们引入动量或自适应学习率时，这种等价关系通常便不再成立。这是一个很容易被忽略的细节，也是后来 AdamW 诞生的重要原因。
+
+SGD的所有参数共用一个学习率 $\epsilon$。权重衰减（weight decay） $-0.0005\cdot\epsilon\cdot w_i$ 等价于在损失函数里加一个 L2 正则项，把权重摊平均（比如下表里两个模型假设在训练集上的误差一样（$L=1.0$），$\lambda=0.1$，但是模型A相比模型B，过拟合的几率更低）
+
+|        | 权重          | $\sum w^2$ | 正则项 $\frac{\lambda}{2}\sum w^2$ | 总损失 |
+| ------ | ------------- | ---------- |:---------------------------------- | ------ |
+| 模型 A | $[1,\,1,\,1]$ | 3          | 0.15                               | 1.15   |
+| 模型 B | $[3,\,0,\,0]$ | 9          | 0.45                               | 1.45   |
+AlexNet:
+
+$$w_{i+1} = w_i + \underbrace{0.9\,v_i}_{\text{动量}} - \underbrace{0.0005\,\epsilon\,w_i}_{\text{衰减}} - \underbrace{\epsilon\,\text{梯度}}_{\text{学习}}$$
+
+
+![paste-20261206-214048](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-214048-bfc9b64e79a9.png)
+
+AlexNet 论文里的学习率是初始 0.01，验证误差不再下降时手动除以 10，整个训练降了 3 次。这是靠人盯着验证曲线做的。
+
+![paste-20261206-224038](https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/paste-20261206-224038-84e759a33e64.png)
+
+
+## 从 SGD 到自适应学习率
+
+在 Adam 诞生之前，SGD 配合动量与权重衰减已经是深度学习中相当成熟的优化方案。
+
+以 2014 年的 GoogLeNet 为例，论文中对其训练策略有这样一段描述：
+
+> Our training used asynchronous stochastic gradient descent with 0.9 momentum, fixed learning rate schedule (decreasing the learning rate by 4% every 8 epochs). Polyak averaging was used to create the final model used at inference time.
+
+GoogLeNet 采用了异步 SGD，动量系数为 0.9，同时使用了一套预先设定好的学习率调度策略（Learning Rate Schedule），每经过 8 个 Epoch，便将学习率降低 4%。
+
+回到我们最开始对优化器的讨论，每一次参数更新，本质上都需要回答两个问题：
+1. 往哪个方向走？
+2. 每次走多远？
+
+Momentum 通过引入历史梯度信息，在一定程度上改善了第一个问题。然而，对于第二个问题，我们仍然高度依赖人工经验。并且一个令人头疼的事实是，神经网络的训练往往对学习率极其敏感。学习率过大，Loss 可能会剧烈震荡甚至发散；学习率过小，模型又可能收敛得极其缓慢，在有限的训练预算内无法得到充分的训练。更麻烦的是，合适的学习率还与许多因素相互关联，例如：
+
+- Batch Size 的大小；
+- 当前所处的训练阶段（Training Steps）；
+- 损失曲面的局部几何性质，例如梯度与曲率；
+- 梯度的噪声水平。
+
+这意味着，即便我们已经找到了一组合适的超参数，一旦改变其中的某些训练条件，原本行之有效的学习率也可能不再适用。为了找到合适的学习率，我们往往需要进行多轮实验，甚至网格搜索（Grid Search），其计算成本并不低。
+
+（关于学习率与其他训练参数之间的关系，感兴趣的读者可以参考苏神的这两篇文章：
+- [当 Batch Size 增大时，学习率该如何随之变化？](https://kexue.fm/archives/10542)
+- [Adam 的 epsilon 如何影响学习率的 Scaling Law？](https://kexue.fm/archives/10563)
+
+除此之外，即便我们找到了一个合适的全局学习率，为什么所有参数都应该使用相同的学习率？在一个高维参数空间中，不同维度上的梯度大小、变化频率以及局部曲率都可能存在巨大的差异。某些维度上的更新步幅可能已经过大，而另一些维度上的更新步幅却仍然过小。我们能否让优化器根据训练过程中所观测到的信息，自适应地为每一个参数调整学习率，从而减少对人工经验的依赖？这便是自适应学习率（Adaptive Learning Rate）**背后的基本思想。
+
+### AdaGrad
+
+AdaGrad 的核心思想非常简单，利用历史梯度平方的累加值来调整每一个参数的有效学习率。
+
+
+
+$$
+ v_t=v_{t-1}+g_t^2 
+$$
+
+
+
+$$
+ \theta_{t+1}=\theta_t- \frac{\eta}{\sqrt{v_t}+\epsilon}g_t 
+$$
+
+
+
+其中，平方、开方与除法均为逐元素运算。
+
+对于历史梯度平方累积较大的参数，其有效学习率会逐渐减小；而对于不经常获得非零梯度的参数，则能够保留相对较大的有效学习率。这一特性使得 AdaGrad 在处理稀疏梯度（Sparse Gradients）时表现得尤为出色。
+
+然而，它也存在一个非常明显的问题。由于梯度的平方始终非负，$v_t$ 只增不减，导致有效学习率只降不升。随着训练的进行，学习率可能会衰减到一个极小的数值，使得模型几乎停止学习。
+
+### RMSProp
+
+既然 AdaGrad 的问题出在对历史梯度平方的无限累加上，那么我们能否适当地「遗忘」一部分历史信息？
+
+RMSProp 的解决方案是将累加替换为我们在 Momentum 中已经见过的**指数移动平均（EMA）**。
+
+
+
+$$
+ v_t=\beta v_{t-1}+(1-\beta)g_t^2 
+$$
+
+
+
+$$
+ \theta_{t+1}=\theta_t- \frac{\eta}{\sqrt{v_t}+\epsilon}g_t 
+$$
+
+
+
+这样一来，距离当前时刻越远的梯度，其影响便越小。有效学习率也能够随着近期梯度的变化而动态地增大或减小。
+
+这种遗忘机制使得 RMSProp 能够更好地适应在线学习（Online Learning）以及非平稳的优化目标（Non-stationary Objectives）。不过，基础版本的 RMSProp 并没有显式地引入一阶动量，也没有对指数移动平均进行初始化偏差修正。
+
+
+## Adam
+
+不妨将我们目前讨论过的几种优化算法放在一起观察。
+
+| 优化算法     | 利用的历史信息     | 核心思想          |
+| -------- | ----------- | ------------- |
+| SGD      | 无           | 利用当前梯度更新参数    |
+| Momentum | 梯度的指数移动平均   | 平滑更新方向        |
+| AdaGrad  | 梯度平方的历史累加   | 自适应调整各参数的学习率  |
+| RMSProp  | 梯度平方的指数移动平均 | 根据近期梯度尺度调整学习率 |
+
+不知道大家有没有发现，Momentum 与 RMSProp 在数学形式上有着非常有趣的相似性。
+
+Momentum 维护的是梯度的指数移动平均：
+
+
+
+$$
+ m_t=\beta_1m_{t-1}+(1-\beta_1)g_t 
+$$
+
+
+
+而 RMSProp 维护的是梯度平方的指数移动平均：
+
+
+
+$$
+ v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2 
+$$
+
+
+
+一个记录了梯度的历史方向与大小，另一个记录了梯度的历史尺度。那么，我们能否同时维护这两个统计量，利用前者指导更新方向，利用后者调节更新步幅？
+
+带着这个问题，我们终于可以回到本文的主角——Adam。Kingma 和 Ba 在论文的 Introduction 中明确指出了他们的设计动机：
+
+> Our method is designed to combine the advantages of two recently popular methods: AdaGrad (Duchi et al., 2011), which works well with sparse gradients, and RMSProp (Tieleman & Hinton, 2012), which works well in on-line and non-stationary settings.
+
+作者希望 Adam 能够同时具备 AdaGrad 处理稀疏梯度的能力，以及 RMSProp 适应在线学习与非平稳优化目标的能力。而在论文摘要的第一句话中，作者便高度概括了 Adam 的核心思想：
+
+> We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments.
+
+我们提出了 Adam，一种基于低阶矩自适应估计的、用于随机目标函数优化的一阶梯度优化算法。这里出现了一个非常有意思的统计学概念——**矩（Moment）**。事实上，Adam 的名字正是来源于 **Adaptive Moment Estimation（自适应矩估计）**。那么，什么是矩？为什么对梯度进行矩估计能够帮助我们优化神经网络？以及，前面所提到的 Momentum 和 RMSProp，又与统计学中的矩有着怎样的联系？
+
+接下来，我们将从统计学的角度重新审视 Adam。
 
 
 ## Adam 估计的两个矩
