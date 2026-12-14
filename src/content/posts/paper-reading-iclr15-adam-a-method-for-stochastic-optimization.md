@@ -9,6 +9,7 @@ tags:
   - AI
   - ML
 language: zh-CN
+translationKey: revisiting-adam
 draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/adam-figure-2a-63a9638efed2.png
