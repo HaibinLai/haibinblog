@@ -2,7 +2,7 @@
 title: Large Scale Machine Learning Reading list
 description: "A reading list on scalable learning, practical ML systems, and LLM systems."
 publishedAt: 2026-11-08
-updatedAt: 2026-11-08
+updatedAt: 2026-12-14
 category: Research
 categories: []
 tags: [reading-list, machine-learning, LLM-systems]
@@ -14,6 +14,8 @@ publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
 ---
 # Reading list
 
+**2 of 72 readings completed** · [Reading notes and related posts](#reading-notes)
+
 ## Module 1: Foundations of scalable learning
 
 ### SGD and machine learning
@@ -22,8 +24,8 @@ publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
 
 ### Optimizers beyond SGD
 
-- [Adam: A Method for Stochastic Optimization](https://arxiv.org/abs/1412.6980). ICLR.
-- [Muon: An Optimizer for Hidden Layers in Neural Networks](https://kellerjordan.github.io/posts/muon/). Blog post.
+- [Adam: A Method for Stochastic Optimization](https://arxiv.org/abs/1412.6980). ICLR. · **Read** · [My notes](https://www.haibinlaiblog.top/posts/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/)
+- [Muon: An Optimizer for Hidden Layers in Neural Networks](https://kellerjordan.github.io/posts/muon/). Blog post. · **Read** · [My notes](https://www.haibinlaiblog.top/posts/what-is-muon-optimizer/)
 - [On the Importance of Initialization and Momentum in Deep Learning](https://proceedings.mlr.press/v28/sutskever13.html). ICML.
 - [Adaptive Subgradient Methods for Online Learning and Stochastic Optimization](https://jmlr.org/papers/v12/duchi11a.html). JMLR.
 - [On the Convergence of Adam and Beyond](https://arxiv.org/abs/1904.09237). ICLR.
@@ -137,3 +139,16 @@ publisherRevision: 73d2cacf-45b3-4cbf-8fdb-38a100d0ed05
 - [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). ICLR.
 - [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents). Blog post.
 - [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657). arXiv.
+
+## Reading notes
+
+### Completed readings
+
+- [重读 Adam](https://www.haibinlaiblog.top/posts/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/) — How Adam estimates gradient moments, why bias correction matters, and what changed when I reran the MNIST experiments.
+- [What Is Muon? From Vector to Matrix Optimizers, and a Family Tree](https://www.haibinlaiblog.top/posts/what-is-muon-optimizer/) — How Muon orthogonalizes matrix updates and where it fits alongside Adam and Shampoo.
+
+### Related posts
+
+- [为什么高维非凸优化没有被局部极小值困住？](https://www.haibinlaiblog.top/posts/wei-shen-me-gao-wei-fei-tu-you-hua-mei-you-bei-ju-bu-ji-xiao-zhi-kun-zhu/) — Saddle points and local minima in high-dimensional optimization.
+- [LLMs Get Lost in Multi-Turn Conversation](https://www.haibinlaiblog.top/posts/iclr26-llms-get-lost-in-multi-turn-conversation/) — Why early assumptions can derail later turns in a conversation.
+- [MemArena Agent Memory Benchmark](https://www.haibinlaiblog.top/posts/icml26-memarena-agent-memory-benchmark/) — How to test whether agents remember what matters across long interactions.
