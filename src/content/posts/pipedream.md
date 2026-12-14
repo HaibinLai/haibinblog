@@ -10,7 +10,7 @@ draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120650-5fe2d1b7791c.png
 cardImageFit: contain
-publisherRevision: 6465c984-09c4-428f-a220-12942c968ea4
+publisherRevision: 0a074dce-c8b9-47f9-b534-8b614b900c2b
 ---
 
 **SOSP 2019** · [PipeDream: Generalized Pipeline Parallelism for DNN Training](https://www.microsoft.com/en-us/research/publication/pipedream-generalized-pipeline-parallelism-for-dnn-training/)
@@ -587,7 +587,372 @@ $$
 
 这就是 MLSys 中一个很核心的研究问题，系统效率（System Efficiency）与统计效率（Statistical Efficiency）之间的权衡。看完 GPU 利用率、吞吐量和 FLOPS，我还想问一句，**把模型训练到同样的精度，到底用了多久？**
 
+## 8. PipeDream-Flush 和 Interleaved 1F1B
+
+目前大语言模型（LLM）训练用到 PP 时，一种常见的组合是：
+
+**同步流水线并行（Synchronous Pipeline Parallelism）+ 1F1B 调度 + 梯度累积（Gradient Accumulation）。**
+
+比如 **PipeDream-Flush** 以及 **Interleaved 1F1B**。
+
+原始 PipeDream 的异步参数更新机制并没有成为大模型训练的主流方案。
+
+假设我们正在训练一个 70B 参数的模型，仅仅一份 BF16 权重就需要约 140 GB 的总存储空间。额外维护多份历史权重，以及引入梯度延迟，都会增加训练成本和调参难度。
+
+因此，主流方案选择接受一定程度的流水线气泡，以保留同步优化语义。
+
+### 主流框架采用什么方法？
+
+| 框架 | 支持或常用的流水线调度 | 典型参数更新方式 |
+| --- | --- | --- |
+| GPipe | All Forward All Backward | 同步更新 |
+| 原始 PipeDream | 1F1B | 异步更新 |
+| PipeDream-Flush | 1F1B | 同步更新 |
+| Megatron-LM | 1F1B、Interleaved 1F1B | 同步更新 |
+| DeepSpeed | 1F1B | 同步更新 |
+| PyTorch Pipeline | GPipe、1F1B、Interleaved 1F1B 等 | 通常同步更新 |
+
+参考 [Megatron Core 官方文档](https://docs.nvidia.com/megatron-core/developer-guide/0.15.0/apidocs/core/core.pipeline_parallel.schedules.html)、[DeepSpeed 官方文档](https://deepspeed.readthedocs.io/en/latest/pipeline.html)、[PyTorch 官方文档](https://docs.pytorch.org/docs/main/distributed/pipelining.html)。
+
+### PipeDream-Flush 是怎么工作的？
+
+假设我们有一个 Batch Size 为 512 的训练批次，将其切分成四个大小为 128 的 Micro-batch。
+
+采用两张 GPU 进行流水线并行。
+
+<script type="module" src="../../interactive/pipedream/pipeline.js"></script>
+
+<pd-lab scene="schedule" id="pipedream-flush">
+  <p>GPU 0 在 T4、T6、T8、T10 完成反向，GPU 1 在 T3、T5、T7、T9 完成反向。PipeDream-Flush 等到 T10 结束才统一更新。</p>
+</pd-lab>
+
+注意，每一次 Backward 都只计算并累积梯度，没有立即更新参数。
+
+假设各 Micro-batch 大小相同，$L_i$ 是第 $i$ 个 Micro-batch 的平均损失。
+
+$$
+\begin{aligned}
+g_i &= \nabla L_i(\theta_0),\quad i=1,2,3,4\\
+g &= \frac{g_1+g_2+g_3+g_4}{4}\\
+\theta_1 &= \operatorname{Optimizer}(\theta_0,g)
+\end{aligned}
+$$
+
+对应伪代码：
+
+```python
+optimizer.zero_grad()
+
+for micro_batch in batch:
+    loss = model(micro_batch)
+    loss = loss / num_micro_batches
+    loss.backward()  # 累积梯度
+
+optimizer.step()     # 统一更新参数
+```
+
+实际执行时，各 GPU 的 Forward 和 Backward 会按照 1F1B 交错调度。
+
+如果优化器用的是 SGD，这与普通的 Mini-batch SGD 在数学上等价（假设损失可分解且其他计算条件一致）。
+
+### 那么，如何解决同步 PP 的气泡问题？
+
+这就引出了 **Interleaved 1F1B（交错式流水线并行）**。
+
+假设我们有 16 层网络和 4 张 GPU。
+
+普通 1F1B 下，每张 GPU 负责连续的 4 层。Interleaved 1F1B 下，每张 GPU 负责多个不连续的模型分块（Model Chunks）。比如 GPU 0 先算第 1–2 层，等数据经过 GPU 1、2、3，再回来算第 9–10 层。
+
+这也被称为 Virtual Pipeline Parallelism（VPP）。
+
+<pd-lab scene="chunks" id="interleaved-1f1b">
+  <p>普通 1F1B 的前向经过 GPU 0 → 1 → 2 → 3。每张卡分成两个虚拟阶段时，同一份数据沿这条路径走两遍。</p>
+</pd-lab>
+
+设：
+
+- $p$ 为物理流水线阶段数；
+- $m$ 为 Micro-batch 数量；
+- $v$ 为每张 GPU 上的虚拟阶段数。
+
+在理想均衡的情况下，普通 1F1B 的气泡时间与有效计算时间之比为：
+
+$$
+\frac{t_{\text{bubble}}}{t_{\text{compute}}}=\frac{p-1}{m}
+$$
+
+而 Interleaved 1F1B 可以将其降低到：
+
+$$
+\boxed{
+\frac{t_{\text{bubble}}}{t_{\text{compute}}}
+=\frac{p-1}{mv}
+}
+$$
+
+代价是增加了跨 GPU 的通信次数。
+
+### 推荐下一篇阅读
+
+[**Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM**](https://arxiv.org/pdf/2104.04473) — 2021
+
+尤其是其中的 Section 2.2 和 Figure 3、Figure 4。
+
+这篇文章解释了如何在保持严格优化器语义的同时，通过交错流水线调度进一步减少气泡，也是理解现代大模型 3D Parallelism（DP + TP + PP）的重要论文。
+
+从 GPipe 到 PipeDream，再到 PipeDream-Flush 和 Megatron-LM 的 Interleaved 1F1B，下一步还有 [Zero Bubble Pipeline Parallelism](https://arxiv.org/abs/2401.10241)，将反向传播进一步拆分，尝试填补剩余气泡。
+
+**在尽可能不改变数学优化算法的前提下，重新组织计算的执行顺序，从而最大限度地利用硬件资源。**
+
+就看起来，数学上不等价还挺难受的
+
+## 9. PP 会改变梯度吗？
+
+**会，但取决于 PP（Pipeline Parallelism）采用什么样的参数更新策略。**
+
+同步 PP 的例子刚才已经看过了。**这种 PP 只改变计算的执行顺序，不改变梯度的数学定义。**
+
+原始 PipeDream 呢？每个 Mini-batch 完成某个 Stage 的 Backward 后，该 Stage 就立即更新自己的参数。
+
+假设所有参数都有相同的延迟 $\tau$，把两种梯度放在一起看：
+
+$$
+\begin{aligned}
+g_t^{\text{SGD}} &= \nabla L_t(\theta_t),\\
+g_t^{\text{PP}}  &= \nabla L_t(\theta_{t-\tau}).
+\end{aligned}
+$$
+
+两者通常是不同的梯度。
+
+举个最简单的例子：
+
+$$
+L(\theta)=\frac12\theta^2
+$$
+
+假设当前参数为 3，历史参数为 5，学习率为 0.1。
+
+<pd-lab scene="gradient" id="gradient-step">
+  <p>普通 SGD 用梯度 3，从 3 走到 2.7。异步 PP 用梯度 5，从 3 走到 2.5。</p>
+</pd-lab>
+
+**这种 PP 确实改变了实际用于更新参数的梯度，进而改变了模型的优化轨迹。**
+
+| 并行方式 | 是否改变梯度（数学意义上） |
+| --- | --- |
+| 同步数据并行 DP | 否 |
+| 张量并行 TP | 否 |
+| GPipe | 否 |
+| 同步 1F1B | 否 |
+| 原始 PipeDream | **是** |
+| PipeDream + Vertical Sync | **是，仍存在延迟** |
+
+这里假设相同的有效 Batch、模型和计算条件，并忽略浮点误差。
+
+所以，你真正应该关注的是：
+
+**在一个 Batch 的梯度全部计算完成之前，模型参数是否已经发生了更新？**
+
+而 **1F1B 只是调度策略，Weight Stashing 是版本一致性机制，何时执行 `optimizer.step()` 才是决定优化语义的关键之一。**
+
+## 10. PipeDream 中的参数更新过程
+
+这里最关键的一点是，**PipeDream 中的每个 Stage 都可以独立更新自己的参数，无须等待整个神经网络完成反向传播。**
+
+神经网络被切分为两个 Stage：
+
+$$
+\hat y=f_2(f_1(x;W_1);W_2)
+$$
+
+其中，GPU 0 维护参数 $W_1$，GPU 1 维护参数 $W_2$。
+
+假设我们采用 SGD、1F1B 和 Weight Stashing，暂时不开启 Vertical Sync。
+
+<pd-lab scene="versions" id="weight-stashing">
+  <p>在 T3，GPU 1 先更新 W₂。在 T6，GPU 0 取出先前的 W₁ 计算梯度，再把梯度用到最新的 W₁ 上。</p>
+</pd-lab>
+
+我们重点观察前六个时间步。
+
+### T1–T2：两个 Mini-batch 进入流水线
+
+GPU 0 连续做了两次 Forward，使用的都是 $W_1^{(0)}$。
+
+$$
+\begin{aligned}
+h_1 &= f_1(x_1;W_1^{(0)}),\\
+h_2 &= f_1(x_2;W_1^{(0)}).
+\end{aligned}
+$$
+
+与此同时，GPU 1 在 T2 收到 $h_1$，算出 $\hat y_1=f_2(h_1;W_2^{(0)})$ 和损失 $L_1$。
+
+### T3：GPU 1 执行 B1，并立即更新参数
+
+GPU 1 需要计算两个梯度。一个用来更新自己的参数，另一个传回 GPU 0：
+
+$$
+g_{W_2}^{(1)}=\frac{\partial L_1}{\partial W_2^{(0)}},
+\qquad
+\delta_1=\frac{\partial L_1}{\partial h_1}
+$$
+
+$$
+W_2^{(1)}=W_2^{(0)}-\eta g_{W_2}^{(1)}
+$$
+
+**注意，此时 GPU 0 还没有完成反向传播！** 此时整个模型的最新参数已经变成了 $(W_1^{(0)}, W_2^{(1)})$。
+
+### T4：GPU 0 执行 B1，GPU 1 执行 F2
+
+GPU 0 接收到 $\delta_1$，根据链式法则计算自己的参数梯度，然后更新参数：
+
+$$
+\begin{aligned}
+g_{W_1}^{(1)}
+&=\left(\frac{\partial h_1}{\partial W_1^{(0)}}\right)^{\!T}\delta_1,\\
+W_1^{(1)}&=W_1^{(0)}-\eta g_{W_1}^{(1)}.
+\end{aligned}
+$$
+
+与此同时，GPU 1 已经开始处理第二个 Mini-batch。
+
+注意这里使用的是更新后的 $W_2^{(1)}$：
+
+$$
+\hat y_2=f_2(h_2;W_2^{(1)})
+$$
+
+但是，$h_2$ 是 GPU 0 在 T2 时使用 $W_1^{(0)}$ 计算出来的！
+
+因此，第二个 Mini-batch 实际使用的模型参数为：
+
+$$
+\boxed{\theta_{\text{batch 2}}=(W_1^{(0)},W_2^{(1)})}
+$$
+
+### T5–T6：第二个 Mini-batch 的梯度回来了
+
+GPU 1 在 T5 完成 $B_2$，更新 $W_2$，同时将 Activation 梯度 $\delta_2$ 传回 GPU 0。
+
+**最关键的地方来了。**
+
+GPU 0 当前最新的参数已经是 $W_1^{(1)}$。
+
+但第二个 Mini-batch 在前向传播时使用的是 $W_1^{(0)}$。
+
+因此，GPU 0 需要通过 Weight Stashing 取出旧版本的参数，计算梯度，再把这个梯度应用到**最新的参数**上：
+
+$$
+\boxed{
+\begin{aligned}
+W_1^{(2)} &= \underbrace{W_1^{(1)}}_{\text{最新参数}}\\
+&\quad -\eta\underbrace{\nabla_{W_1}L_2(W_1^{(0)},W_2^{(1)})}_{\text{基于历史版本计算的梯度}}
+\end{aligned}
+}
+$$
+
+这就是 Gradient Staleness 的来源。
+
+### 从整体的数学公式来看
+
+把第二个 Mini-batch 的更新写在一起，看看两者到底差在哪儿。普通 SGD 用两组更新后的参数：
+
+$$
+\theta^{(2)}=\theta^{(1)}
+-\eta\nabla L_2(W_1^{(1)},W_2^{(1)})
+$$
+
+PipeDream 用的是第二个 Mini-batch 前向传播时实际经过的两组参数：
+
+$$
+\theta^{(2)}=\theta^{(1)}
+-\eta\nabla L_2({\color{#d45735}W_1^{(0)}},W_2^{(1)})
+$$
+
+可以发现，第一个 Stage 的参数落后一个版本。推广到四个 Stage，就得到了第 6 节里 3、2、1、0 的延迟，详见[原论文第 3.4 节](https://arxiv.org/pdf/1806.03377#page=8)。
+
+### 如果使用 Adam 呢？
+
+结合我们之前研究的 [Adam](https://www.haibinlaiblog.top/posts/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/)，整个过程就更加有意思了。
+
+每张 GPU 独立维护当前参数 $W$、一阶矩 $m$ 和二阶矩 $v$。假设某个 Stage 存在 $\tau$ 步延迟，用统一延迟的简化模型表示。这里从第 1 次更新开始计数，第 $t$ 次更新前的参数为 $\theta_{t-1}$。
+
+$$
+\begin{aligned}
+g_t&=\nabla L_t(\theta_{t-1-\tau}),\\
+m_t&=\beta_1 m_{t-1}+(1-\beta_1)g_t,\\
+v_t&=\beta_2 v_{t-1}+(1-\beta_2)g_t^2.
+\end{aligned}
+$$
+
+$$
+\hat m_t=\frac{m_t}{1-\beta_1^t},
+\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^t}
+$$
+
+$$
+\boxed{\theta_t=\theta_{t-1}
+-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}}
+$$
+
+**历史权重用于计算梯度，而最新的优化器状态用于执行参数更新。**
+
+```python
+def backward(batch_id, grad_output):
+    old_weights = weight_stash[batch_id]
+    activation = activation_stash[batch_id]
+
+    # 使用历史参数计算梯度
+    grad_weights, grad_input = compute_backward(
+        old_weights, activation, grad_output
+    )
+    send_to_previous_stage(grad_input)
+
+    # 使用最新参数和优化器状态执行更新
+    optimizer.step(current_weights, grad_weights)
+    release(batch_id)
+```
+
+因此，在这种实现下，Weight Stashing 通常只需要保留额外的历史权重版本，无须为每个 Mini-batch 再复制完整的 Adam 一阶矩和二阶矩。
+
+### 一个值得进一步思考的问题
+
+回顾一下我们之前讨论的 Momentum：
+
+$$
+m_t=(1-\beta)\sum_{i=1}^{t}\beta^{t-i}g_i
+$$
+
+动量本身就在利用历史梯度信息。如果流水线又引入了梯度的计算延迟，将两者结合，就会得到：
+
+$$
+\boxed{
+m_t=(1-\beta)\sum_{i=1}^{t}
+\beta^{t-i}\nabla L_i(\theta_{i-1-\tau})
+}
+$$
+
+这意味着，优化器所使用的信息存在两种不同来源的历史依赖：
+
+- **算法层面**：Momentum 主动保留历史梯度。
+- **系统层面**：Pipeline 导致梯度到达时已经过时。
+
+两者都会影响优化系统的动力学行为。这也引出了一个非常有研究价值的问题：
+
+**当我们改变流水线深度（Pipeline Depth）时，是否应该同时调整学习率 $\eta$、动量系数 $\beta_1$，甚至二阶矩衰减系数 $\beta_2$？**
+
+这就是分布式训练系统与优化算法之间非常直接的联系。
+
 <style>
+  pd-lab { display: block; scroll-margin-top: 85px; }
+  @media (max-width: 540px) {
+    .prose h2[id^="8-pipedream"] ~ .article-table-scroll table { font-size: .85rem; table-layout: fixed; }
+    .prose h2[id^="8-pipedream"] ~ .article-table-scroll table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+  }
   .prose .katex svg { height: inherit; max-width: none; }
   .prose .paper-figure__open { position: static; display: block; margin: .6rem auto 0; }
   @media (max-width: 520px) {
