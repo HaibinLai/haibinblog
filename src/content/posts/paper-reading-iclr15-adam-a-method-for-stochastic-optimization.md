@@ -11,7 +11,8 @@ tags:
 language: zh-CN
 draft: false
 showCitation: true
-cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/rerun/adam_schedule.png
+cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/adam-figure-2a-63a9638efed2.png
+cardImageFit: contain
 ---
 
 [Adam: A Method for Stochastic Optimization](https://arxiv.org/pdf/1412.6980)
