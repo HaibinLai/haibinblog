@@ -28,7 +28,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <p>环境上，hadoop生态圈更加完整，从<a href="https://zhida.zhihu.com/search?content_id=18034829&amp;content_type=Answer&amp;match_order=1&amp;q=%E6%96%87%E4%BB%B6%E7%B3%BB%E7%BB%9F&amp;zhida_source=entity">文件系统</a>，sql，流式处理等等，mpi也有，但是不够丰富。环境上，最重要的一点就是需要有大公司推动，有小公司创新的地方。这点上hadoop背靠java生态圈，加上各种应用多，可以讲故事的地方多，容易获得资本市场的关注。</p>
 <p>综上看出<a href="https://zhida.zhihu.com/search?content_id=18034829&amp;content_type=Answer&amp;match_order=6&amp;q=mpi&amp;zhida_source=entity">mpi</a>只有计算密集任务上有优势，其他都是劣势。</p>
 <p>不过随着今天计算，存储，网络三者的性价比在变化，他们所代表的两个领域正在发生融合</p>
-<pre><code>/* Initialize and Finalize */
+
+```text
+/* Initialize and Finalize */
 int MPI_Init(int *argc, char ***argv)
 int MPI_Finalize()
 
@@ -41,7 +43,10 @@ int MPI_Send(const void *buf, int count, MPI_Datatype datatype, int dest,
              int tag, MPI_Comm comm)
 int MPI_Recv(void *buf, int count, MPI_Datatype datatype, int source, int tag,
              MPI_Comm comm, MPI_Status *status)
-</code></pre>
+
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/mpi-old-learning/body-001-20ff46a94f60.webp" alt="" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/mpi-old-learning/body-002-22e0919b8c73.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/mpi-old-learning/body-003-f7d6c385dbbf.webp" alt="" /></p>

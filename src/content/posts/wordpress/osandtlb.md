@@ -32,29 +32,61 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 <hr />
 <p><strong>我：</strong> 那 TLB 怎么知道存什么？</p>
 <p><strong>GPT：</strong> TLB 不是自己凭空知道的。它存的是 <strong>最近用过的页表翻译结果</strong>，比如：</p>
-<pre><code class="language-text">虚拟页号 VPN → 物理页框号 PPN + 权限位</code></pre>
+
+```text
+虚拟页号 VPN → 物理页框号 PPN + 权限位
+```
+
+
 <p>当 CPU 访问一个虚拟地址时，会先用虚拟页号查 TLB。如果命中，就直接得到物理页框号；如果没命中，硬件会去 page table 里查。查到有效页表项之后，硬件会把这个翻译结果放进 TLB，供后续访问复用。所以 TLB 本质上是 page table 的硬件缓存。</p>
 <hr />
 <p><strong>我：</strong> TLB 怎么知道 page table 的？</p>
 <p><strong>GPT：</strong> 更准确地说，不是 TLB 知道 page table，而是 <strong>CPU/MMU 知道当前进程 page table 的根地址</strong>。在 x86 中，这个根地址放在 <code>CR3</code> 寄存器里。TLB miss 时，MMU 会根据 <code>CR3</code> 找到当前进程的页表根节点，然后根据虚拟地址中的各级 index 进行 page table walk，最终找到对应的页表项。进程切换时，OS 会切换 <code>CR3</code>，这样不同进程可以拥有不同的虚拟地址空间。</p>
 <p>关键点是一个特殊寄存器，CR3，它保存当前进程页表根节点的物理地址，比如四级页表里的顶层页表地址。</p>
 <p>可以理解为：</p>
-<pre><code class="language-text">当前进程正在用哪一张 page table？
+
+```text
+当前进程正在用哪一张 page table？
         ↓
-由 CPU 里的页表基址寄存器记录</code></pre>
+由 CPU 里的页表基址寄存器记录
+```
+
+
 <hr />
 <p>假设当前进程访问一个虚拟地址：</p>
-<pre><code class="language-text">VA = 0x7fff_abcd_1234</code></pre>
+
+```text
+VA = 0x7fff_abcd_1234
+```
+
+
 <p>CPU/MMU 会先查 TLB：</p>
-<pre><code class="language-text">TLB 里有没有这个 VPN 的翻译？</code></pre>
+
+```text
+TLB 里有没有这个 VPN 的翻译？
+```
+
+
 <p>如果命中：</p>
-<pre><code class="language-text">VPN → PPN</code></pre>
+
+```text
+VPN → PPN
+```
+
+
 <p>直接访问物理地址。</p>
 <p>如果没命中，CPU/MMU 就需要做 page table walk。这时候它会看：</p>
-<pre><code class="language-text">CR3 里记录的页表根地址</code></pre>
+
+```text
+CR3 里记录的页表根地址
+```
+
+
 <p>然后从顶层页表开始一级一级查。</p>
 <p>大概是：</p>
-<pre><code class="language-text">虚拟地址 VA
+
+```text
+虚拟地址 VA
    ↓
 拆成多个 index + offset
    ↓
@@ -70,30 +102,58 @@ CR3 找到顶层页表
    ↓
 得到物理页号 PPN
    ↓
-填入 TLB</code></pre>
+填入 TLB
+```
+
+
 <hr />
 <p>以 x86-64 四级页表为例，虚拟地址会被拆成：</p>
-<pre><code class="language-text">[ PML4 index ][ PDPT index ][ PD index ][ PT index ][ offset ]</code></pre>
+
+```text
+[ PML4 index ][ PDPT index ][ PD index ][ PT index ][ offset ]
+```
+
+
 <p>CPU 根据 <code>CR3</code> 找到 PML4，然后用这些 index 一级一级查下去。</p>
 <p>所以不是 TLB 自己知道 page table，而是：</p>
-<pre><code class="language-text">CPU/MMU 有一个“当前页表根地址”
-TLB miss 时，MMU 根据这个根地址去查 page table</code></pre>
+
+```text
+CPU/MMU 有一个“当前页表根地址”
+TLB miss 时，MMU 根据这个根地址去查 page table
+```
+
+
 <hr />
 <p>OS 在进程切换时会做一件重要的事：</p>
-<pre><code class="language-text">切换 CR3</code></pre>
+
+```text
+切换 CR3
+```
+
+
 <p>比如：</p>
-<pre><code class="language-text">进程 A 正在运行：
+
+```text
+进程 A 正在运行：
 CR3 = 进程 A 的页表根地址
 
 切换到进程 B：
-CR3 = 进程 B 的页表根地址</code></pre>
+CR3 = 进程 B 的页表根地址
+```
+
+
 <p>这样同一个虚拟地址在不同进程里就可以映射到不同物理地址。</p>
 <p>例如：</p>
-<pre><code class="language-text">进程 A:
+
+```text
+进程 A:
 VA 0x400000 → PA 0x100000
 
 进程 B:
-VA 0x400000 → PA 0x900000</code></pre>
+VA 0x400000 → PA 0x900000
+```
+
+
 <p>它们的虚拟地址可以一样，但因为 <code>CR3</code> 不同，查的是不同的 page table。</p>
 <hr />
 <p>最后可以浓缩成一句话：</p>

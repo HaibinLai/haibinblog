@@ -20,21 +20,23 @@ showCitation: true
 importedFromWordPress: true
 cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/openmp%E7%9A%84barrier%E5%90%8C%E6%AD%A5.webp"
 ---
-<pre><code class="language-CPP"> do_release:
+
+```cpp
+ do_release:
   if (nested)
-    gomp_barrier_wait (&amp;team-&gt;barrier);
+    gomp_barrier_wait (&team->barrier);
   else
-    gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+    gomp_simple_barrier_wait (&pool->threads_dock);
 
   /* Decrease the barrier threshold to match the number of threads
      that should arrive back at the end of this team.  The extra
      threads should be exiting.  Note that we arrange for this test
      to never be true for nested teams.  If AFFINITY_COUNT is non-zero,
      the barrier as well as gomp_managed_threads was temporarily
-     set to NTHREADS + AFFINITY_COUNT.  For NTHREADS &lt; OLD_THREADS_COUNT,
+     set to NTHREADS + AFFINITY_COUNT.  For NTHREADS < OLD_THREADS_COUNT,
      AFFINITY_COUNT if non-zero will be always at least
      OLD_THREADS_COUNT - NTHREADS.  */
-  if (__builtin_expect (nthreads &lt; old_threads_used, 0)
+  if (__builtin_expect (nthreads < old_threads_used, 0)
       || __builtin_expect (affinity_count, 0))
     {
       long diff = (long) nthreads - (long) old_threads_used;
@@ -42,14 +44,14 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
       if (affinity_count)
     diff = -affinity_count;
 
-      gomp_simple_barrier_reinit (&amp;pool-&gt;threads_dock, nthreads);
+      gomp_simple_barrier_reinit (&pool->threads_dock, nthreads);
 
 #ifdef HAVE_SYNC_BUILTINS
-      __sync_fetch_and_add (&amp;gomp_managed_threads, diff);
+      __sync_fetch_and_add (&gomp_managed_threads, diff);
 #else
-      gomp_mutex_lock (&amp;gomp_managed_threads_lock);
+      gomp_mutex_lock (&gomp_managed_threads_lock);
       gomp_managed_threads += diff;
-      gomp_mutex_unlock (&amp;gomp_managed_threads_lock);
+      gomp_mutex_unlock (&gomp_managed_threads_lock);
 #endif
     }
   if (__builtin_expect (gomp_display_affinity_var, 0))
@@ -58,48 +60,56 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
       || nthreads != old_threads_used
       || force_display)
     {
-      gomp_display_affinity_thread (gomp_thread_self (), &amp;thr-&gt;ts,
-                    thr-&gt;place);
+      gomp_display_affinity_thread (gomp_thread_self (), &thr->ts,
+                    thr->place);
       if (nested)
         {
           start_data -= nthreads - 1;
-          for (i = 1; i &lt; nthreads; ++i)
+          for (i = 1; i < nthreads; ++i)
         {
           gomp_display_affinity_thread (
 #ifdef LIBGOMP_USE_PTHREADS
-                        start_data-&gt;handle,
+                        start_data->handle,
 #else
                         gomp_thread_self (),
 #endif
-                        &amp;start_data-&gt;ts,
-                        start_data-&gt;place);
+                        &start_data->ts,
+                        start_data->place);
           start_data++;
         }
         }
       else
         {
-          for (i = 1; i &lt; nthreads; ++i)
+          for (i = 1; i < nthreads; ++i)
         {
           gomp_thread_handle handle
-            = gomp_thread_to_pthread_t (pool-&gt;threads[i]);
-          gomp_display_affinity_thread (handle, &amp;pool-&gt;threads[i]-&gt;ts,
-                        pool-&gt;threads[i]-&gt;place);
+            = gomp_thread_to_pthread_t (pool->threads[i]);
+          gomp_display_affinity_thread (handle, &pool->threads[i]->ts,
+                        pool->threads[i]->place);
         }
         }
     }
     }
   if (__builtin_expect (affinity_thr != NULL, 0)
-      &amp;&amp; team-&gt;prev_ts.place_partition_len &gt; 64)
+      && team->prev_ts.place_partition_len > 64)
     free (affinity_thr);
 }
-#endif</code></pre>
+#endif
+```
+
+
 <p>你贴出的这段是 <code>gomp_team_start()</code> 的<strong>收尾阶段</strong>，主要在做以下三件事：</p>
 <hr />
 <h2>✅ 一、同步所有线程：等待子线程启动完成</h2>
-<pre><code class="language-c">if (nested)
-  gomp_barrier_wait (&amp;team-&gt;barrier);
+
+```c
+if (nested)
+  gomp_barrier_wait (&team->barrier);
 else
-  gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);</code></pre>
+  gomp_simple_barrier_wait (&pool->threads_dock);
+```
+
+
 <h3>🔍 含义</h3>
 <ul>
 <li><strong>主线程在这里阻塞，等待所有子线程完成初始化并进入 barrier，同步起来。</strong></li>
@@ -109,16 +119,21 @@ else
 <p>这是一个 <em>同步屏障（barrier）</em>，<strong>保证主线程和所有工作线程都完成启动再继续后续工作</strong>。</p>
 <hr />
 <h2>✅ 二、调整 <code>gomp_managed_threads</code> 和 barrier 阈值</h2>
-<pre><code class="language-c">if (nthreads &lt; old_threads_used || affinity_count)
+
+```c
+if (nthreads < old_threads_used || affinity_count)
 {
   long diff = nthreads - old_threads_used;
   if (affinity_count)
     diff = -affinity_count;
 
-  gomp_simple_barrier_reinit (&amp;pool-&gt;threads_dock, nthreads);
+  gomp_simple_barrier_reinit (&pool->threads_dock, nthreads);
 
-  __sync_fetch_and_add (&amp;gomp_managed_threads, diff);
-}</code></pre>
+  __sync_fetch_and_add (&gomp_managed_threads, diff);
+}
+```
+
+
 <h3>🔍 含义</h3>
 <ul>
 <li>如果这次需要的线程数少于上次的 <code>old_threads_used</code>，或之前为 affinity 多加了线程，现在要回收。</li>
@@ -137,13 +152,18 @@ else
 </ul>
 <hr />
 <h2>✅ 三、显示线程亲和性（如果需要）</h2>
-<pre><code class="language-c">if (gomp_display_affinity_var)
+
+```c
+if (gomp_display_affinity_var)
 {
   if (nested || nthreads != old_threads_used || force_display)
   {
     gomp_display_affinity_thread(...);
   }
-}</code></pre>
+}
+```
+
+
 <h3>🔍 含义</h3>
 <ul>
 <li>若 <code>OMP_DISPLAY_AFFINITY=TRUE</code>，就打印每个线程的绑定情况（place 编号）。</li>
@@ -151,8 +171,13 @@ else
 </ul>
 <hr />
 <h2>✅ 四、清理大数组（affinity_thr）</h2>
-<pre><code class="language-c">if (affinity_thr != NULL &amp;&amp; team-&gt;prev_ts.place_partition_len &gt; 64)
-  free (affinity_thr);</code></pre>
+
+```c
+if (affinity_thr != NULL && team->prev_ts.place_partition_len > 64)
+  free (affinity_thr);
+```
+
+
 <ul>
 <li>释放为 place 分配的大数组，避免内存泄漏。</li>
 <li><code>place_partition_len &gt; 64</code> 是经验阈值，小数组不释放是为了复用。</li>

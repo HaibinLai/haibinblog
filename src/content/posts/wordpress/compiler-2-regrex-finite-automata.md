@@ -75,17 +75,27 @@ written as r = s</p>
 </ul>
 <h3>2. 形式</h3>
 <p>通常写作：</p>
-<pre><code>D → r</code></pre>
+
+```text
+D → r
+```
+
+
 <ul>
 <li><code>D</code>：定义的名字（类似宏/变量名）</li>
 <li><code>r</code>：一个正则表达式</li>
 </ul>
 <h3>3. 示例</h3>
 <p>在词法分析器里，很多语言会这么定义：</p>
-<pre><code>letter     → A | B | ... | Z | a | b | ... | z
+
+```text
+letter     → A | B | ... | Z | a | b | ... | z
 digit      → 0 | 1 | ... | 9
 id         → letter (letter | digit)*
-number     → digit+</code></pre>
+number     → digit+
+```
+
+
 <p>解释：</p>
 <ul>
 <li><code>letter</code> 定义了“字母”的正则模式。</li>
@@ -99,13 +109,18 @@ number     → digit+</code></pre>
 <ul>
 <li>
 <p>在 <strong>Lex/Flex</strong> 工具中，就经常会用到 Regular Definitions：</p>
-<pre><code class="language-lex">DIGIT    [0-9]
+
+```text
+DIGIT    [0-9]
 ID       [a-zA-Z][a-zA-Z0-9]*
 
 %%
 {DIGIT}+      { printf("NUM\n"); }
 {ID}          { printf("IDENTIFIER\n"); }
-%%</code></pre>
+%%
+```
+
+
 </li>
 <li>这里 <code>DIGIT</code>、<code>ID</code> 就是 <strong>Regular Definitions</strong>。</li>
 <li>在规则部分 <code>{DIGIT}+</code>、<code class="kb-btn">ID</code> 就可以直接使用。</li>

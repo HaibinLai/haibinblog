@@ -57,7 +57,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <p>我们可以从它给的example开始研究
 <a href="https://github.com/intel/xFasterTransformer/blob/main/examples/cpp/example.cpp">xFasterTransformer/examples/cpp/example.cpp at main · intel/xFasterTransformer</a></p>
 <p>在导入模型后，这里我们就开始生成token了：</p>
-<pre><code class="language-cpp">for (int i = 0; i &lt; loop; ++i) {
+
+```cpp
+for (int i = 0; i < loop; ++i) {
         secondIdCount = 0;
 
         // New path
@@ -67,11 +69,11 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
                 /*doSample*/ doSample, /*temperature*/ temperature,
                 /*topK*/ topK, /*topP*/ topP, /*repetitionPenalty*/ repetitionPenalty);
 
-        std::vector&lt;int&gt; firstIds;
-        std::vector&lt;int&gt; secondIds;
+        std::vector<int> firstIds;
+        std::vector<int> secondIds;
 
         if (!model.isDone()) {
-            Timer t(isMaster, &quot;[INFO] First token&quot;);
+            Timer t(isMaster, "[INFO] First token");
             firstIds = model.generate();
         }
 
@@ -81,83 +83,93 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
             secondIdCount++;
         }
 
-        if (isMaster &amp;&amp; streamingOutput) {
+        if (isMaster && streamingOutput) {
             if (!firstIds.empty()) {
-                tokenizer-&gt;printResult(firstIds, batchSize, numBeams);
-                if (!secondIds.empty()) { tokenizer-&gt;printResult(secondIds, batchSize, numBeams); }
+                tokenizer->printResult(firstIds, batchSize, numBeams);
+                if (!secondIds.empty()) { tokenizer->printResult(secondIds, batchSize, numBeams); }
             }
         }
 
         while (!model.isDone()) {
             auto nextIds = model.generate();
             secondIdCount++;
-            if (isMaster &amp;&amp; streamingOutput) { tokenizer-&gt;printResult(nextIds, batchSize, numBeams); }
+            if (isMaster && streamingOutput) { tokenizer->printResult(nextIds, batchSize, numBeams); }
         }
-        if (isMaster &amp;&amp; secondIdCount &gt; 0) {
+        if (isMaster && secondIdCount > 0) {
             auto avgDuration = timerSecond.getTime() / float(secondIdCount);
-            std::cout &lt;&lt; std::endl &lt;&lt; &quot;[INFO] Second token time: &quot; &lt;&lt; avgDuration &lt;&lt; &quot; ms&quot; &lt;&lt; std::endl;
+            std::cout << std::endl << "[INFO] Second token time: " << avgDuration << " ms" << std::endl;
         }
         auto result = model.finalize();
 
         if (isMaster) {
-            std::cout &lt;&lt; &quot;\n[INFO] Final output is: &quot; &lt;&lt; std::endl;
-            std::vector&lt;std::string&gt; sent = tokenizer-&gt;batchDecode(result, batchSize);
+            std::cout << "\n[INFO] Final output is: " << std::endl;
+            std::vector<std::string> sent = tokenizer->batchDecode(result, batchSize);
             for (auto str : sent) {
-                std::cout &lt;&lt; &quot;==============================================&quot; &lt;&lt; std::endl;
-                std::cout &lt;&lt; str &lt;&lt; std::endl;
+                std::cout << "==============================================" << std::endl;
+                std::cout << str << std::endl;
             }
         }
-    }</code></pre>
+    }
+```
+
+
 <p>可以看到，在第一第二个id出来后，模型将不停的调用<code>model.generate()</code>方法生成新的id</p>
 <p>总体结构可以用下面这段概括：</p>
-<pre><code class="language-cpp">auto nextIds = model.generate();
+
+```cpp
+auto nextIds = model.generate();
 secondIdCount++;
-if (isMaster &amp;&amp; streamingOutput) { tokenizer-&gt;printResult(nextIds, batchSize, numBeams); }</code></pre>
+if (isMaster && streamingOutput) { tokenizer->printResult(nextIds, batchSize, numBeams); }
+```
+
+
 <h3>model.generate</h3>
 <p>这段代码在<a href="https://github.com/intel/xFasterTransformer/blob/main/src/models/models.cpp#L834">xFasterTransformer/src/models/models.cpp at main · intel/xFasterTransformer</a></p>
 <p><code>Model::generate</code> 函数的目的是根据输入的 token（inputIds）或当前状态，从语言模型中生成下一个 token 或一系列 token。也就是自回归生成（autoregressive generation），即模型逐步生成输出序列。</p>
-<pre><code class="language-cpp">// We assume all gen kwargs in the batch are the same
-// and all sequences are all prompts(step==0) or all decodes(step&gt;0)
-std::vector&lt;int32_t&gt; Model::generate() {
+
+```cpp
+// We assume all gen kwargs in the batch are the same
+// and all sequences are all prompts(step==0) or all decodes(step>0)
+std::vector<int32_t> Model::generate() {
 
 // 这段代码处理了一个特殊情况，即模型没有用自己generate的方法，而是使用了外部的 searcher 对象来生成 token。
     // TODO: Deprecate the following Path
     if (searcher != nullptr) {
         if (inputIds.empty()) {
-            printf(&quot;Please set input tokens by model.input().\n&quot;);
+            printf("Please set input tokens by model.input().\n");
             exit(-1);
         }
         if (isNewInput) {
             isNewInput = false;
-            return searcher-&gt;getNextToken(inputIds.data(), batchSize, inputIds.size() / batchSize);
+            return searcher->getNextToken(inputIds.data(), batchSize, inputIds.size() / batchSize);
         } else {
-            return searcher-&gt;getNextToken();
+            return searcher->getNextToken();
         }
     } else // 模型使用自己的方法生成token
     {
         // TODO
         // Assume that all sequences in the group are all prompts or all decodes.
         // Prepare input data for the decoder.
-        std::vector&lt;SequenceMeta *&gt; workingSeqs;
+        std::vector<SequenceMeta *> workingSeqs;
         for (auto x : workingGroup) {
-            workingSeqs.push_back(x-&gt;get(0));
-            if (x-&gt;getGroupSize() &gt; 1 &amp;&amp; x-&gt;getStep() &gt; 1) {
-                for (int32_t i = 1; i &lt; x-&gt;getGroupSize(); i++) {
-                    workingSeqs.push_back(x-&gt;get(i));
+            workingSeqs.push_back(x->get(0));
+            if (x->getGroupSize() > 1 && x->getStep() > 1) {
+                for (int32_t i = 1; i < x->getGroupSize(); i++) {
+                    workingSeqs.push_back(x->get(i));
                 }
             }
         }
-        std::tuple&lt;float *, int, int&gt; result = decoder-&gt;forward(workingSeqs, false);
-        float *outBuf = std::get&lt;0&gt;(result);
-        int sampleOffset = std::get&lt;1&gt;(result);
-        int sampleSize = std::get&lt;2&gt;(result);
+        std::tuple<float *, int, int> result = decoder->forward(workingSeqs, false);
+        float *outBuf = std::get<0>(result);
+        int sampleOffset = std::get<1>(result);
+        int sampleSize = std::get<2>(result);
 
         // Assume all gen kwargs in the batch are the same
-        auto &amp;config = workingGroup[0]-&gt;getSamplingMeta()-&gt;config;
+        auto &config = workingGroup[0]->getSamplingMeta()->config;
 
         if (config.numBeams != 1) {
             // TODO: BeamSearch
-            throw std::logic_error(&quot;Beam Search Method not implemented&quot;);
+            throw std::logic_error("Beam Search Method not implemented");
         } else {
 
             // Logits processor
@@ -166,11 +178,11 @@ std::vector&lt;int32_t&gt; Model::generate() {
                 repetitionPenaltyLogitsProcess(outBuf, sampleOffset, sampleSize, workingGroup);
             }
 
-            std::vector&lt;int&gt; result;
+            std::vector<int> result;
 
             if (config.doSample) {
                 //TODO: samling
-                throw std::logic_error(&quot;Sampling Method not implemented&quot;);
+                throw std::logic_error("Sampling Method not implemented");
             } else {
                 // Greedy search
                 result = greedySearch(outBuf, sampleOffset, sampleSize, batchSize);
@@ -180,29 +192,37 @@ std::vector&lt;int32_t&gt; Model::generate() {
             stopCheck(result, workingGroup);
 
             // Step forward on all seqs
-            for (int i = 0; i &lt; workingGroup.size(); i++) {
-                workingGroup[i]-&gt;get(0)-&gt;stepForward(result[i]);
+            for (int i = 0; i < workingGroup.size(); i++) {
+                workingGroup[i]->get(0)->stepForward(result[i]);
             }
 
             return result;
         }
-        throw std::logic_error(&quot;Method not implemented&quot;);
+        throw std::logic_error("Method not implemented");
         return {};
     }
-}</code></pre>
+}
+```
+
+
 <h3>准备token</h3>
-<pre><code class="language-CPP">        // TODO
+
+```cpp
+        // TODO
         // Assume that all sequences in the group are all prompts or all decodes.
         // Prepare input data for the decoder.
-        std::vector&lt;SequenceMeta *&gt; workingSeqs;
+        std::vector<SequenceMeta *> workingSeqs;
         for (auto x : workingGroup) {
-            workingSeqs.push_back(x-&gt;get(0));
-            if (x-&gt;getGroupSize() &gt; 1 &amp;&amp; x-&gt;getStep() &gt; 1) {
-                for (int32_t i = 1; i &lt; x-&gt;getGroupSize(); i++) {
-                    workingSeqs.push_back(x-&gt;get(i));
+            workingSeqs.push_back(x->get(0));
+            if (x->getGroupSize() > 1 && x->getStep() > 1) {
+                for (int32_t i = 1; i < x->getGroupSize(); i++) {
+                    workingSeqs.push_back(x->get(i));
                 }
             }
-        }</code></pre>
+        }
+```
+
+
 <ul>
 <li><strong>功能</strong>：为解码器准备输入数据（workingSeqs），从 workingGroup 中提取序列元数据（SequenceMeta）。</li>
 <li><strong>逻辑</strong>：
@@ -214,10 +234,15 @@ std::vector&lt;int32_t&gt; Model::generate() {
 <li><strong>假设</strong>：代码假设所有序列要么全都是提示（prompt，初始输入），要么全都是解码（decode，已生成部分序列）。</li>
 </ul>
 <h3>Forward</h3>
-<pre><code class="language-CPP">std::tuple&lt;float *, int, int&gt; result = decoder-&gt;forward(workingSeqs, false);
-float *outBuf = std::get&lt;0&gt;(result);
-int sampleOffset = std::get&lt;1&gt;(result);
-int sampleSize = std::get&lt;2&gt;(result);</code></pre>
+
+```cpp
+std::tuple<float *, int, int> result = decoder->forward(workingSeqs, false);
+float *outBuf = std::get<0>(result);
+int sampleOffset = std::get<1>(result);
+int sampleSize = std::get<2>(result);
+```
+
+
 <ul>
 <li><strong>功能</strong>：调用解码器（decoder-&gt;forward）进行前向传播，生成 logits。</li>
 <li><strong>输入</strong>：
@@ -232,18 +257,23 @@ int sampleSize = std::get&lt;2&gt;(result);</code></pre>
 </ul></li>
 </ul>
 <h3>采样+后处理</h3>
-<pre><code class="language-CPP">auto &amp;config = workingGroup[0]-&gt;getSamplingMeta()-&gt;config;
+
+```cpp
+auto &config = workingGroup[0]->getSamplingMeta()->config;
 
 if (config.repetitionPenalty != 1.0) {
     repetitionPenaltyLogitsProcess(outBuf, sampleOffset, sampleSize, workingGroup);
 }
 
-std::vector&lt;int&gt; result;
+std::vector<int> result;
 if (config.doSample) {
-    throw std::logic_error(&quot;Sampling Method not implemented&quot;);
+    throw std::logic_error("Sampling Method not implemented");
 } else {
     result = greedySearch(outBuf, sampleOffset, sampleSize, batchSize);
-}</code></pre>
+}
+```
+
+
 <p>根据配置选择生成下一个 token 的方法。</p>
 <p>logits 是模型在预测下一个单词（或 token）时，给出的“原始分数”。这些分数还没有被转换成概率，所以可以看作是模型对每个可能结果的“偏好”或“信心”。</p>
 <p>**- 在 Model::generate 代码中，decoder-&gt;forward 生成了 logits（outBuf），这些 logits 就是模型对每个可能 token 的原始分数。</p>
@@ -268,8 +298,13 @@ if (config.doSample) {
 <li>例如，若 batchSize=2, sampleSize=4，logits 可能是：</li>
 </ul></li>
 </ol>
-<pre><code class="language-txt">[2.5, 1.3, 4.7, 0.8,  // 序列 1
- 1.1, 3.2, 0.9, 2.8]  // 序列 2</code></pre>
+
+```text
+[2.5, 1.3, 4.7, 0.8,  // 序列 1
+ 1.1, 3.2, 0.9, 2.8]  // 序列 2
+```
+
+
 <ol start="2">
 <li><strong>并行处理</strong>：
 <ul>
@@ -285,12 +320,14 @@ if (config.doSample) {
 <li>返回 maxIds，例如 [2, 1]（序列 1 选 token ID 2，序列 2 选 token ID 1）。</li>
 </ul></li>
 </ol>
-<pre><code class="language-CPP">namespace xft {
-// Assume all samples have the same sampling params.
-std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleSize, int batchSize) {
-    TimeLine t(&quot;GreedySearch&quot;);
 
-    Messenger &amp;messenger = Messenger::getInstance();
+```cpp
+namespace xft {
+// Assume all samples have the same sampling params.
+std::vector<int> greedySearch(float *logits, int sampleOffset, int sampleSize, int batchSize) {
+    TimeLine t("GreedySearch");
+
+    Messenger &messenger = Messenger::getInstance();
     int numThreads = 0;
 #pragma omp parallel
     {
@@ -301,11 +338,11 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
     auto msgerSize = messenger.getSize();
 
     // Max ID and value for each sample
-    std::vector&lt;int&gt; maxIds(batchSize);
+    std::vector<int> maxIds(batchSize);
     float maxVals[batchSize];
 
     // Small batch size (each sample can have at least 2 threads)
-    if (numThreads / batchSize &gt;= 2) {
+    if (numThreads / batchSize >= 2) {
         int thrPerSample = numThreads / batchSize;
         int sizePerThr = (sampleSize + thrPerSample - 1) / thrPerSample;
         int maxIndices[batchSize * thrPerSample];
@@ -313,16 +350,16 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
 
         // TODO: if size is small, possible to cause out of boundary
 #pragma omp parallel for collapse(2)
-        for (int b = 0; b &lt; batchSize; ++b) {
-            for (int t = 0; t &lt; thrPerSample; ++t) { // thread index inside the sample
+        for (int b = 0; b < batchSize; ++b) {
+            for (int t = 0; t < thrPerSample; ++t) { // thread index inside the sample
                 int start = t * sizePerThr;
-                int end = (start + sizePerThr) &gt; sampleSize ? sampleSize : (start + sizePerThr);
+                int end = (start + sizePerThr) > sampleSize ? sampleSize : (start + sizePerThr);
                 float *p = logits + b * sampleSize;
 
                 int maxIdx = start;
                 float maxVal = p[start];
-                for (int off = start + 1; off &lt; end; ++off) {
-                    if (p[off] &gt; maxVal) {
+                for (int off = start + 1; off < end; ++off) {
+                    if (p[off] > maxVal) {
                         maxVal = p[off];
                         maxIdx = off;
                     }
@@ -335,13 +372,13 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
         }
 
         // Local reduction
-        for (int i = 0; i &lt; batchSize; ++i) {
+        for (int i = 0; i < batchSize; ++i) {
             int *pIndices = maxIndices + i * thrPerSample;
             float *pValues = maxValues + i * thrPerSample;
             int maxIdx = pIndices[0];
             float maxVal = pValues[0];
-            for (int j = 1; j &lt; thrPerSample; ++j) {
-                if (pValues[j] &gt; maxVal) {
+            for (int j = 1; j < thrPerSample; ++j) {
+                if (pValues[j] > maxVal) {
                     maxVal = pValues[j];
                     maxIdx = pIndices[j];
                 }
@@ -354,12 +391,12 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
     // Each thread handle one sample (one row)
     else {
 #pragma omp parallel for
-        for (int i = 0; i &lt; batchSize; ++i) {
+        for (int i = 0; i < batchSize; ++i) {
             int maxId = 0;
             float *p = logits + i * sampleSize;
             float maxVal = p[0];
-            for (int j = 1; j &lt; sampleSize; ++j) {
-                if (p[j] &gt; maxVal) {
+            for (int j = 1; j < sampleSize; ++j) {
+                if (p[j] > maxVal) {
                     maxVal = p[j];
                     maxId = j;
                 }
@@ -370,23 +407,23 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
     }
 
     // Reduce to get the max index (any better method??)
-    if (msgerSize &gt; 1) {
+    if (msgerSize > 1) {
         float sendBuf[2 * batchSize];
         float recvBuf[2 * batchSize * msgerSize];
 
-        for (int i = 0; i &lt; batchSize; ++i) {
+        for (int i = 0; i < batchSize; ++i) {
             sendBuf[2 * i] = (float)(maxIds[i] + sampleOffset);
             sendBuf[2 * i + 1] = maxVals[i];
         }
 
-        std::vector&lt;long unsigned int&gt; recvCount(msgerSize, static_cast&lt;long unsigned int&gt;(2 * batchSize));
+        std::vector<long unsigned int> recvCount(msgerSize, static_cast<long unsigned int>(2 * batchSize));
         messenger.allgatherv(sendBuf, 2 * batchSize, recvBuf, recvCount);
 
-        for (int i = 0; i &lt; batchSize; ++i) {
+        for (int i = 0; i < batchSize; ++i) {
             int maxId = (int)(recvBuf[2 * i] + 0.5f);
             float maxVal = recvBuf[2 * i + 1];
-            for (int j = 1; j &lt; msgerSize; ++j) {
-                if (recvBuf[2 * j * batchSize + 2 * i + 1] &gt; maxVal) {
+            for (int j = 1; j < msgerSize; ++j) {
+                if (recvBuf[2 * j * batchSize + 2 * i + 1] > maxVal) {
                     maxVal = recvBuf[2 * j * batchSize + 2 * i + 1];
                     maxId = (int)(recvBuf[2 * j * batchSize + 2 * i] + 0.5f);
                 }
@@ -397,61 +434,66 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
 
     return maxIds;
 }
-</code></pre>
+
+```
+
+
 <h2>前向传播</h2>
 <p>在刚刚的学习中，我们看到有这段话：
 <code>result = decoder-&gt;forward(workingSeqs, false);</code>
 它才是整个架构的精髓。</p>
 <p><a href="https://github.com/intel/xFasterTransformer/blob/main/src/models/models.cpp#L760">xFasterTransformer/src/models/models.cpp at main · intel/xFasterTransformer</a></p>
 <p>这段 Model::forward 函数是语言模型（LLM）推理过程中的一个关键部分，负责执行模型的前向传播，生成 logits（模型对每个可能 token 的原始分数）。它支持单机和分布式环境，并处理批次中的序列（prompt 或 decode）。</p>
-<pre><code class="language-CPP">std::tuple&lt;float *, int, int&gt; Model::forward(bool logitsAll) {
+
+```cpp
+std::tuple<float *, int, int> Model::forward(bool logitsAll) {
     // This forward will sync and gather all logits.
     // Return is a tuple of (logits, totalSeqSize, VocabSize)
     // TODO: Deprecate the following Path
     // Old path reture is (logits, offset, size)
     if (searcher != nullptr) {
         int64_t dims[3] = {batchSize, 1, seqLen};
-        return decoder-&gt;forward(inputIds.data(), dims, 0, logitsAll);
+        return decoder->forward(inputIds.data(), dims, 0, logitsAll);
     }
     // TODO: checking waiting queue
     if (workingGroup.empty()) {
-        printf(&quot;Please input prompt first.\n&quot;);
+        printf("Please input prompt first.\n");
         exit(-1);
     }
     // Assume that all sequences in the group are all prompts or all decodes.
     // Prepare input data for the decoder.
-    std::vector&lt;SequenceMeta *&gt; workingSeqs;
+    std::vector<SequenceMeta *> workingSeqs;
     for (auto x : workingGroup) {
-        workingSeqs.push_back(x-&gt;get(0));
-        if (x-&gt;getGroupSize() &gt; 1 &amp;&amp; x-&gt;getStep() &gt; 1) {
-            for (int32_t i = 1; i &lt; x-&gt;getGroupSize(); i++) {
-                workingSeqs.push_back(x-&gt;get(i));
+        workingSeqs.push_back(x->get(0));
+        if (x->getGroupSize() > 1 && x->getStep() > 1) {
+            for (int32_t i = 1; i < x->getGroupSize(); i++) {
+                workingSeqs.push_back(x->get(i));
             }
         }
     }
 
-    std::tuple&lt;float *, int, int&gt; result = decoder-&gt;forward(workingSeqs, logitsAll);
+    std::tuple<float *, int, int> result = decoder->forward(workingSeqs, logitsAll);
 
     int totalSeqSize = workingSeqs.size();
-    if (logitsAll &amp;&amp; workingSeqs[0]-&gt;getStep() == 0) {
+    if (logitsAll && workingSeqs[0]->getStep() == 0) {
         totalSeqSize = 0;
         for (auto x : workingSeqs) {
-            totalSeqSize += x-&gt;getInputSeqLen();
+            totalSeqSize += x->getInputSeqLen();
         }
     }
 
-    Messenger &amp;messenger = decoder-&gt;getMessenger();
-    if (messenger.getSize() &gt; 1) {
+    Messenger &messenger = decoder->getMessenger();
+    if (messenger.getSize() > 1) {
         // Sync and gather all logits
-        float *outBuf = std::get&lt;0&gt;(result);
+        float *outBuf = std::get<0>(result);
 
         int workers = messenger.getSize();
         int splitSize = vocabSize / workers;
-        std::vector&lt;long unsigned int&gt; recvCount(workers);
-        std::vector&lt;long unsigned int&gt; splitSizes(workers);
-        for (int i = 0; i &lt; workers; i++) {
+        std::vector<long unsigned int> recvCount(workers);
+        std::vector<long unsigned int> splitSizes(workers);
+        for (int i = 0; i < workers; i++) {
             splitSizes[i] = splitSize;
-            if (i &lt; vocabSize % workers) { splitSizes[i]++; }
+            if (i < vocabSize % workers) { splitSizes[i]++; }
             recvCount[i] = splitSizes[i] * totalSeqSize;
         }
         // warning: vocabSize * totalSeqSize may exceed the range of int when seq and batch size is large.
@@ -461,8 +503,8 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
 
         // Reorder
         int offset = 0;
-        for (int i = 0; i &lt; workers; ++i) {
-            for (int j = 0; j &lt; totalSeqSize; ++j) {
+        for (int i = 0; i < workers; ++i) {
+            for (int j = 0; j < totalSeqSize; ++j) {
                 memcpy(logits.data() + (offset + j * vocabSize),
                         logitsRecvBuf.data() + offset * totalSeqSize + j * splitSizes[i],
                         splitSizes[i] * sizeof(float));
@@ -470,21 +512,26 @@ std::vector&lt;int&gt; greedySearch(float *logits, int sampleOffset, int sampleS
             offset += splitSizes[i];
         }
 
-        return std::tuple&lt;float *, int, int&gt;(logits.data(), totalSeqSize, vocabSize);
+        return std::tuple<float *, int, int>(logits.data(), totalSeqSize, vocabSize);
     } else {
-        return std::tuple&lt;float *, int, int&gt;(std::get&lt;0&gt;(result), totalSeqSize, vocabSize);
+        return std::tuple<float *, int, int>(std::get<0>(result), totalSeqSize, vocabSize);
     }
-}</code></pre>
+}
+```
+
+
 <h3>推理过程图</h3>
 <p><a href="https://github.com/intel/xFasterTransformer/blob/bc14a70c5ab33f82f9d5b64ddcf5cff8881cacc5/src/models/common_decoder.h#L72">xFasterTransformer/src/models/common_decoder.h at bc14a70c5ab33f82f9d5b64ddcf5cff8881cacc5 · intel/xFasterTransformer</a></p>
-<pre><code class="language-txt">/*
+
+```text
+/*
 Pipeline parallel and tensor parallel introduction:
 
-  1) MPI_Instances = 16,XFT_PIPELINE_STAGE = 4  =&gt;  ctx-&gt;ppSize = 4, ctx-&gt;tpSize = 4
+  1) MPI_Instances = 16,XFT_PIPELINE_STAGE = 4  =>  ctx->ppSize = 4, ctx->tpSize = 4
   2) TP sync by oneCCL(row_comm) or shared_memory
   3) PP sync by MPI MPI_COMM_WORLD
 
-  World Rank:      =&gt; Row Rank:       =&gt; Rank:  tp0 tp1 tp2 tp3
+  World Rank:      => Row Rank:       => Rank:  tp0 tp1 tp2 tp3
   [ 0,  1,  2,  3,    [ 0, 1, 2, 3];      pp0 [  0,  1,  2,  3];
     4,  5,  6,  7,    [ 0, 1, 2, 3];      pp1 [  0,  1,  2,  3];
     8,  9, 10, 11,    [ 0, 1, 2, 3];      pp2 [  0,  1,  2,  3];
@@ -550,31 +597,36 @@ Pipeline parallel and tensor parallel introduction:
             │
             ▼
          Output
-*/</code></pre>
+*/
+```
+
+
 <h2>flash attention</h2>
 <p><a href="https://github.com/intel/xFasterTransformer/blob/main/src/layers/attention.h#L1121">xFasterTransformer/src/layers/attention.h at main · intel/xFasterTransformer</a></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-06/xfasttransformer-%E6%9E%B6%E6%9E%84%E8%A7%A3%E8%AF%BB/body-006-38a0c7849cf1.webp" alt="" /></p>
-<pre><code class="language-CPP">    template &lt;typename KVCacheT&gt;
-    void flashAttention(DecoderContext *ctx, xft::Matrix&lt;ImT&gt; &amp;query, xft::Matrix&lt;ImT&gt; &amp;key, xft::Matrix&lt;ImT&gt; &amp;value,
-            xft::Matrix&lt;ImT&gt; &amp;result, KVCacheTensor&lt;KVCacheT&gt; &amp;presentKey, KVCacheTensor&lt;KVCacheT&gt; &amp;presentValue,
+
+```cpp
+    template <typename KVCacheT>
+    void flashAttention(DecoderContext *ctx, xft::Matrix<ImT> &query, xft::Matrix<ImT> &key, xft::Matrix<ImT> &value,
+            xft::Matrix<ImT> &result, KVCacheTensor<KVCacheT> &presentKey, KVCacheTensor<KVCacheT> &presentValue,
             const float *attnMask, int pastSeqLen) {
-        using AttnT = typename AttnTypeSelector&lt;ImT&gt;::type;
+        using AttnT = typename AttnTypeSelector<ImT>::type;
 
         // How many heads this task should do
-        int batchSize = ctx-&gt;batchSize;
-        int respQHeads = this-&gt;endQHead - this-&gt;startQHead;
-        int respKVHeads = this-&gt;endKVHead - this-&gt;startKVHead;
-        int headSize = ctx-&gt;attHeadSize;
+        int batchSize = ctx->batchSize;
+        int respQHeads = this->endQHead - this->startQHead;
+        int respKVHeads = this->endKVHead - this->startKVHead;
+        int headSize = ctx->attHeadSize;
         int qCols = respQHeads * headSize;
         int kvCols = respKVHeads * headSize;
         int qkvCols = qCols + kvCols * 2;
-        float scale = ctx-&gt;attFactor;
-        const int groupNum = ctx-&gt;attHeadNum / ctx-&gt;kvHeadNum;
+        float scale = ctx->attFactor;
+        const int groupNum = ctx->attHeadNum / ctx->kvHeadNum;
 
         int totalTokenSize = 0;
         int inputSeqLens[batchSize], pastSeqLens[batchSize];
-        for (int i = 0; i &lt; batchSize; ++i) {
-            inputSeqLens[i] = ctx-&gt;inputSeqLen;
+        for (int i = 0; i < batchSize; ++i) {
+            inputSeqLens[i] = ctx->inputSeqLen;
             pastSeqLens[i] = pastSeqLen;
             totalTokenSize += inputSeqLens[i];
         }
@@ -583,25 +635,25 @@ Pipeline parallel and tensor parallel introduction:
         AttnT *k, *v;
         int kvStride;
         // convert to AttnT forcely for accelerating purpose
-        if constexpr (!std::is_same_v&lt;AttnT, ImT&gt;) {
+        if constexpr (!std::is_same_v<AttnT, ImT>) {
             kvStride = kvCols * 2;
             AttnT *kvBuf = (AttnT *)SimpleMemPool::instance().getBuffer(
-                    &quot;flashKVBuf&quot;, totalTokenSize * kvStride * sizeof(AttnT));
+                    "flashKVBuf", totalTokenSize * kvStride * sizeof(AttnT));
 #pragma omp parallel for collapse(2)
-            for (uint64_t seq = 0; seq &lt; totalTokenSize; ++seq)
-                for (uint64_t i = 0; i &lt; kvCols * 2; i += headSize) {
+            for (uint64_t seq = 0; seq < totalTokenSize; ++seq)
+                for (uint64_t i = 0; i < kvCols * 2; i += headSize) {
                     const ImT *srcPtr = key.Data() + seq * qkvCols + i;
                     AttnT *dstPtr = kvBuf + seq * kvStride + i;
-                    if constexpr (std::is_same_v&lt;AttnT, bfloat16_t&gt; &amp;&amp; std::is_same_v&lt;ImT, float&gt;) {
+                    if constexpr (std::is_same_v<AttnT, bfloat16_t> && std::is_same_v<ImT, float>) {
                         bfloat16_t::cvt_float_to_bfloat16(srcPtr, dstPtr, headSize);
-                    } else if constexpr (std::is_same_v&lt;AttnT, float16_t&gt; &amp;&amp; std::is_same_v&lt;ImT, float&gt;) {
+                    } else if constexpr (std::is_same_v<AttnT, float16_t> && std::is_same_v<ImT, float>) {
                         float16_t::cvt_float_to_float16(srcPtr, dstPtr, headSize);
-                    } else if constexpr (std::is_same_v&lt;AttnT, float&gt; &amp;&amp; std::is_same_v&lt;ImT, bfloat16_t&gt;) {
+                    } else if constexpr (std::is_same_v<AttnT, float> && std::is_same_v<ImT, bfloat16_t>) {
                         bfloat16_t::cvt_bfloat16_to_float(srcPtr, dstPtr, headSize);
-                    } else if constexpr (std::is_same_v&lt;AttnT, float&gt; &amp;&amp; std::is_same_v&lt;ImT, float16_t&gt;) {
+                    } else if constexpr (std::is_same_v<AttnT, float> && std::is_same_v<ImT, float16_t>) {
                         float16_t::cvt_float16_to_float(srcPtr, dstPtr, headSize);
                     } else {
-                        printf(&quot;Not supported Type in Flash Attention yet\n&quot;);
+                        printf("Not supported Type in Flash Attention yet\n");
                         exit(-1);
                     }
                 }
@@ -615,14 +667,17 @@ Pipeline parallel and tensor parallel introduction:
         }
 
         // [batch, src, head, headsize]
-        xft::selfScaledDpAttention&lt;ImT, AttnT&gt;(result.Data(), query.Data(), k, v, respQHeads, respKVHeads, headSize,
+        xft::selfScaledDpAttention<ImT, AttnT>(result.Data(), query.Data(), k, v, respQHeads, respKVHeads, headSize,
                 result.Stride(), query.Stride(), kvStride, batchSize, inputSeqLens, pastSeqLens, true, alibiSlopes,
-                attnMask, scale, ctx-&gt;numThreads,
-                [&amp;](int qHeadIdx) { return (this-&gt;startQHead + qHeadIdx) / groupNum - this-&gt;startKVHead; });
+                attnMask, scale, ctx->numThreads,
+                [&](int qHeadIdx) { return (this->startQHead + qHeadIdx) / groupNum - this->startKVHead; });
 
         // copy current key/values to cache
         copyKVCache(ctx, key, value, presentKey, presentValue, pastSeqLen);
-    }</code></pre>
+    }
+```
+
+
 <ul>
 <li><strong>功能</strong>：调用 selfScaledDpAttention 执行 Flash Attention 计算。</li>
 <li><strong>关键参数</strong>：
@@ -649,27 +704,29 @@ Pipeline parallel and tensor parallel introduction:
 <li><strong>因果掩码</strong>：支持因果注意力（causal），防止模型看到未来的 token（用于解码）。</li>
 <li><strong>并行优化</strong>：使用 OpenMP 多线程和内存池（SimpleMemPool）加速计算。</li>
 </ol>
-<pre><code class="language-CPP">// scaled dot-product attention: bmm1 + softmax + bmm2
+
+```cpp
+// scaled dot-product attention: bmm1 + softmax + bmm2
 // query key value are all in [*, seqLen, headnum, headsize] order
-template &lt;typename T, typename AttnT&gt;
+template <typename T, typename AttnT>
 void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const AttnT *value, int qHeadNum, int kvHeadNum,
         int headSize, int oStride, int qStride, int kvStride, int batchSize, const int *inputSeqLens,
         const int *pastSeqLens, bool causal, const float *alibiSlopes, const float *attnMask, const float scale,
-        int threadNum, std::function&lt;int(int)&gt; headMap = nullptr) {
+        int threadNum, std::function<int(int)> headMap = nullptr) {
     // output = softmax(query * trans(key)) * value
     // causal = True: llama-family, chatglm2; extra alibiSlopes for baichuan
     // causal = False: just chatglm (prefixLLM, 0:startid) need attnMask for now
 
     // get the max seqLen
     int maxSrcLen = 0, maxTgtLen = 0;
-    for (int i = 0; i &lt; batchSize; ++i) {
+    for (int i = 0; i < batchSize; ++i) {
         maxSrcLen = std::max(maxSrcLen, inputSeqLens[i]);
         maxTgtLen = std::max(maxTgtLen, inputSeqLens[i] + pastSeqLens[i]);
     }
     // compute the seqStartLoc
     int seqStartLoc[batchSize + 1];
     seqStartLoc[0] = 0;
-    for (int i = 0; i &lt; batchSize; ++i) {
+    for (int i = 0; i < batchSize; ++i) {
         seqStartLoc[i + 1] = seqStartLoc[i] + inputSeqLens[i];
     }
 
@@ -685,9 +742,9 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
     int numArr = 7;
     int arrStride = (4 + tgtBlk + 2 * headSize) * srcBlk;
     float *thrBuf
-            = (float *)SimpleMemPool::instance().getBuffer(&quot;threadBuffers&quot;, sizeof(float) * threadNum * arrStride);
+            = (float *)SimpleMemPool::instance().getBuffer("threadBuffers", sizeof(float) * threadNum * arrStride);
     float **thrPtrBuf
-            = (float **)SimpleMemPool::instance().getBuffer(&quot;threadPtrBuffers&quot;, sizeof(float *) * threadNum * numArr);
+            = (float **)SimpleMemPool::instance().getBuffer("threadPtrBuffers", sizeof(float *) * threadNum * numArr);
 
     float **preSum = thrPtrBuf;
     float **sum = thrPtrBuf + threadNum;
@@ -697,7 +754,7 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
     float **expQkvArr = thrPtrBuf + threadNum * 5;
     float **qArr = thrPtrBuf + threadNum * 6;
 
-    for (int i = 0; i &lt; threadNum; ++i) {
+    for (int i = 0; i < threadNum; ++i) {
         preSum[i] = thrBuf + srcBlk * i;
         sum[i] = thrBuf + srcBlk * threadNum + srcBlk * i;
         preMax[i] = thrBuf + srcBlk * threadNum * 2 + srcBlk * i;
@@ -708,12 +765,12 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
     }
 
 #pragma omp parallel for collapse(3) schedule(dynamic)
-    for (uint64_t b = 0; b &lt; batchSize; ++b) {
-        for (int h = 0; h &lt; qHeadNum; ++h) {
-            for (int m = 0; m &lt; maxSrcLen; m += srcBlk) {
+    for (uint64_t b = 0; b < batchSize; ++b) {
+        for (int h = 0; h < qHeadNum; ++h) {
+            for (int m = 0; m < maxSrcLen; m += srcBlk) {
                 int srcLen = inputSeqLens[b];
                 int tgtLen = inputSeqLens[b] + pastSeqLens[b];
-                if (m &gt;= srcLen) { continue; }
+                if (m >= srcLen) { continue; }
 
                 int tid = omp_get_thread_num();
                 int qRealBlk = std::min(srcBlk, srcLen - m);
@@ -724,20 +781,20 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
                 T *out = output + outOff + m * oStride;
 
                 // reset out
-                for (int ii = 0; ii &lt; qRealBlk; ++ii) {
+                for (int ii = 0; ii < qRealBlk; ++ii) {
 #pragma omp simd
-                    for (int jj = 0; jj &lt; headSize; ++jj) {
+                    for (int jj = 0; jj < headSize; ++jj) {
                         out[ii * oStride + jj] = 0; // reset output
                         q[ii * headSize + jj] = (AttnT)(qbuf[ii * qStride + jj]); // reset output
                     }
                 }
                 // reset sum
 #pragma omp simd
-                for (int ii = 0; ii &lt; qRealBlk; ++ii) {
+                for (int ii = 0; ii < qRealBlk; ++ii) {
                     preSum[tid][ii] = 0;
                     sum[tid][ii] = 0;
-                    preMax[tid][ii] = std::numeric_limits&lt;float&gt;::lowest();
-                    max[tid][ii] = std::numeric_limits&lt;float&gt;::lowest();
+                    preMax[tid][ii] = std::numeric_limits<float>::lowest();
+                    max[tid][ii] = std::numeric_limits<float>::lowest();
                 }
 
                 int kvHeadIdx = (headMap == nullptr) ? h / groupNum : headMap(h);
@@ -745,18 +802,18 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
                 const AttnT *k = key + tgtOff;
                 const AttnT *v = value + tgtOff;
                 // split the target len dimension
-                for (int n = 0; n &lt; tgtLen; n += tgtBlk) {
+                for (int n = 0; n < tgtLen; n += tgtBlk) {
                     int kvRealBlk = std::min(tgtBlk, tgtLen - n);
                     // mask out. TODO: for prefixLLM
-                    if (causal &amp;&amp; m + qRealBlk - 1 &lt; n) {
-                        //printf(&quot;Skip bs %d head %d src %d tgt %d\n&quot;, b, h, m, n);
+                    if (causal && m + qRealBlk - 1 < n) {
+                        //printf("Skip bs %d head %d src %d tgt %d\n", b, h, m, n);
                         break;
                     }
 
                     const AttnT *kBlk = k + n * kvStride;
                     const AttnT *vBlk = v + n * kvStride;   // 分块注意力计算  功能：将目标序列（Key/Value）分成块（tgtBlk），处理当前块（kBlk, vBlk）。
 
-                    if (causal) { // 因果掩码：如果 causal=true（如 LLaMA 模型），跳过未来的 token（m + qRealBlk - 1 &lt; n）。因果掩码是注意力机制中的一种规则，用来限制模型只能“看到”当前和之前的词，而不能看到未来的词。这在生成文本（像聊天机器人逐字生成回答）时非常重要，因为模型在生成某个词时，不应该“偷看”后面的词，否则就相当于作弊了。
+                    if (causal) { // 因果掩码：如果 causal=true（如 LLaMA 模型），跳过未来的 token（m + qRealBlk - 1 < n）。因果掩码是注意力机制中的一种规则，用来限制模型只能“看到”当前和之前的词，而不能看到未来的词。这在生成文本（像聊天机器人逐字生成回答）时非常重要，因为模型在生成某个词时，不应该“偷看”后面的词，否则就相当于作弊了。
                         // causal=True, build-in mask
                         float headSlope = alibiSlopes != nullptr ? alibiSlopes[h] : 0.0f;
                         DecoderUtil::incrementalTileAttentionCausal(q, kBlk, vBlk, headSlope, m, n, qRealBlk, headSize,
@@ -774,9 +831,14 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
         }
     }
     return;
-}</code></pre>
+}
+```
+
+
 <h2>Cross Attention Kernel</h2>
-<pre><code class="language-CPP">void crossAttention(bfloat16_t *output, bfloat16_t *query, bfloat16_t *key, bfloat16_t *value, int qHeadNum,
+
+```cpp
+void crossAttention(bfloat16_t *output, bfloat16_t *query, bfloat16_t *key, bfloat16_t *value, int qHeadNum,
         int kvHeadNum, int headSize, int qStride, int kvStride, int batchSize, int cacheBlkStride, int cacheBlkSize,
         const int *contextSizes, const float scale, const float *alibiSlopes, const void *kcache, const void *vcache,
         int *blockTables, int *blockNums, int *slots) {
@@ -785,22 +847,22 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
     int curOff = 0;
 
     // blocktables dim = 2
-    for (int i = 0; i &lt; batchSize; ++i) {
-        if (contextSizes[i] &gt; maxCtxSize) { maxCtxSize = contextSizes[i]; }
+    for (int i = 0; i < batchSize; ++i) {
+        if (contextSizes[i] > maxCtxSize) { maxCtxSize = contextSizes[i]; }
     }
 
     int max_block_num = (maxCtxSize + cacheBlkSize - 1) / cacheBlkSize;
-    for (int i = 0; i &lt; batchSize; ++i) {
+    for (int i = 0; i < batchSize; ++i) {
         blkOffsets[i] = curOff;
         curOff += max_block_num;
     }
 
     int thrScoreSize = (maxCtxSize + 15) / 16 * 16;
-    float *scores = (float *)SimpleMemPool::instance().getBuffer(&quot;qkscore&quot;, threadNum * thrScoreSize * sizeof(float));
+    float *scores = (float *)SimpleMemPool::instance().getBuffer("qkscore", threadNum * thrScoreSize * sizeof(float));
 
 #pragma omp parallel for collapse(2)
-    for (int b = 0; b &lt; batchSize; ++b) {
-        for (int i = 0; i &lt; qHeadNum; ++i) {
+    for (int b = 0; b < batchSize; ++b) {
+        for (int i = 0; i < qHeadNum; ++i) {
             int *blkIndices = blockTables + blkOffsets[b];
 
             // Copy one head of current key to cached keys
@@ -841,10 +903,15 @@ void selfScaledDpAttention(T *output, const T *query, const AttnT *key, const At
         } // end for i
     } // end for b
 }
-</code></pre>
+
+```
+
+
 <h2>small_gemm_transb</h2>
 <p>这段代码是一个使用 AVX-512 指令集优化的小型矩阵乘法（GEMM，General Matrix Multiply）实现，专门处理矩阵 B B B 的转置形式（即 $C=A⋅BT C = A \cdot B^T C=A⋅BT$）。矩阵 A A A 是 $M×K M \times K M×K$，矩阵 B B B 是 $N×K N \times K N×K$（由于转置，存储为 K×N K \times N K×N），结果矩阵 C C C 是 <code>M×N M \times N M×N</code>。</p>
-<pre><code class="language-CPP">template &lt;typename TA, typename TB, int M, int N&gt;
+
+```cpp
+template <typename TA, typename TB, int M, int N>
 void small_gemm_transb(const TA *A, const TB *B, float *C, int K, int lda, int ldb, int ldc) {
     // vc[0] vc[1]   ... vc[N-1]
     // vc[N] vc[N+1] ...
@@ -853,18 +920,18 @@ void small_gemm_transb(const TA *A, const TB *B, float *C, int K, int lda, int l
     __m512 vc[M * N];
 
     int vecs = (K + 15) / 16; // vector size in AVX512 计算需要多少个 16 元素块：vecs=⌈K/16⌉ \text{vecs} = \lceil K / 16 \rceil vecs=⌈K/16⌉。
-    __mmask16 mask = (K % 16 == 0 ? 0xffff : (1 &lt;&lt; (K % 16)) - 1); // mask for last vector 是一个 16 位掩码，用于控制最后一个向量的有效元素。
+    __mmask16 mask = (K % 16 == 0 ? 0xffff : (1 << (K % 16)) - 1); // mask for last vector 是一个 16 位掩码，用于控制最后一个向量的有效元素。
 
-    compile_time_for&lt;M * N&gt;::op([&amp;vc](auto i) { vc[i] = _mm512_set1_ps(0); });
+    compile_time_for<M * N>::op([&vc](auto i) { vc[i] = _mm512_set1_ps(0); });
 
     // The last vector is not included
-    for (int v = 0; v &lt; vecs - 1; ++v) {
+    for (int v = 0; v < vecs - 1; ++v) {
         const TA *pA = A + v * 16;
         const TB *pB = B + v * 16;
         __m512 vb[N];
         __m512 va;
 
-        compile_time_for&lt;M * N&gt;::op([&amp;](auto i) {
+        compile_time_for<M * N>::op([&](auto i) {
             constexpr int idx = i;
             // Load from A when reach to first column in vc matrix
             if constexpr (idx % N == 0) {
@@ -872,7 +939,7 @@ void small_gemm_transb(const TA *A, const TB *B, float *C, int K, int lda, int l
                 pA += lda;
             }
             // Load from B when reach to first row in vc matrix
-            if constexpr (idx &lt; N) {
+            if constexpr (idx < N) {
                 vb[idx] = xft::load_avx512(pB);
                 pB += ldb;
             }
@@ -890,13 +957,13 @@ void small_gemm_transb(const TA *A, const TB *B, float *C, int K, int lda, int l
         const TB *pB = B + (vecs - 1) * 16;
         float *pC = C;
 
-        compile_time_for&lt;M * N&gt;::op([&amp;](auto i) {
+        compile_time_for<M * N>::op([&](auto i) {
             constexpr int idx = i;
             if constexpr (idx % N == 0) {
                 va = xft::load_avx512(mask, pA);
                 pA += lda;
             }
-            if constexpr (idx &lt; N) {
+            if constexpr (idx < N) {
                 vb[idx] = xft::load_avx512(mask, pB);
                 pB += ldb;
             }
@@ -907,7 +974,10 @@ void small_gemm_transb(const TA *A, const TB *B, float *C, int K, int lda, int l
             if constexpr (i % N == N - 1) { pC += ldc; }
         });
     }
-}</code></pre>
+}
+```
+
+
 <ul>
 <li><strong>向量化</strong>：
 <ul>

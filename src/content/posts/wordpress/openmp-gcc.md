@@ -28,7 +28,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 </ul>
 </li>
 </ul>
-<pre><code class="language-CPP">/* This structure is used to communicate across pthread_create.  */
+
+```cpp
+/* This structure is used to communicate across pthread_create.  */
 
 struct gomp_thread_start_data
 {
@@ -57,76 +59,79 @@ gomp_thread_start (void *xdata)
   void *local_data;
 
 #if defined HAVE_TLS || defined USE_EMUTLS
-  thr = &amp;gomp_tls_data;
+  thr = &gomp_tls_data;
 #else
   struct gomp_thread local_thr;
-  thr = &amp;local_thr;
+  thr = &local_thr;
 #endif
-  gomp_sem_init (&amp;thr-&gt;release, 0);
+  gomp_sem_init (&thr->release, 0);
 
   /* Extract what we need from data.  */
-  local_fn = data-&gt;fn;
-  local_data = data-&gt;fn_data;
-  thr-&gt;thread_pool = data-&gt;thread_pool;
-  thr-&gt;ts = data-&gt;ts;
-  thr-&gt;task = data-&gt;task;
-  thr-&gt;place = data-&gt;place;
-  thr-&gt;num_teams = data-&gt;num_teams;
-  thr-&gt;team_num = data-&gt;team_num;
+  local_fn = data->fn;
+  local_data = data->fn_data;
+  thr->thread_pool = data->thread_pool;
+  thr->ts = data->ts;
+  thr->task = data->task;
+  thr->place = data->place;
+  thr->num_teams = data->num_teams;
+  thr->team_num = data->team_num;
 #ifdef GOMP_NEEDS_THREAD_HANDLE
-  thr-&gt;handle = data-&gt;handle;
+  thr->handle = data->handle;
 #endif
 #if !(defined HAVE_TLS || defined USE_EMUTLS)
   pthread_setspecific (gomp_tls_key, thr);
 #endif
 
-  thr-&gt;ts.team-&gt;ordered_release[thr-&gt;ts.team_id] = &amp;thr-&gt;release;
+  thr->ts.team->ordered_release[thr->ts.team_id] = &thr->release;
 
   /* Make thread pool local. */
-  pool = thr-&gt;thread_pool;
+  pool = thr->thread_pool;
 
-  if (data-&gt;nested)
+  if (data->nested)
     {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
 
-      gomp_barrier_wait (&amp;team-&gt;barrier);
+      gomp_barrier_wait (&team->barrier);
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
-      gomp_barrier_wait_last (&amp;team-&gt;barrier);
+      gomp_barrier_wait_last (&team->barrier);
     }
   else
     {
-      pool-&gt;threads[thr-&gt;ts.team_id] = thr;
+      pool->threads[thr->ts.team_id] = thr;
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
       do
     {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
 
-      local_fn = thr-&gt;fn;
-      local_data = thr-&gt;data;
-      thr-&gt;fn = NULL;
+      local_fn = thr->fn;
+      local_data = thr->data;
+      thr->fn = NULL;
     }
       while (local_fn);
     }
 
-  gomp_sem_destroy (&amp;thr-&gt;release);
+  gomp_sem_destroy (&thr->release);
   pthread_detach (pthread_self ());
-  thr-&gt;thread_pool = NULL;
-  thr-&gt;task = NULL;
+  thr->thread_pool = NULL;
+  thr->task = NULL;
   return NULL;
 }
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li><strong>适用场景</strong>：线程属于顶级并行区域，通常与线程池关联。</li>
 <li>
@@ -149,47 +154,62 @@ gomp_thread_start (void *xdata)
 </ul>
 </li>
 </ul>
-<pre><code class="language-CPP">static inline void
+
+```cpp
+static inline void
 gomp_simple_barrier_wait (gomp_simple_barrier_t *bar)
 {
-  gomp_barrier_wait (&amp;bar-&gt;bar);
-}</code></pre>
-<pre><code class="language-CPP">void
+  gomp_barrier_wait (&bar->bar);
+}
+```
+
+
+
+```cpp
+void
 gomp_barrier_wait (gomp_barrier_t *barrier)
 {
   gomp_barrier_wait_end (barrier, gomp_barrier_wait_start (barrier));
-}</code></pre>
-<pre><code class="language-cpp">void
+}
+```
+
+
+
+```cpp
+void
 gomp_barrier_wait_end (gomp_barrier_t *bar, gomp_barrier_state_t state)
 {
   unsigned int n;
 
-  if (state &amp; BAR_WAS_LAST)
+  if (state & BAR_WAS_LAST)
     {
-      n = --bar-&gt;arrived;
-      if (n &gt; 0)
+      n = --bar->arrived;
+      if (n > 0)
     {
       do
-        gomp_sem_post (&amp;bar-&gt;sem1);
+        gomp_sem_post (&bar->sem1);
       while (--n != 0);
-      gomp_sem_wait (&amp;bar-&gt;sem2);
+      gomp_sem_wait (&bar->sem2);
     }
-      gomp_mutex_unlock (&amp;bar-&gt;mutex1);
+      gomp_mutex_unlock (&bar->mutex1);
     }
   else
     {
-      gomp_mutex_unlock (&amp;bar-&gt;mutex1);
-      gomp_sem_wait (&amp;bar-&gt;sem1);
+      gomp_mutex_unlock (&bar->mutex1);
+      gomp_sem_wait (&bar->sem1);
 
 #ifdef HAVE_SYNC_BUILTINS
-      n = __sync_add_and_fetch (&amp;bar-&gt;arrived, -1);
+      n = __sync_add_and_fetch (&bar->arrived, -1);
 #else
-      gomp_mutex_lock (&amp;bar-&gt;mutex2);
-      n = --bar-&gt;arrived;
-      gomp_mutex_unlock (&amp;bar-&gt;mutex2);
+      gomp_mutex_lock (&bar->mutex2);
+      n = --bar->arrived;
+      gomp_mutex_unlock (&bar->mutex2);
 #endif
 
       if (n == 0)
-    gomp_sem_post (&amp;bar-&gt;sem2);
+    gomp_sem_post (&bar->sem2);
     }
-}</code></pre>
+}
+```
+
+

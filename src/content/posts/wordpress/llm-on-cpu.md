@@ -28,7 +28,9 @@ vllm 框架解析：<a href="https://zhuanlan.zhihu.com/p/641999400">LLM 高速�
 llama.cpp <a href="https://zhuanlan.zhihu.com/p/25774381094">llama.cpp源码解读--推理流程总览 - 知乎</a>
 <a href="https://zhuanlan.zhihu.com/p/24560784106">纯新手教程：用llama.cpp本地部署DeepSeek蒸馏模型 - 知乎</a></p>
 <h2>Source code for pytorch + transformer</h2>
-<pre><code class="language-python">import torch
+
+```python
+import torch
 from transformers import pipeline
 import time
 
@@ -36,34 +38,39 @@ import time
 torch.manual_seed(123)
 
 # 模型 ID
-model_id = &quot;meta-llama/Llama-3.2-1B&quot;
+model_id = "meta-llama/Llama-3.2-1B"
 
 # 创建文本生成 pipeline
 pipe = pipeline(
-    &quot;text-generation&quot;,
+    "text-generation",
     model=model_id,
     torch_dtype=torch.bfloat16,  # 使用 bfloat16 节省内存
-    device_map=&quot;auto&quot;,          # 自动选择设备（CPU 或 GPU）
+    device_map="auto",          # 自动选择设备（CPU 或 GPU）
     max_new_tokens=256,         # 生成的最大 token 数
 )
 
 # 运行模型生成文本
-prompt = &quot;The key to life is&quot;
+prompt = "The key to life is"
 res = pipe(prompt)
 
 # 输出结果和耗时
-print(&quot;Generated text:&quot;, res[0][&quot;generated_text&quot;])</code></pre>
+print("Generated text:", res[0]["generated_text"])
+```
+
+
 <p>LLM推理首先输入一个预设的<strong>prompt</strong>，将其传入模型，生成首个预测的token（首字）。随后进入<strong>自回归</strong>阶段，模型依次利用前一步生成的token，预测下一个token，直至完成整个序列的生成。
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-002-3c5b86819025.webp" alt="" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-003-d7b3bde0dc1f.webp" alt="" /></p>
 <h2>Function stack</h2>
 <p>使用pytorch profiler进行观察，得到运行图</p>
 <p>从prompt和结果那里插入</p>
-<pre><code class="language-python">from torch.profiler import profile, record_function, ProfilerActivity
+
+```python
+from torch.profiler import profile, record_function, ProfilerActivity
 from torch.utils.tensorboard import SummaryWriter  # 用于 TensorBoard 日志
 
 # 输入提示
-prompt = &quot;The key to life is&quot;
+prompt = "The key to life is"
 
 # 使用 PyTorch Profiler 分析
 with profile(
@@ -71,14 +78,17 @@ with profile(
     record_shapes=True,
     profile_memory=True,
     with_stack=True,
-    on_trace_ready=torch.profiler.tensorboard_trace_handler(&quot;log_dir&quot;)  # 直接写入 TensorBoard 日志
+    on_trace_ready=torch.profiler.tensorboard_trace_handler("log_dir")  # 直接写入 TensorBoard 日志
 ) as prof:
-    with record_function(&quot;model_inference&quot;):
+    with record_function("model_inference"):
         res = pipe(prompt)
 
 # 输出生成结果
-print(&quot;Generated text:&quot;, res[0][&quot;generated_text&quot;])
-</code></pre>
+print("Generated text:", res[0]["generated_text"])
+
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-004-28d3ce24cc63.webp" alt="" /></p>
 <p><strong>调用栈</strong>：从 pipeline.<strong>call</strong> 开始，依次调用分词器（tokenizer.encode）、生成逻辑（generate）、模型前向传播（model.forward），最后解码输出（tokenizer.decode）。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-005-08f3f9bbe15b.webp" alt="" /></p>
@@ -118,9 +128,11 @@ Attention 1.28 ms
 Norm2 200us
 MLP 2.3 ms</p>
 <p><a href="https://github.com/meta-llama/llama/blob/main/llama/model.py#L351">llama/llama/model.py at main · meta-llama/llama</a></p>
-<pre><code class="language-python">class TransformerBlock(nn.Module):
+
+```python
+class TransformerBlock(nn.Module):
     def __init__(self, layer_id: int, args: ModelArgs):
-        &quot;&quot;&quot;
+        """
         Initialize a TransformerBlock.
 
         Args:
@@ -137,7 +149,7 @@ MLP 2.3 ms</p>
             attention_norm (RMSNorm): Layer normalization for attention output.
             ffn_norm (RMSNorm): Layer normalization for feedforward output.
 
-        &quot;&quot;&quot;
+        """
         super().__init__()
         self.n_heads = args.n_heads
         self.dim = args.dim
@@ -160,7 +172,7 @@ MLP 2.3 ms</p>
         freqs_cis: torch.Tensor,
         mask: Optional[torch.Tensor],
     ):
-        &quot;&quot;&quot;
+        """
         Perform a forward pass through the TransformerBlock.
 
         Args:
@@ -172,21 +184,26 @@ MLP 2.3 ms</p>
         Returns:
             torch.Tensor: Output tensor after applying attention and feedforward layers.
 
-        &quot;&quot;&quot;
+        """
         h = x + self.attention(
             self.attention_norm(x), start_pos, freqs_cis, mask
         )
         out = h + self.feed_forward(self.ffn_norm(h)) # 图中的block在这里！！
-        return out</code></pre>
+        return out
+```
+
+
 <p>可以看到用两行代码就干碎了。</p>
 <h2>Attention block</h2>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-010-7b3fa40bc691.webp" alt="" /></p>
 <p>Attention 模块的核心组件主要包含Query、Key、Value 的线性变换以及输出线性投影。计算流程如下:
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-011-dfce2b9a2920.webp" alt="" /></p>
-<pre><code class="language-python">class Attention(nn.Module):
-    &quot;&quot;&quot;Multi-head attention module.&quot;&quot;&quot;
+
+```python
+class Attention(nn.Module):
+    """Multi-head attention module."""
     def __init__(self, args: ModelArgs):
-        &quot;&quot;&quot;
+        """
         Initialize the Attention module.
 
         Args:
@@ -205,7 +222,7 @@ MLP 2.3 ms</p>
             cache_k (torch.Tensor): Cached keys for attention.
             cache_v (torch.Tensor): Cached values for attention.
 
-        &quot;&quot;&quot;
+        """
         super().__init__()
         self.n_kv_heads = args.n_heads if args.n_kv_heads is None else args.n_kv_heads
         model_parallel_size = fs_init.get_model_parallel_world_size()
@@ -267,7 +284,7 @@ MLP 2.3 ms</p>
         freqs_cis: torch.Tensor,
         mask: Optional[torch.Tensor],
     ):
-        &quot;&quot;&quot;
+        """
         Forward pass of the attention module.
 
         Args:
@@ -279,7 +296,7 @@ MLP 2.3 ms</p>
         Returns:
             torch.Tensor: Output tensor after attention.
 
-        &quot;&quot;&quot;
+        """
         # **输入形状处理**
         bsz, seqlen, _ = x.shape
 
@@ -313,7 +330,7 @@ MLP 2.3 ms</p>
         values = self.cache_v[:bsz, : start_pos + seqlen]  # 获取历史及当前V
 
 # **多头重复策略（GQA/MQA）**
-# - **Grouped-Query Attention**：  repeat k/v heads if n_kv_heads &lt; n_heads
+# - **Grouped-Query Attention**：  repeat k/v heads if n_kv_heads < n_heads
 # - `n_rep = n_local_heads // n_local_kv_heads`，表示每个KV头重复的次数。
         keys = repeat_kv(keys, self.n_rep)  # (bs, cache_len + seqlen, n_local_heads, head_dim)
         values = repeat_kv(values, self.n_rep)  # (bs, cache_len + seqlen, n_local_heads, head_dim)
@@ -340,13 +357,21 @@ MLP 2.3 ms</p>
         output = output.transpose(1, 2).contiguous().view(bsz, seqlen, -1)
 
         # 8. **输出投影** - 通过线性层`wo`将多头输出映射回模型维度。
-        return self.wo(output) # 线性层聚合多头信息</code></pre>
+        return self.wo(output) # 线性层聚合多头信息
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-010-7b3fa40bc691.webp" alt="" />
 <code>Attention</code> 的计算过程如下：</p>
 <ol>
 <li><strong>输入变换</strong>：将输入的特征向量 X 通过三组独立的线性层，分别生成 <code>Query</code> ( Q )、<code>Key</code> ( K ) 和 <code>Value</code> ( V )，公式为： xq, xk, xv = self.wq(x), self.wk(x), self.wv(x) ​，其中， WQ ​、 WK ​、 WV ​ 是可学习的权重矩阵。
-<pre><code class="language-python"># 1. **输入变换** - 通过三个独立的线性层将输入映射到查询（Query）、键（Key）、值（Value）空间。
-    xq, xk, xv = self.wq(x), self.wk(x), self.wv(x) </code></pre></li>
+
+```python
+# 1. **输入变换** - 通过三个独立的线性层将输入映射到查询（Query）、键（Key）、值（Value）空间。
+    xq, xk, xv = self.wq(x), self.wk(x), self.wv(x) 
+```
+
+</li>
 </ol>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-012-723648a75257.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-013-864a296f796d.webp" alt="" /></p>
@@ -405,14 +430,16 @@ Matmul 3: 70us</p>
 </ul></li>
 </ol>
 <h2>在使用huggingface中llama3的源码：</h2>
-<pre><code class="language-python">class LlamaAttention(nn.Module):
-    &quot;&quot;&quot;Multi-headed attention from &#039;Attention Is All You Need&#039; paper&quot;&quot;&quot;
+
+```python
+class LlamaAttention(nn.Module):
+    """Multi-headed attention from 'Attention Is All You Need' paper"""
 
     def __init__(self, config: LlamaConfig, layer_idx: int):
         super().__init__()
         self.config = config
         self.layer_idx = layer_idx
-        self.head_dim = getattr(config, &quot;head_dim&quot;, config.hidden_size // config.num_attention_heads)
+        self.head_dim = getattr(config, "head_dim", config.hidden_size // config.num_attention_heads)
         self.num_key_value_groups = config.num_attention_heads // config.num_key_value_heads
         self.scaling = self.head_dim**-0.5
         self.attention_dropout = config.attention_dropout
@@ -439,7 +466,7 @@ Matmul 3: 70us</p>
         past_key_value: Optional[Cache] = None,
         cache_position: Optional[torch.LongTensor] = None,
         **kwargs: Unpack[FlashAttentionKwargs],
-    ) -&gt; Tuple[torch.Tensor, Optional[torch.Tensor], Optional[Tuple[torch.Tensor]]]:
+    ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Optional[Tuple[torch.Tensor]]]:
         input_shape = hidden_states.shape[:-1]
         hidden_shape = (*input_shape, -1, self.head_dim)
 
@@ -455,17 +482,17 @@ Matmul 3: 70us</p>
 # KV cache
         if past_key_value is not None:
             # sin and cos are specific to RoPE models; cache_position needed for the static cache
-            cache_kwargs = {&quot;sin&quot;: sin, &quot;cos&quot;: cos, &quot;cache_position&quot;: cache_position}
+            cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}
             key_states, value_states = past_key_value.update(key_states, value_states, self.layer_idx, cache_kwargs)
 
 # ATTENTION
         attention_interface: Callable = eager_attention_forward
 
-        if self.config._attn_implementation != &quot;eager&quot;:
-            if self.config._attn_implementation == &quot;sdpa&quot; and kwargs.get(&quot;output_attentions&quot;, False):
+        if self.config._attn_implementation != "eager":
+            if self.config._attn_implementation == "sdpa" and kwargs.get("output_attentions", False):
                 logger.warning_once(
-                    &quot;`torch.nn.functional.scaled_dot_product_attention` does not support `output_attentions=True`. Falling back to &quot;
-                    &#039;eager attention. This warning can be removed using the argument `attn_implementation=&quot;eager&quot;` when loading the model.&#039;
+                    "`torch.nn.functional.scaled_dot_product_attention` does not support `output_attentions=True`. Falling back to "
+                    'eager attention. This warning can be removed using the argument `attn_implementation="eager"` when loading the model.'
                 )
             else:
                 attention_interface = ALL_ATTENTION_FUNCTIONS[self.config._attn_implementation]
@@ -483,7 +510,10 @@ Matmul 3: 70us</p>
 
         attn_output = attn_output.reshape(*input_shape, -1).contiguous()
         attn_output = self.o_proj(attn_output)
-        return attn_output, attn_weights</code></pre>
+        return attn_output, attn_weights
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-010-7b3fa40bc691.webp" alt="" /></p>
 <p>其实跟llama自己的实现大差不差。</p>
 <p>这段代码定义了一个基于 Llama 模型的多头注意力机制（Multi-Head Attention）的 PyTorch 实现，参考了《Attention Is All You Need》论文。以下是对其推理过程（即 <code>forward</code> 方法）的详细解读，结合代码逐步分析其工作原理和关键点：</p>
@@ -513,14 +543,21 @@ Matmul 3: 70us</p>
 <hr />
 <h3><strong>2. 推理过程逐行解读</strong></h3>
 <h4><strong>输入处理</strong></h4>
-<pre><code class="language-python">input_shape = hidden_states.shape[:-1]  # (batch_size, seq_len)
-hidden_shape = (*input_shape, -1, self.head_dim)  # (batch_size, seq_len, num_heads, head_dim)</code></pre>
+
+```python
+input_shape = hidden_states.shape[:-1]  # (batch_size, seq_len)
+hidden_shape = (*input_shape, -1, self.head_dim)  # (batch_size, seq_len, num_heads, head_dim)
+```
+
+
 <ul>
 <li>提取输入张量的形状，<code>input_shape</code> 保存 <code>batch_size</code> 和 <code>seq_len</code>，忽略最后一维（<code>hidden_size</code>）。</li>
 <li>定义 <code>hidden_shape</code>，用于将张量重塑为多头格式，其中 <code>-1</code> 会被替换为 <code>num_attention_heads</code> 或 <code>num_key_value_heads</code>。</li>
 </ul>
 <h4><strong>线性投影</strong></h4>
-<pre><code class="language-python">        self.q_proj = nn.Linear(
+
+```python
+        self.q_proj = nn.Linear(
             config.hidden_size, config.num_attention_heads * self.head_dim, bias=config.attention_bias
         )
         self.k_proj = nn.Linear(
@@ -532,7 +569,10 @@ hidden_shape = (*input_shape, -1, self.head_dim)  # (batch_size, seq_len, num_he
 
 query_states = self.q_proj(hidden_states).view(hidden_shape).transpose(1, 2)
 key_states = self.k_proj(hidden_states).view(hidden_shape).transpose(1, 2)
-value_states = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)</code></pre>
+value_states = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-016-65366ff1334e.webp" alt="" /></p>
 <ul>
 <li><strong>投影</strong>：通过线性层 <code>q_proj</code>、<code>k_proj</code> 和 <code>v_proj</code>，将输入的 <code>hidden_states</code> 分别映射到查询（Query）、键（Key）和值（Value）张量。
@@ -550,8 +590,13 @@ Matmul 2: 71us
 Matmul 3: 70us</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-014-b7ad58a30323.webp" alt="" /></p>
 <h4><strong>应用旋转位置编码（RoPE）</strong></h4>
-<pre><code class="language-python">cos, sin = position_embeddings
-query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin)</code></pre>
+
+```python
+cos, sin = position_embeddings
+query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin)
+```
+
+
 <ul>
 <li><code>position_embeddings</code> 是一个包含余弦和正弦值的元组，用于 RoPE。</li>
 <li><code>apply_rotary_pos_emb</code> 函数将位置信息融入 <code>query_states</code> 和 <code>key_states</code>，通过旋转操作（基于正弦和余弦）为每个 token 添加位置依赖性。</li>
@@ -562,9 +607,14 @@ query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, s
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-019-68f44c62a0d1.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-020-c29b5c01aafb.webp" alt="" /></p>
 <h4><strong>键值缓存（Key-Value Cache）</strong></h4>
-<pre><code class="language-python">if past_key_value is not None:
-    cache_kwargs = {&quot;sin&quot;: sin, &quot;cos&quot;: cos, &quot;cache_position&quot;: cache_position}
-    key_states, value_states = past_key_value.update(key_states, value_states, self.layer_idx, cache_kwargs)</code></pre>
+
+```python
+if past_key_value is not None:
+    cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}
+    key_states, value_states = past_key_value.update(key_states, value_states, self.layer_idx, cache_kwargs)
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-021-7beda30499f6.webp" alt="" />
 Time: 50us</p>
 <ul>
@@ -579,12 +629,17 @@ Time: 50us</p>
 <li><strong>推理优化</strong>：在生成任务中，模型通常只处理最新 token，缓存允许快速访问历史信息，显著降低计算量。</li>
 </ul>
 <h4><strong>选择注意力实现</strong></h4>
-<pre><code class="language-python">attention_interface: Callable = eager_attention_forward
-if self.config._attn_implementation != &quot;eager&quot;:
-    if self.config._attn_implementation == &quot;sdpa&quot; and kwargs.get(&quot;output_attentions&quot;, False):
+
+```python
+attention_interface: Callable = eager_attention_forward
+if self.config._attn_implementation != "eager":
+    if self.config._attn_implementation == "sdpa" and kwargs.get("output_attentions", False):
         logger.warning_once(...)
     else:
-        attention_interface = ALL_ATTENTION_FUNCTIONS[self.config._attn_implementation]</code></pre>
+        attention_interface = ALL_ATTENTION_FUNCTIONS[self.config._attn_implementation]
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-022-52d680473655.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-023-e8720b0ef695.webp" alt="" />
 20 us</p>
@@ -598,7 +653,9 @@ if self.config._attn_implementation != &quot;eager&quot;:
 <li>如果选择了 <code>sdpa</code> 但要求输出注意力权重，会回退到 <code>eager</code> 并发出警告。</li>
 </ul>
 <h4><strong>计算注意力</strong></h4>
-<pre><code class="language-python">attn_output, attn_weights = attention_interface(
+
+```python
+attn_output, attn_weights = attention_interface(
     self,
     query_states,
     key_states,
@@ -607,7 +664,10 @@ if self.config._attn_implementation != &quot;eager&quot;:
     dropout=0.0 if not self.training else self.attention_dropout,
     scaling=self.scaling,
     **kwargs,
-)</code></pre>
+)
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-022-52d680473655.webp" alt="" />
 Scaled Dot-product Attention：276 us</p>
 <ul>
@@ -626,12 +686,17 @@ Scaled Dot-product Attention：276 us</p>
 </ul></li>
 </ul>
 <h4><strong>输出投影与重塑</strong></h4>
-<pre><code class="language-python">        self.o_proj = nn.Linear(
+
+```python
+        self.o_proj = nn.Linear(
             config.num_attention_heads * self.head_dim, config.hidden_size, bias=config.attention_bias
         )
 
 attn_output = attn_output.reshape(*input_shape, -1).contiguous()
-attn_output = self.o_proj(attn_output)</code></pre>
+attn_output = self.o_proj(attn_output)
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-024-815dd0e2db4a.webp" alt="" />
 time: 263us</p>
 <ul>
@@ -640,7 +705,12 @@ time: 263us</p>
 <li><strong>contiguous</strong>：确保张量在内存中连续，优化后续操作。</li>
 </ul>
 <h4><strong>返回结果</strong></h4>
-<pre><code class="language-python">return attn_output, attn_weights</code></pre>
+
+```python
+return attn_output, attn_weights
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-025-930d48ad7f7e.webp" alt="" /></p>
 <ul>
 <li>返回 <code>attn_output</code>（注意力层输出）和 <code>attn_weights</code>（注意力权重，若计算则返回，否则可能为 <code>None</code>）。</li>
@@ -718,7 +788,9 @@ matmul
 <p>silu 公式：
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-029-701f85f81f39.webp" alt="" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-030-1c8e38ba4dfa.webp" alt="" /></p>
-<pre><code class="language-python">class FeedForward(nn.Module):
+
+```python
+class FeedForward(nn.Module):
     def __init__(
         self,
         dim: int,
@@ -726,7 +798,7 @@ matmul
         multiple_of: int,
         ffn_dim_multiplier: Optional[float],
     ):
-        &quot;&quot;&quot;
+        """
         Initialize the FeedForward module.
 
         Args:
@@ -740,7 +812,7 @@ matmul
             w2 (RowParallelLinear): Linear transformation for the second layer.
             w3 (ColumnParallelLinear): Linear transformation for the third layer.
 
-        &quot;&quot;&quot;
+        """
         super().__init__()
         hidden_dim = int(2 * hidden_dim / 3)
         # custom dim factor multiplier
@@ -759,7 +831,10 @@ matmul
         )
 
     def forward(self, x):
-        return self.w2(F.silu(self.w1(x)) * self.w3(x))</code></pre>
+        return self.w2(F.silu(self.w1(x)) * self.w3(x))
+```
+
+
 <p>FeedForward 是一个 nn.Module，实现了一个前馈网络，常见于 Transformer 的每个注意力层之后。它的主要特点包括：</p>
 <ul>
 <li><strong>SwiGLU 激活</strong>：结合 SiLU（Swish）激活函数和门控机制，增强非线性表达能力。</li>
@@ -772,13 +847,18 @@ matmul
 <li>forward：定义前向传播逻辑，执行 MLP 计算。</li>
 </ol>
 <p><strong>参数</strong></p>
-<pre><code class="language-python">def __init__(
+
+```python
+def __init__(
     self,
     dim: int,                    # 输入维度
     hidden_dim: int,            # 隐藏层维度（初始值）
     multiple_of: int,           # 确保隐藏维度是该值的倍数
     ffn_dim_multiplier: Optional[float],  # 可选的隐藏维度缩放因子
-):</code></pre>
+):
+```
+
+
 <ul>
 <li>dim：输入和输出的维度，通常等于 Transformer 的 hidden_size（如 4096）。</li>
 <li>hidden_dim：隐藏层的初始维度，通常较大（如 4 * dim）。</li>
@@ -786,17 +866,24 @@ matmul
 <li>ffn_dim_multiplier：可选的缩放因子，用于自定义隐藏维度。</li>
 </ul>
 <p><strong>隐藏维度调整</strong></p>
-<pre><code class="language-python">hidden_dim = int(2 * hidden_dim / 3)
+
+```python
+hidden_dim = int(2 * hidden_dim / 3)
 if ffn_dim_multiplier is not None:
     hidden_dim = int(ffn_dim_multiplier * hidden_dim)
-hidden_dim = multiple_of * ((hidden_dim + multiple_of - 1) // multiple_of)</code></pre>
+hidden_dim = multiple_of * ((hidden_dim + multiple_of - 1) // multiple_of)
+```
+
+
 <ul>
 <li><strong>初始缩放</strong>：hidden_dim = int(2 * hidden_dim / 3)，将输入的 hidden_dim 缩减到原来的 2/3。这可能是为了适配 SwiGLU 的门控机制，降低计算量。</li>
 <li><strong>自定义缩放</strong>：如果提供了 ffn_dim_multiplier，则进一步按该因子调整 hidden_dim。</li>
 <li><strong>对齐调整</strong>：通过 multiple_of * ((hidden_dim + multiple_of - 1) // multiple_of)，确保 hidden_dim 是 multiple_of 的倍数。这种对齐优化了 GPU/TPU 上的内存访问和计算效率（例如，适配 SIMD 指令或缓存行）。</li>
 </ul>
 <p><strong>线性层定义</strong></p>
-<pre><code class="language-python">self.w1 = ColumnParallelLinear(
+
+```python
+self.w1 = ColumnParallelLinear(
     dim, hidden_dim, bias=False, gather_output=False, init_method=lambda x: x
 )
 self.w2 = RowParallelLinear(
@@ -804,7 +891,10 @@ self.w2 = RowParallelLinear(
 )
 self.w3 = ColumnParallelLinear(
     dim, hidden_dim, bias=False, gather_output=False, init_method=lambda x: x
-)</code></pre>
+)
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-031-6efecce046d1.webp" alt="" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-032-be98648fd89f.webp" alt="" /></p>
 <ul>
@@ -826,15 +916,25 @@ self.w3 = ColumnParallelLinear(
 </ul>
 <p>FeedForward 模块中的三个线性层（w1, w2, w3）执行的实际运算是<strong>矩阵乘法</strong>，这是 PyTorch 中 nn.Linear（及其并行变体 ColumnParallelLinear 和 RowParallelLinear）的核心操作。</p>
 <p>ColumnParallelLinear</p>
-<pre><code>w1_out = x @ w1_weight^T
 
-w3_out = x @ w3_weight^T</code></pre>
+```text
+w1_out = x @ w1_weight^T
+
+w3_out = x @ w3_weight^T
+```
+
+
 <ul>
 <li>权重矩阵按 hidden_dim 维度分割到多个设备。</li>
 <li>每个设备计算部分输出维度，输出仍为 (batch_size * seq_len, hidden_dim)，但分割存储（gather_output=False）。</li>
 </ul>
 <p>RowParallelLinear</p>
-<pre><code>w2_out = gate_out @ w2_weight^T</code></pre>
+
+```text
+w2_out = gate_out @ w2_weight^T
+```
+
+
 <ul>
 <li>输入 gate_out 按 hidden_dim 维度分割（与 w1 和 w3 的输出匹配，input_is_parallel=True）。</li>
 <li>每个设备计算部分矩阵乘法，结果按 dim 维度聚合，生成完整的 (batch_size * seq_len, dim)。</li>
@@ -860,7 +960,9 @@ w3_out = x @ w3_weight^T</code></pre>
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-on-cpu/body-037-6f501007ba27.webp" alt="" /></p>
 </li>
 </ol>
-<pre><code class="language-python">class RMSNorm(torch.nn.Module):
+
+```python
+class RMSNorm(torch.nn.Module):
     def __init__(self, dim: int, eps: float = 1e-6):
         super().__init__()
         self.eps = eps
@@ -871,7 +973,10 @@ w3_out = x @ w3_weight^T</code></pre>
 
     def forward(self, x):
         output = self._norm(x.float()).type_as(x)
-        return output * self.weight</code></pre>
+        return output * self.weight
+```
+
+
 <h2>整体结构</h2>
 <p>为了简化讨论，这里我们采用了MHA（多头注意力）结构的模型作为示例。对于GQA（分组注意力）、MQA（混合注意力）等其他变体模型，也可以通过类似的方法进行类比和分析。</p>
 <p>为了简化图示表达，我们对大模型推理过程中常见的张量形状进行了简化表示：</p>

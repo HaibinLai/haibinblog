@@ -147,13 +147,15 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-
 <h3>1. <strong>使用<code>__ldg</code>指令来绕过L1缓存</strong></h3>
 <p><code>__ldg</code>（load global）是一个CUDA内建函数，它告诉CUDA硬件使用只读全局内存访问模式绕过L1缓存，但仍然利用L2缓存。对于那些频繁读取且不常修改的全局数据，使用<code>__ldg</code>可以减少L1缓存的冲突，避免缓存污染。</p>
 <p><a href="https://blog.csdn.net/jqw11/article/details/104717743">cude的__ldg使用_cuda ldg指令-CSDN博客</a></p>
-<pre><code class="language-cpp">#include &lt;iostream&gt;
-#include &lt;cuda_runtime.h&gt;
+
+```cpp
+#include <iostream>
+#include <cuda_runtime.h>
 
 __global__ void cacheBypassExample(int *d_data, int *d_result) {
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
     // 使用 __ldg 指令绕过 L1 缓存，直接访问 L2 缓存
-    d_result[idx] = __ldg(&amp;d_data[idx]);
+    d_result[idx] = __ldg(&d_data[idx]);
 }
 
 int main() {
@@ -161,28 +163,28 @@ int main() {
     int h_data[size], h_result[size];
 
     // 初始化数据
-    for (int i = 0; i &lt; size; i++) {
+    for (int i = 0; i < size; i++) {
         h_data[i] = i;
     }
 
     int *d_data, *d_result;
 
     // 分配设备内存
-    cudaMalloc((void**)&amp;d_data, size * sizeof(int));
-    cudaMalloc((void**)&amp;d_result, size * sizeof(int));
+    cudaMalloc((void**)&d_data, size * sizeof(int));
+    cudaMalloc((void**)&d_result, size * sizeof(int));
 
     // 将数据从主机复制到设备
     cudaMemcpy(d_data, h_data, size * sizeof(int), cudaMemcpyHostToDevice);
 
     // 调用内核
-    cacheBypassExample&lt;&lt;&lt;(size + 255) / 256, 256&gt;&gt;&gt;(d_data, d_result);
+    cacheBypassExample<<<(size + 255) / 256, 256>>>(d_data, d_result);
 
     // 将结果从设备复制到主机
     cudaMemcpy(h_result, d_result, size * sizeof(int), cudaMemcpyDeviceToHost);
 
     // 打印部分结果
-    for (int i = 0; i &lt; 10; i++) {
-        std::cout &lt;&lt; h_result[i] &lt;&lt; &quot; &quot;;
+    for (int i = 0; i < 10; i++) {
+        std::cout << h_result[i] << " ";
     }
 
     // 清理资源
@@ -190,7 +192,10 @@ int main() {
     cudaFree(d_result);
 
     return 0;
-}</code></pre>
+}
+```
+
+
 <h3>解释</h3>
 <ul>
 <li><code>__ldg</code>是一个内建函数，它告诉CUDA硬件直接从全局内存读取数据，而不通过L1缓存。它通常用于只读数据（即不经常被修改的数据），这有助于避免L1缓存的冲突和污染。</li>
@@ -198,7 +203,9 @@ int main() {
 </ul>
 <h3>2. <strong>直接操作共享内存绕过缓存</strong></h3>
 <p>在某些情况下，我们可以通过使用共享内存来优化访问模式，从而绕过某些硬件缓存的影响。共享内存是每个块内的线程共享的高带宽、低延迟内存区域。</p>
-<pre><code class="language-cpp">__global__ void sharedMemoryCacheBypass(int *d_data, int *d_result) {
+
+```cpp
+__global__ void sharedMemoryCacheBypass(int *d_data, int *d_result) {
     extern __shared__ int shared_data[];
 
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
@@ -215,31 +222,34 @@ int main() {
     const int size = 1024;
     int h_data[size], h_result[size];
 
-    for (int i = 0; i &lt; size; i++) {
+    for (int i = 0; i < size; i++) {
         h_data[i] = i;
     }
 
     int *d_data, *d_result;
-    cudaMalloc((void**)&amp;d_data, size * sizeof(int));
-    cudaMalloc((void**)&amp;d_result, size * sizeof(int));
+    cudaMalloc((void**)&d_data, size * sizeof(int));
+    cudaMalloc((void**)&d_result, size * sizeof(int));
 
     cudaMemcpy(d_data, h_data, size * sizeof(int), cudaMemcpyHostToDevice);
 
     // 计算共享内存的大小
     int sharedMemorySize = size * sizeof(int);
-    sharedMemoryCacheBypass&lt;&lt;&lt;(size + 255) / 256, 256, sharedMemorySize&gt;&gt;&gt;(d_data, d_result);
+    sharedMemoryCacheBypass<<<(size + 255) / 256, 256, sharedMemorySize>>>(d_data, d_result);
 
     cudaMemcpy(h_result, d_result, size * sizeof(int), cudaMemcpyDeviceToHost);
 
-    for (int i = 0; i &lt; 10; i++) {
-        std::cout &lt;&lt; h_result[i] &lt;&lt; &quot; &quot;;
+    for (int i = 0; i < 10; i++) {
+        std::cout << h_result[i] << " ";
     }
 
     cudaFree(d_data);
     cudaFree(d_result);
 
     return 0;
-}</code></pre>
+}
+```
+
+
 <h3>解释</h3>
 <ul>
 <li>在这个示例中，我们将数据从全局内存加载到共享内存中，避免了多次访问全局内存。</li>

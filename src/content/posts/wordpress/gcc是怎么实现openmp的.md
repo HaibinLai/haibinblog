@@ -41,21 +41,31 @@ publisherRevision: 0c30767c-5d38-4393-9da0-696be433909d
 <p>这里大家也可以查看：
 <a href="https://zhuanlan.zhihu.com/p/600897883">OpenMP Parallel Construct 实现原理与源码分析 - 知乎</a></p>
 <p>我们先从一个最简单的OpenMP的例子开始：</p>
-<pre><code class="language-CPP">#include &lt;iostream&gt;
-#include &lt;omp.h&gt;
+
+```cpp
+#include <iostream>
+#include <omp.h>
 
 int main() {
     #pragma omp parallel
     {
         int thread_id = omp_get_thread_num();
-        std::cout &lt;&lt; &quot;Hello from thread &quot; &lt;&lt; thread_id &lt;&lt; std::endl;
+        std::cout << "Hello from thread " << thread_id << std::endl;
     }
     return 0;
 }
-</code></pre>
+
+```
+
+
 <p>众所周知，它编译后将输出 N 个 &quot;Hello from thread X&quot;，其中N是你的核数大小。</p>
 <p>现在我们看看它的汇编结果：</p>
-<pre><code class="language-bash">g++ -S openmp_hello.cpp  -fopenmp -o openmp_hello.S</code></pre>
+
+```bash
+g++ -S openmp_hello.cpp  -fopenmp -o openmp_hello.S
+```
+
+
 <p>为了清晰的展示，在这里我略去了很多无关函数和调用。</p>
 <p>编译后我们将得到两个重要的子函数：</p>
 <ul>
@@ -65,7 +75,9 @@ main函数还会调用 <code>GOMP_parallel@PLT</code> 函数，这是OpenMP实�
 <h3>main: 如何启动openmp并行域？</h3></li>
 </ul>
 <p>首先我们查看main 函数：</p>
-<pre><code class="language-assembly">main:
+
+```asm
+main:
 .LFB1731:
     pushq   %rbp  # 保存旧的栈帧指针（`%rbp`）到栈中。
     movq    %rsp, %rbp # 将当前栈指针赋值给帧指针，建立新的栈帧。
@@ -84,7 +96,10 @@ main函数还会调用 <code>GOMP_parallel@PLT</code> 函数，这是OpenMP实�
 
     movl    $0, %eax # 设置返回值为 `0`，对应 `return 0;`。
     popq    %rbp # 恢复旧的栈帧指针（销毁当前栈帧）。
-    ret # `ret`：从 `main` 返回。</code></pre>
+    ret # `ret`：从 `main` 返回。
+```
+
+
 <p>代码中使用的寄存器及其作用如下表（基于 x86_64 System V ABI <a href="https://gitlab.com/x86-psABIs/x86-64-ABI">x86 psABIs / x86-64 psABI · GitLab</a>）</p>
 <table>
 <thead>
@@ -152,13 +167,20 @@ main函数还会调用 <code>GOMP_parallel@PLT</code> 函数，这是OpenMP实�
 <p>我们可以看到，原始的 <code>#pragma omp parallel</code> 最终会被打包为 一个子函数<code>main._omp_fn.0(%rip), %rax</code>， 接着程序会调用 <code>GOMP_parallel@PLT</code> 启动子函数。
 (<code>@PLT</code> 表示这个调用是通过 <strong>Procedure Linkage Table（过程链接表）</strong> 进行的，它会用PLT表做一次间接跳转，跳到libgomp.so库里的 <code>GOMP_parallel</code> 函数，在后续，你可以把它就当作是外部lib函数)</p>
 <p><code>GOMP_parallel</code> 函数可以在 <a href="https://github.com/gcc-mirror/gcc/blob/e2bf0b3910de7e65363435f0a7fa606e2448a677/libgomp/parallel.c#L172">gcc/libgomp/parallel.c at e2bf0b3910de7e65363435f0a7fa606e2448a677 · gcc-mirror/gcc</a> 看到，我们稍后会深入解析它，但我们先看它的头：</p>
-<pre><code class="language-cpp">void
+
+```cpp
+void
 GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
-           unsigned int flags)</code></pre>
+           unsigned int flags)
+```
+
+
 <p>可以看到，我们的main函数将我们的<code>main._omp_fn.0</code> 函数传入给了这个<code>GOMP_parallel</code>函数。如果我们设置了data，num_threads，flags，这个函数也会接受。</p>
 <h3>子函数 <code>main._omp_fn.0</code></h3>
 <p>我们来看看</p>
-<pre><code class="language-assembly">main._omp_fn.0:
+
+```asm
+main._omp_fn.0:
 # 分配自己的函数栈空间
     pushq   %rbp
     movq    %rsp, %rbp
@@ -169,14 +191,14 @@ GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
     call    omp_get_thread_num@PLT
     movl    %eax, -4(%rbp)
 
-# 这段等价于 std::cout &lt;&lt; &quot;Hello from thread &quot;;
-    leaq    .LC0(%rip), %rax # LC0 是常量字符串 &quot;Hello from thread &quot;
+# 这段等价于 std::cout << "Hello from thread ";
+    leaq    .LC0(%rip), %rax # LC0 是常量字符串 "Hello from thread "
     movq    %rax, %rsi
     leaq    _ZSt4cout(%rip), %rax # rax = std::cout 的地址
     movq    %rax, %rdi
     call    _ZStlsISt11char_traitsIcEERSt13basic_ostreamIcT_ES5_PKc@PLT
 
-# 这段等价于 std::cout &lt;&lt; thread_id;
+# 这段等价于 std::cout << thread_id;
     movq    %rax, %rdx
     movl    -4(%rbp), %eax
     movl    %eax, %esi
@@ -191,7 +213,10 @@ GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
 
 # 清理栈帧，返回主线程
     leave
-    ret</code></pre>
+    ret
+```
+
+
 <p>子函数几乎没有动，就是parallel region 里的地方。
 到这里我们基本上可以对OpenMP有概念了：主线程首先会准备好子函数的data，subfunction子函数，num_thread，并将他们传入 <code>GOMP_parallel</code> ，它将并行执行subFunction。
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-001-97bc5f35bf23.webp" alt="" /></p>
@@ -199,7 +224,9 @@ GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
 <h2>GNU gcc OpenMP底层机制</h2>
 <p>在本节，我们将通过 <code>GOMP_parallel</code> 了解GNU OpenMP 的底层实现。</p>
 <p><a href="https://github.com/gcc-mirror/gcc/blob/e2bf0b3910de7e65363435f0a7fa606e2448a677/libgomp/parallel.c#L172">gcc/libgomp/parallel.c at e2bf0b3910de7e65363435f0a7fa606e2448a677 · gcc-mirror/gcc</a></p>
-<pre><code class="language-CPP">void
+
+```cpp
+void
 GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
            unsigned int flags)
 {
@@ -208,7 +235,10 @@ GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
            NULL);
   fn (data);
   ialias_call (GOMP_parallel_end) ();
-}</code></pre>
+}
+```
+
+
 <table>
 <thead>
 <tr>
@@ -239,14 +269,24 @@ GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-002-a3b422e87376.webp" alt="" /></p>
 <p>注意到主线程也会 <code>fn(data)</code>，这是 OpenMP 的经典设计模式：<strong>主线程（即调用 <code>GOMP_parallel</code> 的线程）在创建工作线程后，不闲着，而是直接参与执行工作负载</strong>。</p>
 <h3>确定线程数量</h3>
-<pre><code class="language-CPP">num_threads = gomp_resolve_num_threads (num_threads, 0);</code></pre>
+
+```cpp
+num_threads = gomp_resolve_num_threads (num_threads, 0);
+```
+
+
 <p>根据当前上下文（比如 nested parallel region 或资源限制）动态决定实际使用的线程数。其函数注释如下：
 Determine the number of threads to be launched for a PARALLEL construct.
 This algorithm is explicitly described in OpenMP 3.0 section 2.4.1.
 SPECIFIED is a combination of the NUM_THREADS clause and the IF clause.
 If the IF clause is false, SPECIFIED is forced to 1.  When NUM_THREADS
 is not present, SPECIFIED is 0.</p>
-<pre><code class="language-cpp">unsigned gomp_resolve_num_threads (unsigned specified, unsigned count)</code></pre>
+
+```cpp
+unsigned gomp_resolve_num_threads (unsigned specified, unsigned count)
+```
+
+
 <p>线程数由 <code>NUM_THREADS</code> <code>SPECIFIED</code> 和系统条款 <code>IF</code> 共同确定。IF 条款的意义是控制并行区域是否实际以并行方式执行，IF 条款允许开发者根据运行时条件动态控制并行性，以避免在某些情况下（如数据规模小、开销高于并行收益）启用并行执行。</p>
 <table>
 <thead>
@@ -459,7 +499,9 @@ task 类：</li>
 <h4>为什么会有prev_ts: 之前的team state</h4>
 <p>在 OpenMP 的实现中，<code>prev_ts</code>（即 <code>prev_ts: previous team state</code>）是一个非常关键的数据结构，主要用于<strong>支持嵌套并行（nested parallelism）</strong> 和<strong>线程状态回溯</strong>。我们来深入解释这个设计的动机和作用。</p>
 <p>场景：嵌套 <code>#pragma omp parallel</code></p>
-<pre><code class="language-CPP">#pragma omp parallel num_threads(2)
+
+```cpp
+#pragma omp parallel num_threads(2)
 {
     // Outer team: T0, T1
 
@@ -468,14 +510,19 @@ task 类：</li>
         // Each outer thread creates its own inner team
     }
 }
-</code></pre>
+
+```
+
+
 <p>在这个例子中：</p>
 <ul>
 <li>外层并行区域创建了 2 个线程（一个“团队”），我们称它为 <strong>Outer Team</strong>。</li>
 <li>每个线程又创建了一个新的 <code>#pragma omp parallel</code> 区域，也就是说每个线程又生成了一个 <strong>Inner Team</strong>。</li>
 <li>此时<strong>同一个线程</strong>（例如主线程）可能属于两个 team：当前 team（Inner），和之前的 team（Outer）。</li>
 </ul>
-<pre><code class="language-CPP">struct gomp_team_state
+
+```cpp
+struct gomp_team_state
 {
   /* 线程当前所属的团队 */
   struct gomp_team *team;
@@ -503,32 +550,40 @@ task 类：</li>
   /* 对于某些静态调度的循环，记录这是第几次进入该循环 */
   unsigned long static_trip;
 };
-</code></pre>
+
+```
+
+
 <h2>确定线程亲和策略</h2>
 <p>绑核代码从 392行开始
 <a href="https://github.com/gcc-mirror/gcc/blob/master/libgomp/team.c#L392">gcc/libgomp/team.c at master · gcc-mirror/gcc</a></p>
 <p>根据线程数量 <code>nthreads</code> 和 place 列表 <code>gomp_places_list</code>，绑核为每个线程计算它将绑定到哪个“place”（逻辑 CPU 核心集合）。</p>
-<pre><code class="language-CPP">if ( (gomp_places_list != NULL, 0))
+
+```cpp
+if ( (gomp_places_list != NULL, 0))
     {
       /* Depending on chosen proc_bind model, set subpartition
      for the master thread and initialize helper variables
      P and optionally S, K and/or REST used by later place
      computation for each additional thread.  */
-      p = thr-&gt;place - 1;
+      p = thr->place - 1;
       switch (bind)
         {
         case omp_proc_bind_true:
         case omp_proc_bind_close:
-        if (nthreads &gt; thr-&gt;ts.place_partition_len)
+        if (nthreads > thr->ts.place_partition_len)
             {
-            /* T &gt; P.  S threads will be placed in each place,
+            /* T > P.  S threads will be placed in each place,
             and the final REM threads placed one by one
             into the already occupied places.  */
             .........
     }
     }
   else
-    bind = omp_proc_bind_false;</code></pre>
+    bind = omp_proc_bind_false;
+```
+
+
 <p>这里的T, P 分别指的是：</p>
 <ul>
 <li><strong><code>T</code></strong>：团队中线程的数量（<code>nthreads</code>），即 <strong>Threads</strong></li>
@@ -605,30 +660,35 @@ task 类：</li>
 </table>
 <p>这里可以看到有一个重点，gomp需要创建完全部的线程才能启动。并且，我们的每一个线程都要初始化自己的堆栈。如果openmp被频繁调用，这是一个非常耗时的点。</p>
 <p>另外，还会给线程预留数据空间：</p>
-<pre><code class="language-CPP">              if (team-&gt;prev_ts.place_partition_len &gt; 64)
+
+```cpp
+              if (team->prev_ts.place_partition_len > 64)
             affinity_thr
-              = gomp_malloc (team-&gt;prev_ts.place_partition_len
+              = gomp_malloc (team->prev_ts.place_partition_len
                      * sizeof (struct gomp_thread *));
               else
             affinity_thr
-              = gomp_alloca (team-&gt;prev_ts.place_partition_len
+              = gomp_alloca (team->prev_ts.place_partition_len
                      * sizeof (struct gomp_thread *));
-              memset (affinity_thr, &#039;\0&#039;,
-                  team-&gt;prev_ts.place_partition_len
+              memset (affinity_thr, '\0',
+                  team->prev_ts.place_partition_len
                   * sizeof (struct gomp_thread *));
-              for (j = i; j &lt; old_threads_used; j++)
+              for (j = i; j < old_threads_used; j++)
             {
-              if (pool-&gt;threads[j]-&gt;place
-                  &gt; team-&gt;prev_ts.place_partition_off
-                  &amp;&amp; (pool-&gt;threads[j]-&gt;place
-                  &lt;= (team-&gt;prev_ts.place_partition_off
-                      + team-&gt;prev_ts.place_partition_len)))
+              if (pool->threads[j]->place
+                  > team->prev_ts.place_partition_off
+                  && (pool->threads[j]->place
+                  <= (team->prev_ts.place_partition_off
+                      + team->prev_ts.place_partition_len)))
                 {
-                  l = pool-&gt;threads[j]-&gt;place - 1
-                  - team-&gt;prev_ts.place_partition_off;
-                  pool-&gt;threads[j]-&gt;data = affinity_thr[l];
-                  affinity_thr[l] = pool-&gt;threads[j];
-                }</code></pre>
+                  l = pool->threads[j]->place - 1
+                  - team->prev_ts.place_partition_off;
+                  pool->threads[j]->data = affinity_thr[l];
+                  affinity_thr[l] = pool->threads[j];
+                }
+```
+
+
 <h3>新建额外线程的数据、配置</h3>
 <p>在730行后有大概30行
 这段代码处于 <code>gomp_team_start()</code> 的 <strong>线程创建阶段</strong>，紧接在线程池复用逻辑之后，它的核心任务是：</p>
@@ -667,12 +727,22 @@ task 类：</li>
 </tbody>
 </table>
 <p>初始化要传入的数据的大小</p>
-<pre><code class="language-CPP">start_data = gomp_alloca (sizeof (struct gomp_thread_start_data)
-                * (nthreads - i));</code></pre>
+
+```cpp
+start_data = gomp_alloca (sizeof (struct gomp_thread_start_data)
+                * (nthreads - i));
+```
+
+
 <p>alloca源码：<a href="https://github.com/gcc-mirror/gcc/blob/0629924777ea20d56d9ea40c3915eb0327a22ac7/libgomp/libgomp.h#L117">gcc/libgomp/libgomp.h at 0629924777ea20d56d9ea40c3915eb0327a22ac7 · gcc-mirror/gcc</a></p>
-<pre><code>/* Avoid conflicting prototypes of alloca() in system headers by using
-   GCC&#039;s builtin alloca().  */
-#define gomp_alloca(x)  __builtin_alloca(x)</code></pre>
+
+```text
+/* Avoid conflicting prototypes of alloca() in system headers by using
+   GCC's builtin alloca().  */
+#define gomp_alloca(x)  __builtin_alloca(x)
+```
+
+
 <h3>最后：创建实际运行的线程并启动</h3>
 <p>从730行开始，到最后的函数结束，函数将创建实际运行的线程，他们将调用subfunction</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-012-8cc6cf822e8c.webp" alt="" /></p>
@@ -714,13 +784,15 @@ task 类：</li>
 </tbody>
 </table>
 <h4>线程亲和</h4>
-<pre><code class="language-CPP">  for (; i &lt; nthreads; ++i)
+
+```cpp
+  for (; i < nthreads; ++i)
     {
       int err;
 
-      start_data-&gt;ts.place_partition_off = thr-&gt;ts.place_partition_off;
-      start_data-&gt;ts.place_partition_len = thr-&gt;ts.place_partition_len;
-      start_data-&gt;place = 0;
+      start_data->ts.place_partition_off = thr->ts.place_partition_off;
+      start_data->ts.place_partition_len = thr->ts.place_partition_len;
+      start_data->place = 0;
       if ( (gomp_places_list != NULL, 0))
         {
       switch (bind)
@@ -730,9 +802,9 @@ task 类：</li>
           if (k == s)
         {
           ++p;
-          if (p == (team-&gt;prev_ts.place_partition_off
-                + team-&gt;prev_ts.place_partition_len))
-            p = team-&gt;prev_ts.place_partition_off;
+          if (p == (team->prev_ts.place_partition_off
+                + team->prev_ts.place_partition_len))
+            p = team->prev_ts.place_partition_off;
           k = 1;
           if (i == nthreads - rest)
             s = 1;
@@ -745,80 +817,93 @@ task 类：</li>
         case omp_proc_bind_spread:
           if (k == 0)
         {
-          /* T &lt;= P.  */
-          if (p &lt; rest)
+          /* T <= P.  */
+          if (p < rest)
             p += s + 1;
           else
             p += s;
-          if (p == (team-&gt;prev_ts.place_partition_off
-                + team-&gt;prev_ts.place_partition_len))
-            p = team-&gt;prev_ts.place_partition_off;
-          start_data-&gt;ts.place_partition_off = p;
-          if (p &lt; rest)
-            start_data-&gt;ts.place_partition_len = s + 1;
+          if (p == (team->prev_ts.place_partition_off
+                + team->prev_ts.place_partition_len))
+            p = team->prev_ts.place_partition_off;
+          start_data->ts.place_partition_off = p;
+          if (p < rest)
+            start_data->ts.place_partition_len = s + 1;
           else
-            start_data-&gt;ts.place_partition_len = s;
+            start_data->ts.place_partition_len = s;
         }
           else
         {
-          /* T &gt; P.  */
+          /* T > P.  */
           if (k == s)
             {
               ++p;
-              if (p == (team-&gt;prev_ts.place_partition_off
-                + team-&gt;prev_ts.place_partition_len))
-            p = team-&gt;prev_ts.place_partition_off;
+              if (p == (team->prev_ts.place_partition_off
+                + team->prev_ts.place_partition_len))
+            p = team->prev_ts.place_partition_off;
               k = 1;
               if (i == nthreads - rest)
             s = 1;
             }
           else
             ++k;
-          start_data-&gt;ts.place_partition_off = p;
-          start_data-&gt;ts.place_partition_len = 1;
+          start_data->ts.place_partition_off = p;
+          start_data->ts.place_partition_len = 1;
         }
           break;
         }
-      start_data-&gt;place = p + 1;
-      if (affinity_thr != NULL &amp;&amp; pool-&gt;threads[i] != NULL)
+      start_data->place = p + 1;
+      if (affinity_thr != NULL && pool->threads[i] != NULL)
         continue;
       gomp_init_thread_affinity (attr, p);
-    }</code></pre>
+    }
+```
+
+
 <p>这段代码是 <code>gomp_team_start()</code> 中为新线程进行 <strong>place 绑定（affinity placement）</strong> 的关键部分。它的核心作用是：<strong>根据 OpenMP 的 <code>proc_bind</code> 策略，为每个新线程分配合适的 CPU 运行位置（place），并初始化线程亲和性（thread affinity）</strong>。</p>
 <p>GPT细节分析 <a href="https://www.haibinlaiblog.top/index.php/openmp-%e7%bb%91%e5%ae%9a%e6%a0%b8%e8%b7%9f%e7%ba%bf%e7%a8%8b/">https://www.haibinlaiblog.top/index.php/openmp-%e7%bb%91%e5%ae%9a%e6%a0%b8%e8%b7%9f%e7%ba%bf%e7%a8%8b/</a></p>
 <p>兼容 affinity_count 情况（CPU 绑定时预分配用的占位）。
 为后续 <code>pthread_create</code> 分配启动数据结构数组。</p>
 <h4>分配data</h4>
-<pre><code class="language-CPP">      start_data-&gt;fn = fn;
-      start_data-&gt;fn_data = data;
-      start_data-&gt;ts.team = team;
-      start_data-&gt;ts.work_share = &amp;team-&gt;work_shares[0];
-      start_data-&gt;ts.last_work_share = NULL;
-      start_data-&gt;ts.team_id = i;
-      start_data-&gt;ts.level = team-&gt;prev_ts.level + 1;
-      start_data-&gt;ts.active_level = thr-&gt;ts.active_level;
-      start_data-&gt;ts.def_allocator = thr-&gt;ts.def_allocator;
+
+```cpp
+      start_data->fn = fn;
+      start_data->fn_data = data;
+      start_data->ts.team = team;
+      start_data->ts.work_share = &team->work_shares[0];
+      start_data->ts.last_work_share = NULL;
+      start_data->ts.team_id = i;
+      start_data->ts.level = team->prev_ts.level + 1;
+      start_data->ts.active_level = thr->ts.active_level;
+      start_data->ts.def_allocator = thr->ts.def_allocator;
 #ifdef HAVE_SYNC_BUILTINS
-      start_data-&gt;ts.single_count = 0;
+      start_data->ts.single_count = 0;
 #endif
-      start_data-&gt;ts.static_trip = 0;
-      start_data-&gt;num_teams = thr-&gt;num_teams;
-      start_data-&gt;team_num = thr-&gt;team_num;
-      start_data-&gt;task = &amp;team-&gt;implicit_task[i];
-      gomp_init_task (start_data-&gt;task, task, icv);
-      team-&gt;implicit_task[i].icv.nthreads_var = nthreads_var;
-      team-&gt;implicit_task[i].icv.bind_var = bind_var;
-      start_data-&gt;task-&gt;taskgroup = taskgroup;
-      start_data-&gt;thread_pool = pool;
-      start_data-&gt;nested = nested;</code></pre>
+      start_data->ts.static_trip = 0;
+      start_data->num_teams = thr->num_teams;
+      start_data->team_num = thr->team_num;
+      start_data->task = &team->implicit_task[i];
+      gomp_init_task (start_data->task, task, icv);
+      team->implicit_task[i].icv.nthreads_var = nthreads_var;
+      team->implicit_task[i].icv.bind_var = bind_var;
+      start_data->task->taskgroup = taskgroup;
+      start_data->thread_pool = pool;
+      start_data->nested = nested;
+```
+
+
 <h4>核心调用逻辑</h4>
 <p>每个线程都会被创建</p>
-<pre><code class="language-CPP">    attr = gomp_adjust_thread_attr (attr, &amp;thread_attr);
-    err = pthread_create (&amp;start_data-&gt;handle, attr, gomp_thread_start,
+
+```cpp
+    attr = gomp_adjust_thread_attr (attr, &thread_attr);
+    err = pthread_create (&start_data->handle, attr, gomp_thread_start,
                 start_data);
     start_data++;
     if (err != 0)
-    gomp_fatal (&quot;Thread creation failed: %s&quot;, strerror (err));</code></pre>
+    gomp_fatal ("Thread creation failed: %s", strerror (err));
+```
+
+
 <h3>收尾同步所有的线程</h3>
 <p>详细分析：
 <a href="https://www.haibinlaiblog.top/index.php/openmp%e7%9a%84barrier%e5%90%8c%e6%ad%a5/">https://www.haibinlaiblog.top/index.php/openmp%e7%9a%84barrier%e5%90%8c%e6%ad%a5/</a></p>
@@ -827,22 +912,24 @@ task 类：</li>
 <p>其中，<code>gomp_display_affinity_var</code> 是展示的变量，用来调试。最核心的代码还是barrier</p>
 <p>这一部分的<strong>核心目的是主线程阻塞等待所有线程就绪、同步 barrier，然后根据需要动态调整线程和 barrier 状态，并完成资源清理与调试输出。</strong></p>
 <p>我们展示其中一段barrier是怎么完成wait的</p>
-<pre><code class="language-CPP">void
+
+```cpp
+void
 gomp_barrier_wait_end (gomp_barrier_t *bar, gomp_barrier_state_t state)
 {
-  if (__builtin_expect (state &amp; BAR_WAS_LAST, 0))
+  if (__builtin_expect (state & BAR_WAS_LAST, 0))
     {
-      /* Next time we&#039;ll be awaiting TOTAL threads again.  */
-      bar-&gt;awaited = bar-&gt;total;
-      __atomic_store_n (&amp;bar-&gt;generation, bar-&gt;generation + BAR_INCR,
+      /* Next time we'll be awaiting TOTAL threads again.  */
+      bar->awaited = bar->total;
+      __atomic_store_n (&bar->generation, bar->generation + BAR_INCR,
             MEMMODEL_RELEASE);
-      futex_wake ((int *) &amp;bar-&gt;generation, INT_MAX);
+      futex_wake ((int *) &bar->generation, INT_MAX);
     }
   else
     {
       do
-    do_wait ((int *) &amp;bar-&gt;generation, state);
-      while (__atomic_load_n (&amp;bar-&gt;generation, MEMMODEL_ACQUIRE) == state);
+    do_wait ((int *) &bar->generation, state);
+      while (__atomic_load_n (&bar->generation, MEMMODEL_ACQUIRE) == state);
     }
 }
 
@@ -850,7 +937,10 @@ void
 gomp_barrier_wait (gomp_barrier_t *bar)
 {
   gomp_barrier_wait_end (bar, gomp_barrier_wait_start (bar));
-}</code></pre>
+}
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-015-032fdbbc06d1.webp" alt="" /></p>
 <p>核心机制也是非常的简单：</p>
 <ul>
@@ -864,18 +954,30 @@ gomp_barrier_wait (gomp_barrier_t *bar)
 <h2>pthread_create发生了什么？</h2>
 <p>刚刚我们经过了下面图中的流程。但是，我们仍然不知道pthread_create创建了什么
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-017-2cfc2d5a0cc3.webp" alt="" /></p>
-<pre><code class="language-CPP">    attr = gomp_adjust_thread_attr (attr, &amp;thread_attr);
-    err = pthread_create (&amp;start_data-&gt;handle, attr, gomp_thread_start,
+
+```cpp
+    attr = gomp_adjust_thread_attr (attr, &thread_attr);
+    err = pthread_create (&start_data->handle, attr, gomp_thread_start,
                 start_data);
     start_data++;
     if (err != 0)
-    gomp_fatal (&quot;Thread creation failed: %s&quot;, strerror (err));</code></pre>
+    gomp_fatal ("Thread creation failed: %s", strerror (err));
+```
+
+
 <p>这里pthread_create导入了一个 <code>gomp_thread_start</code> 函数。我们看看发生了什么：</p>
 <p><a href="https://github.com/gcc-mirror/gcc/blob/master/libgomp/team.c#L70">gcc/libgomp/team.c at master · gcc-mirror/gcc</a></p>
-<pre><code class="language-CPP">static void *gomp_thread_start (void *xdata)</code></pre>
+
+```cpp
+static void *gomp_thread_start (void *xdata)
+```
+
+
 <p>这里的<code>xdata</code>是 <code>gomp_thread_start_data</code></p>
 <p><a href="https://github.com/gcc-mirror/gcc/blob/master/libgomp/team.c#L49">gcc/libgomp/team.c at master · gcc-mirror/gcc</a></p>
-<pre><code class="language-CPP">/* This structure is used to communicate across pthread_create.  */
+
+```cpp
+/* This structure is used to communicate across pthread_create.  */
 
 struct gomp_thread_start_data
 {
@@ -889,7 +991,10 @@ struct gomp_thread_start_data
   unsigned int team_num;
   bool nested;
   pthread_t handle;
-};</code></pre>
+};
+```
+
+
 <table>
 <thead>
 <tr>
@@ -1000,7 +1105,9 @@ struct gomp_thread_start_data
 </table>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-018-83266cae3cdc.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-019-4a41b6be73d2.webp" alt="" /></p>
-<pre><code class="language-CPP">static void *
+
+```cpp
+static void *
 gomp_thread_start (void *xdata)
 {
   struct gomp_thread_start_data *data = xdata;
@@ -1010,76 +1117,79 @@ gomp_thread_start (void *xdata)
   void *local_data;
 
 #if defined HAVE_TLS || defined USE_EMUTLS
-  thr = &amp;gomp_tls_data;
+  thr = &gomp_tls_data;
 #else
   struct gomp_thread local_thr;
-  thr = &amp;local_thr;
+  thr = &local_thr;
 #endif
-  gomp_sem_init (&amp;thr-&gt;release, 0);
+  gomp_sem_init (&thr->release, 0);
 
   /* Extract what we need from data.  */
-  local_fn = data-&gt;fn;
-  local_data = data-&gt;fn_data;
-  thr-&gt;thread_pool = data-&gt;thread_pool;
-  thr-&gt;ts = data-&gt;ts;
-  thr-&gt;task = data-&gt;task;
-  thr-&gt;place = data-&gt;place;
-  thr-&gt;num_teams = data-&gt;num_teams;
-  thr-&gt;team_num = data-&gt;team_num;
+  local_fn = data->fn;
+  local_data = data->fn_data;
+  thr->thread_pool = data->thread_pool;
+  thr->ts = data->ts;
+  thr->task = data->task;
+  thr->place = data->place;
+  thr->num_teams = data->num_teams;
+  thr->team_num = data->team_num;
 #ifdef GOMP_NEEDS_THREAD_HANDLE
-  thr-&gt;handle = data-&gt;handle;
+  thr->handle = data->handle;
 #endif
 #if !(defined HAVE_TLS || defined USE_EMUTLS)
   pthread_setspecific (gomp_tls_key, thr);
 #endif
 
-  thr-&gt;ts.team-&gt;ordered_release[thr-&gt;ts.team_id] = &amp;thr-&gt;release;
+  thr->ts.team->ordered_release[thr->ts.team_id] = &thr->release;
 
   /* Make thread pool local. */
-  pool = thr-&gt;thread_pool;
+  pool = thr->thread_pool;
 
-  if (data-&gt;nested)
+  if (data->nested)
     {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
 
-      gomp_barrier_wait (&amp;team-&gt;barrier);
+      gomp_barrier_wait (&team->barrier);
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
-      gomp_barrier_wait_last (&amp;team-&gt;barrier);
+      gomp_barrier_wait_last (&team->barrier);
     }
   else
     {
-      pool-&gt;threads[thr-&gt;ts.team_id] = thr;
+      pool->threads[thr->ts.team_id] = thr;
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
       do
     {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
 
-      local_fn = thr-&gt;fn;
-      local_data = thr-&gt;data;
-      thr-&gt;fn = NULL;
+      local_fn = thr->fn;
+      local_data = thr->data;
+      thr->fn = NULL;
     }
       while (local_fn);
     }
 
-  gomp_sem_destroy (&amp;thr-&gt;release);
+  gomp_sem_destroy (&thr->release);
   pthread_detach (pthread_self ());
-  thr-&gt;thread_pool = NULL;
-  thr-&gt;task = NULL;
+  thr->thread_pool = NULL;
+  thr->task = NULL;
   return NULL;
 }
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>线程私有数据初始化（TLS 或局部变量）</li>
 <li>初始化信号量 <code>release</code></li>
@@ -1124,46 +1234,56 @@ gomp_thread_start (void *xdata)
 </ul>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-020-2260602939da.webp" alt="" /></p>
 <p>核心并行+执行函数区域：</p>
-<pre><code class="language-CPP">if (data-&gt;nested)
-    {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
 
-      gomp_barrier_wait (&amp;team-&gt;barrier);
+```cpp
+if (data->nested)
+    {
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
+
+      gomp_barrier_wait (&team->barrier);
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
-      gomp_barrier_wait_last (&amp;team-&gt;barrier);
+      gomp_barrier_wait_last (&team->barrier);
     }
   else
     {
-      pool-&gt;threads[thr-&gt;ts.team_id] = thr;
+      pool->threads[thr->ts.team_id] = thr;
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
       do
     {
-      struct gomp_team *team = thr-&gt;ts.team;
-      struct gomp_task *task = thr-&gt;task;
+      struct gomp_team *team = thr->ts.team;
+      struct gomp_task *task = thr->task;
 
       local_fn (local_data);
-      gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+      gomp_team_barrier_wait_final (&team->barrier);
       gomp_finish_task (task);
 
-      gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+      gomp_simple_barrier_wait (&pool->threads_dock);
 
-      local_fn = thr-&gt;fn;
-      local_data = thr-&gt;data;
-      thr-&gt;fn = NULL;
+      local_fn = thr->fn;
+      local_data = thr->data;
+      thr->fn = NULL;
     }
       while (local_fn);
-    }</code></pre>
+    }
+```
+
+
 <h4>如果是嵌套并行区域（<code>data-&gt;nested == true</code>）</h4>
-<pre><code class="language-CPP">gomp_barrier_wait (&amp;team-&gt;barrier);
+
+```cpp
+gomp_barrier_wait (&team->barrier);
 local_fn (local_data);
-gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+gomp_team_barrier_wait_final (&team->barrier);
 gomp_finish_task (task);
-gomp_barrier_wait_last (&amp;team-&gt;barrier);</code></pre>
+gomp_barrier_wait_last (&team->barrier);
+```
+
+
 <p>这段是标准的 <strong>Fork-Join 并行模式</strong>：</p>
 <ol>
 <li><strong>同步起点</strong>：等待所有线程都启动完成（<code>gomp_barrier_wait</code>）。</li>
@@ -1173,19 +1293,24 @@ gomp_barrier_wait_last (&amp;team-&gt;barrier);</code></pre>
 <li><strong>最后一次屏障</strong>：最后一个线程可能还要清理 barrier（<code>gomp_barrier_wait_last</code>）。</li>
 </ol>
 <h4>如果是非嵌套（线程池中的 worker，<code>data-&gt;nested == false</code>）</h4>
-<pre><code class="language-CPP">pool-&gt;threads[thr-&gt;ts.team_id] = thr;
-gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
+
+```cpp
+pool->threads[thr->ts.team_id] = thr;
+gomp_simple_barrier_wait (&pool->threads_dock);
 do {
     ...
     local_fn(local_data);
-    gomp_team_barrier_wait_final (&amp;team-&gt;barrier);
+    gomp_team_barrier_wait_final (&team->barrier);
     gomp_finish_task (task);
-    gomp_simple_barrier_wait (&amp;pool-&gt;threads_dock);
-    local_fn = thr-&gt;fn;
-    local_data = thr-&gt;data;
-    thr-&gt;fn = NULL;
+    gomp_simple_barrier_wait (&pool->threads_dock);
+    local_fn = thr->fn;
+    local_data = thr->data;
+    thr->fn = NULL;
 } while (local_fn);
-</code></pre>
+
+```
+
+
 <p>这段是一个 <strong>线程复用 loop</strong>，目的是线程池中的线程可以重复服务多个任务（节省创建销毁开销）：</p>
 <ol>
 <li><strong>注册线程</strong>：把当前线程注册到线程池中对应的位置。</li>
@@ -1251,7 +1376,9 @@ do {
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-022-10aa399bc290.webp" alt="" /></p>
 <p>任务调度的源码可以从 <a href="https://zhuanlan.zhihu.com/p/611558324">OpenMP task construct 实现原理以及源码分析 - 知乎</a> 看到
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-023-b63c7da2cc4d.webp" alt="" /></p>
-<pre><code class="language-CPP">/* Called when encountering an explicit task directive.  If IF_CLAUSE is
+
+```cpp
+/* Called when encountering an explicit task directive.  If IF_CLAUSE is
    false, then we must not delay in executing the task.  If UNTIED is true,
    then the task may be executed by any member of the team.  */
 
@@ -1261,7 +1388,7 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 {
   struct gomp_thread *thr = gomp_thread ();
   // team 是 OpenMP 一个线程组当中共享的数据
-  struct gomp_team *team = thr-&gt;ts.team;
+  struct gomp_team *team = thr->ts.team;
 
 #ifdef HAVE_BROKEN_POSIX_SEMAPHORES
   /* If pthread_mutex_* is used for omp_*lock*, then each task must be
@@ -1270,40 +1397,40 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
      might be running on different thread than FN.  */
   if (cpyfn)
     if_clause = false;
-  if (flags &amp; 1)
-    flags &amp;= ~1;
+  if (flags & 1)
+    flags &= ~1;
 #endif
 
   // 这里表示如果是 if 子句的条件为真的时候或者是孤立任务(team == NULL )或者是最终任务的时候或者任务队列当中的任务已经很多的时候
   // 提交的任务需要立即执行而不能够放入任务队列当中然后在 GOMP_parallel_end 函数当中进行任务的取出
   // 再执行
   if (!if_clause || team == NULL
-      || (thr-&gt;task &amp;&amp; thr-&gt;task-&gt;final_task)
-      || team-&gt;task_count &gt; 64 * team-&gt;nthreads)
+      || (thr->task && thr->task->final_task)
+      || team->task_count > 64 * team->nthreads)
     {
       struct gomp_task task;
 
-      gomp_init_task (&amp;task, thr-&gt;task, gomp_icv (false));
+      gomp_init_task (&task, thr->task, gomp_icv (false));
       task.kind = GOMP_TASK_IFFALSE;
-      task.final_task = (thr-&gt;task &amp;&amp; thr-&gt;task-&gt;final_task) || (flags &amp; 2);
-      if (thr-&gt;task)
- task.in_tied_task = thr-&gt;task-&gt;in_tied_task;
-      thr-&gt;task = &amp;task;
+      task.final_task = (thr->task && thr->task->final_task) || (flags & 2);
+      if (thr->task)
+ task.in_tied_task = thr->task->in_tied_task;
+      thr->task = &task;
       if (__builtin_expect (cpyfn != NULL, 0))
  {
         // 这里是进行数据的拷贝
    char buf[arg_size + arg_align - 1];
    char *arg = (char *) (((uintptr_t) buf + arg_align - 1)
-    &amp; ~(uintptr_t) (arg_align - 1));
+    & ~(uintptr_t) (arg_align - 1));
    cpyfn (arg, data);
    fn (arg);
  }
       else
         // 如果不需要进行数据拷贝则直接执行这个函数
  fn (data);
-      /* Access to &quot;children&quot; is normally done inside a task_lock
+      /* Access to "children" is normally done inside a task_lock
   mutex region, but the only way this particular task.children
-  can be set is if this thread&#039;s task work function (fn)
+  can be set is if this thread's task work function (fn)
   creates children.  So since the setter is *this* thread, we
   need no barriers here when testing for non-NULL.  We can have
   task.children set by the current thread then changed by a
@@ -1312,9 +1439,9 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
   will see the real value of task.children.  */
       if (task.children != NULL)
  {
-   gomp_mutex_lock (&amp;team-&gt;task_lock);
+   gomp_mutex_lock (&team->task_lock);
    gomp_clear_parent (task.children);
-   gomp_mutex_unlock (&amp;team-&gt;task_lock);
+   gomp_mutex_unlock (&team->task_lock);
  }
       gomp_end_task ();
     }
@@ -1322,67 +1449,70 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
     {
     // 下面就是将任务先提交到任务队列当中然后再取出执行
       struct gomp_task *task;
-      struct gomp_task *parent = thr-&gt;task;
+      struct gomp_task *parent = thr->task;
       char *arg;
       bool do_wake;
 
       task = gomp_malloc (sizeof (*task) + arg_size + arg_align - 1);
       arg = (char *) (((uintptr_t) (task + 1) + arg_align - 1)
-        &amp; ~(uintptr_t) (arg_align - 1));
+        & ~(uintptr_t) (arg_align - 1));
       gomp_init_task (task, parent, gomp_icv (false));
-      task-&gt;kind = GOMP_TASK_IFFALSE;
-      task-&gt;in_tied_task = parent-&gt;in_tied_task;
-      thr-&gt;task = task;
+      task->kind = GOMP_TASK_IFFALSE;
+      task->in_tied_task = parent->in_tied_task;
+      thr->task = task;
     // 这里就是参数拷贝逻辑 如果存在拷贝函数就通过拷贝函数进行参数赋值 否则使用 memcpy 进行
     // 参数的拷贝
       if (cpyfn)
  cpyfn (arg, data);
       else
  memcpy (arg, data, arg_size);
-      thr-&gt;task = parent;
-      task-&gt;kind = GOMP_TASK_WAITING;
-      task-&gt;fn = fn;
-      task-&gt;fn_data = arg;
-      task-&gt;in_tied_task = true;
-      task-&gt;final_task = (flags &amp; 2) &gt;&gt; 1;
+      thr->task = parent;
+      task->kind = GOMP_TASK_WAITING;
+      task->fn = fn;
+      task->fn_data = arg;
+      task->in_tied_task = true;
+      task->final_task = (flags & 2) >> 1;
     // 在这里获取全局队列锁 保证下面的代码在多线程条件下的线程安全
     // 因为在下面的代码当中会对全局的队列进行修改操作 下面的操作就是队列的一些基本操作啦
-      gomp_mutex_lock (&amp;team-&gt;task_lock);
-      if (parent-&gt;children)
+      gomp_mutex_lock (&team->task_lock);
+      if (parent->children)
  {
-   task-&gt;next_child = parent-&gt;children;
-   task-&gt;prev_child = parent-&gt;children-&gt;prev_child;
-   task-&gt;next_child-&gt;prev_child = task;
-   task-&gt;prev_child-&gt;next_child = task;
+   task->next_child = parent->children;
+   task->prev_child = parent->children->prev_child;
+   task->next_child->prev_child = task;
+   task->prev_child->next_child = task;
  }
       else
  {
-   task-&gt;next_child = task;
-   task-&gt;prev_child = task;
+   task->next_child = task;
+   task->prev_child = task;
  }
-      parent-&gt;children = task;
-      if (team-&gt;task_queue)
+      parent->children = task;
+      if (team->task_queue)
  {
-   task-&gt;next_queue = team-&gt;task_queue;
-   task-&gt;prev_queue = team-&gt;task_queue-&gt;prev_queue;
-   task-&gt;next_queue-&gt;prev_queue = task;
-   task-&gt;prev_queue-&gt;next_queue = task;
+   task->next_queue = team->task_queue;
+   task->prev_queue = team->task_queue->prev_queue;
+   task->next_queue->prev_queue = task;
+   task->prev_queue->next_queue = task;
  }
       else
  {
-   task-&gt;next_queue = task;
-   task-&gt;prev_queue = task;
-   team-&gt;task_queue = task;
+   task->next_queue = task;
+   task->prev_queue = task;
+   team->task_queue = task;
  }
-      ++team-&gt;task_count;
-      gomp_team_barrier_set_task_pending (&amp;team-&gt;barrier);
-      do_wake = team-&gt;task_running_count + !parent-&gt;in_tied_task
-  &lt; team-&gt;nthreads;
-      gomp_mutex_unlock (&amp;team-&gt;task_lock);
+      ++team->task_count;
+      gomp_team_barrier_set_task_pending (&team->barrier);
+      do_wake = team->task_running_count + !parent->in_tied_task
+  < team->nthreads;
+      gomp_mutex_unlock (&team->task_lock);
       if (do_wake)
- gomp_team_barrier_wake (&amp;team-&gt;barrier, 1);
+ gomp_team_barrier_wake (&team->barrier, 1);
     }
-}</code></pre>
+}
+```
+
+
 <p>这就是这个机制的精髓：</p>
 <ul>
 <li>
@@ -1439,7 +1569,9 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 <li><code>enum gomp_schedule_type sched</code>：指定调度策略，如 <code>static</code>、<code>dynamic</code>、<code>guided</code> 等。对于 <code>sections</code> 构造，该值始终为 <code>DYNAMIC</code>
 <a href="https://github.com/gcc-mirror/gcc/blob/master/libgomp/libgomp.h#L215">gcc/libgomp/libgomp.h at master · gcc-mirror/gcc</a></li>
 </ul>
-<pre><code class="language-CPP">/* This structure contains the data to control one work-sharing construct,
+
+```cpp
+/* This structure contains the data to control one work-sharing construct,
    either a LOOP (FOR/DO) or a SECTIONS.  */
 enum gomp_schedule_type
 {
@@ -1449,7 +1581,10 @@ enum gomp_schedule_type
   GFS_GUIDED,
   GFS_AUTO,
   GFS_MONOTONIC = 0x80000000U
-};</code></pre>
+};
+```
+
+
 <ul>
 <li><code>long chunk_size, end, incr</code>：分别表示每个线程处理的迭代块大小、循环终止条件和步长。</li>
 <li><code>unsigned long long chunk_size_ull, end_ull, incr_ull</code>：用于处理超大循环计数的无符号版本。</li>
@@ -1477,7 +1612,9 @@ enum gomp_schedule_type
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-025-5e1a4899de79.webp" alt="" /></p>
 <h2>thread</h2>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-026-ec59b114a390.webp" alt="" /></p>
-<pre><code class="language-cpp">struct gomp_thread
+
+```cpp
+struct gomp_thread
 {
   /* This is the function that the thread should run upon launch.  */
   void (*fn) (void *data);
@@ -1509,7 +1646,7 @@ enum gomp_schedule_type
 #endif
 
 #if defined(LIBGOMP_USE_PTHREADS) \
-    &amp;&amp; (!defined(HAVE_TLS) \
+    && (!defined(HAVE_TLS) \
     || !defined(__GLIBC__) \
     || !defined(USING_INITIAL_EXEC_TLS))
   /* pthread_t of the thread containing this gomp_thread.
@@ -1520,7 +1657,10 @@ enum gomp_schedule_type
 #define GOMP_NEEDS_THREAD_HANDLE 1
   pthread_t handle;
 #endif
-};</code></pre>
+};
+```
+
+
 <h2>Try it yourself</h2>
 <p>在这里我略去了很多的函数和调用（比如调试信息的局部函数标记LFBXXXX，DWARF 调试信息，防止栈帧攻击的CET指令，用于记录当前栈帧结构的 CFI 信息Call Frame Information），大家可以自行查看。</p>
 <p>在自己比对的过程中，可以试图比对几个问题：</p>
@@ -1529,28 +1669,38 @@ enum gomp_schedule_type
 <li>使用 <code>#pragma omp parallel for reduction(+:sum)</code> 时，for语句和reduction语句是如何实现的？</li>
 </ul>
 <p>小例子：</p>
-<pre><code class="language-CPP">#include &lt;iostream&gt;
-#include &lt;vector&gt;
-#include &lt;omp.h&gt;
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <omp.h>
 
 int main() {
-    const int size = 1000;  std::vector&lt;int&gt; array(size);  long sum = 0;
+    const int size = 1000;  std::vector<int> array(size);  long sum = 0;
 
     // 初始化数组
-    for (int i = 0; i &lt; size; ++i) { array[i] = i + 1;}
+    for (int i = 0; i < size; ++i) { array[i] = i + 1;}
 
     // 使用 OpenMP 并行计算数组和
     #pragma omp parallel for reduction(+:sum)
-    for (int i = 0; i &lt; size; ++i) {
+    for (int i = 0; i < size; ++i) {
         sum += array[i];
     }
 
-}</code></pre>
+}
+```
+
+
 <h3>objdump</h3>
 <p>你可以把程序编译成二进制，然后用objdump 查看它跳到哪了。（你看到的那些ZNS都是PLT跳到的地方）</p>
-<pre><code class="language-bash">g++ openmp_hello.cpp -fopenmp -o openmp_sum -O2
-objdump -d openmp_sum | grep -A 5 &quot;&lt;GOMP_parallel@plt&gt;&quot; # 如果是sum 例子，调用可能会不一样
-ldd openmp_sum</code></pre>
+
+```bash
+g++ openmp_hello.cpp -fopenmp -o openmp_sum -O2
+objdump -d openmp_sum | grep -A 5 "<GOMP_parallel@plt>" # 如果是sum 例子，调用可能会不一样
+ldd openmp_sum
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-05/gcc%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9E%E7%8E%B0openmp%E7%9A%84/body-027-cfd1901080aa.webp" alt="" /></p>
 <h3>ICV是什么玩意？？？</h3>
 <p>在 OpenMP 中，ICV（Implementation-Defined Control Variables，内部控制变量）是一组由 OpenMP 运行时环境维护的变量，用于控制并行执行的行为。这些变量定义了 OpenMP 程序的运行时配置，例如线程数、调度策略等。gomp_icv 是 GNU OpenMP（GOMP，GCC 的 OpenMP 实现）中用于管理这些 ICV 的内部函数或结构。</p>

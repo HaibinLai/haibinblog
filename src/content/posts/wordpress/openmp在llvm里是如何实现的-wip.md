@@ -106,20 +106,30 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 </ul>
 <h3>1. <strong>编译器指令支持：识别、转换</strong></h3>
 <p>OpenMP使用编译指令（pragma）来指示编译器在特定代码块上应用并行化。编译器需要识别这些指令，并在代码的适当位置插入并行执行的控制结构。例如：</p>
-<pre><code class="language-c">#pragma omp parallel
+
+```c
+#pragma omp parallel
 {
     // 并行执行的代码块
-}</code></pre>
+}
+```
+
+
 <p>编译器需要解析这种形式的<code>#pragma</code>指令，理解它的含义并对其后续代码进行并行化优化。<code>#pragma omp parallel</code>指示编译器将紧随其后的代码块并行执行。</p>
 <h3>2. <strong>并行化决策分析</strong></h3>
 <p>编译器分析OpenMP指令，并根据程序结构决定哪些部分可以并行化。这个过程称为并行化分析。编译器通常会进行以下操作：</p>
 <ul>
 <li>
 <p><strong>循环并行化</strong>：如<code>#pragma omp parallel for</code>指令指示编译器将<code>for</code>循环的迭代分配到多个线程并行执行。</p>
-<pre><code class="language-c">#pragma omp parallel for
+
+```c
+#pragma omp parallel for
 for (int i = 0; i < N; i++) {
   // 循环体
-}</code></pre>
+}
+```
+
+
 <p>编译器会识别循环，并对循环进行拆分，生成适合多线程执行的代码。</p>
 </li>
 <li>
@@ -134,10 +144,15 @@ for (int i = 0; i < N; i++) {
 <li><strong>数据共享与私有化</strong>：编译器通过指令（如<code>shared</code>、<code>private</code>）来决定哪些数据是共享的，哪些数据是每个线程私有的。</li>
 </ul>
 <p>例如：</p>
-<pre><code class="language-c">#pragma omp parallel for shared(a) private(i)
-for (int i = 0; i &lt; N; i++) {
+
+```c
+#pragma omp parallel for shared(a) private(i)
+for (int i = 0; i < N; i++) {
     // 每个线程执行的代码
-}</code></pre>
+}
+```
+
+
 <h3>4. <strong>生成并行代码</strong></h3>
 <p>一旦编译器解析完OpenMP指令并进行相应的并行化优化，它会生成底层的并行代码。通常，编译器会生成线程创建、数据划分、同步等操作的代码。这些操作通常使用操作系统提供的线程库（如POSIX线程、Windows线程）或者专门的线程库（如Intel Threading Building Blocks）来实现。</p>
 <ul>
@@ -154,26 +169,41 @@ for (int i = 0; i &lt; N; i++) {
 <p>现代编译器（如GCC、Clang、Intel编译器等）通常支持OpenMP的多个版本，并且不断改进对OpenMP指令的支持。具体的编译器版本支持的OpenMP特性可以通过编译器的文档进行查询。</p>
 <h3>编译器启用OpenMP支持</h3>
 <p>要启用编译器对OpenMP的支持，通常需要通过编译选项来开启。例如，在GCC中，可以通过添加<code>-fopenmp</code>选项来启用OpenMP支持：</p>
-<pre><code class="language-bash">gcc -fopenmp my_program.c -o my_program</code></pre>
+
+```bash
+gcc -fopenmp my_program.c -o my_program
+```
+
+
 <h2>LLVM对OpenMP的支持情况</h2>
 <p><a href="https://openmp.llvm.org/doxygen/group__PARALLEL.html">LLVM OpenMP: Parallel (fork/join)</a></p>
 <p>在 LLVM 编译器生态中，<strong>OpenMP 的支持是通过 Clang 前端 + LLVM OpenMP 运行时库（libomp）实现的</strong>。</p>
 <hr />
 <h3>一、LLVM 对 OpenMP 的完整支持链</h3>
-<pre><code class="language-bash">Clang 前端 → LLVM IR 生成 → OpenMP 运行时库（libomp） → 系统线程管理
+
+```bash
+Clang 前端 → LLVM IR 生成 → OpenMP 运行时库（libomp） → 系统线程管理
            │
-           └─ 自动插入并行运行时调用</code></pre>
+           └─ 自动插入并行运行时调用
+```
+
+
 <h4>1. <strong>编译器前端支持</strong></h4>
 <ul>
 <li><strong>Clang</strong> 负责解析 OpenMP 的编译制导语句（如 <code>#pragma omp parallel</code>）</li>
 <li>
 <p>将 OpenMP 指令转换为 LLVM 中间表示（IR），插入对 <code>libomp</code> 的运行时调用</p>
-<pre><code class="language-cpp">// 原始代码
+
+```cpp
+// 原始代码
 #pragma omp parallel for
 for(int i=0; i<100; i++){ ... }
 
 // 转换后的 IR 伪代码
-__kmpc_fork_call(&loc, 1, microtask, &loop_bound);</code></pre>
+__kmpc_fork_call(&loc, 1, microtask, &loop_bound);
+```
+
+
 </li>
 </ul>
 <h4>2. <strong>运行时库 (libomp)</strong></h4>
@@ -181,14 +211,19 @@ __kmpc_fork_call(&loc, 1, microtask, &loop_bound);</code></pre>
 <li>LLVM 自主开发的 OpenMP 运行时实现</li>
 <li>
 <p>核心功能：</p>
-<pre><code class="language-c">// 线程池管理
+
+```c
+// 线程池管理
 void __kmpc_fork_call(ident_t *loc, int argc, kmpc_micro microtask, ...);
 
 // 任务调度
 void __kmpc_for_static_init_4(ident_t *loc, int gtid, int schedule, ...);
 
 // 同步原语
-void __kmpc_barrier(ident_t *loc, int gtid);</code></pre>
+void __kmpc_barrier(ident_t *loc, int gtid);
+```
+
+
 </li>
 </ul>
 <h4>3. <strong>架构支持</strong></h4>
@@ -252,12 +287,17 @@ OpenMP <strong>并行区域入口函数</strong>，负责将串行代码分支�
 <hr />
 <h3>函数API定义与参数解析</h3>
 <h4>1. <strong><code>__kmpc_fork_call</code> 函数原型</strong></h4>
-<pre><code class="language-c">void __kmpc_fork_call(
+
+```c
+void __kmpc_fork_call(
     ident_t    *loc,      // 源代码位置标识符
     int         argc,     // 共享参数数量
     microtask_t microtask,// 并行区域函数指针
     ...                   // 可变参数（共享变量地址）
-);</code></pre>
+);
+```
+
+
 <ul>
 <li>
 <table>
@@ -305,10 +345,15 @@ OpenMP <strong>并行区域入口函数</strong>，负责将串行代码分支�
 </li>
 </ul>
 <h4>2. <strong><code>__kmpc_barrier</code> 函数原型</strong></h4>
-<pre><code class="language-c">void __kmpc_barrier(
+
+```c
+void __kmpc_barrier(
     ident_t *loc,       // 源代码位置标识符
     int      gtid       // Global Thread ID（全局线程ID）
-);</code></pre>
+);
+```
+
+
 <ul>
 <li>
 <table>
@@ -382,7 +427,9 @@ OpenMP <strong>并行区域入口函数</strong>，负责将串行代码分支�
 <ul>
 <li>
 <p><strong><code>__kmpc_fork_call</code> 实现差异</strong>：</p>
-<pre><code class="language-c">// LLVM libomp 实现（简化版）
+
+```c
+// LLVM libomp 实现（简化版）
 void __kmpc_fork_call(...) {
 if (master_thread) {
   setup_team_stack();      // 分配线程组内存
@@ -394,17 +441,25 @@ execute_microtask(microtask); // 执行用户代码
 }
 
 // GCC libgomp 实现特点
-void GOMP_parallel_start(...) { /* 显式线程启动 */ }</code></pre>
+void GOMP_parallel_start(...) { /* 显式线程启动 */ }
+```
+
+
 </li>
 <li>
 <p><strong>屏障实现优化</strong>：</p>
-<pre><code class="language-c">// 现代实现采用无锁算法（以x86为例）
+
+```c
+// 现代实现采用无锁算法（以x86为例）
 void __kmpc_barrier() {
 __atomic_sub_fetch(&counter, 1, __ATOMIC_RELAXED);
 while(__atomic_load_n(&counter, __ATOMIC_ACQUIRE) > 0) {
   _mm_pause(); // 自旋等待优化
 }
-}</code></pre>
+}
+```
+
+
 </li>
 </ul>
 <hr />
@@ -413,31 +468,51 @@ while(__atomic_load_n(&counter, __ATOMIC_ACQUIRE) > 0) {
 <ul>
 <li>
 <p><strong>查看运行时调用</strong>：</p>
-<pre><code class="language-bash"># 使用 GDB 跟踪调用链
+
+```bash
+# 使用 GDB 跟踪调用链
 (gdb) break __kmpc_fork_call
 (gdb) backtrace
 # 查看并行区域参数
-(gdb) p *loc@4</code></pre>
+(gdb) p *loc@4
+```
+
+
 </li>
 <li>
 <p><strong>性能计数器监控</strong>：</p>
-<pre><code class="language-bash"># Linux perf 统计屏障开销
-perf stat -e 'omp:barrier_wait' ./program</code></pre>
+
+```bash
+# Linux perf 统计屏障开销
+perf stat -e 'omp:barrier_wait' ./program
+```
+
+
 </li>
 </ul>
 <h4>2. <strong>高级优化技巧</strong></h4>
 <ul>
 <li>
 <p><strong>动态线程调整</strong>：</p>
-<pre><code class="language-c">// 覆盖默认线程数设置
+
+```c
+// 覆盖默认线程数设置
 void __kmpc_set_num_threads(int num) {
 omp_set_num_threads(num);
-}</code></pre>
+}
+```
+
+
 </li>
 <li>
 <p><strong>NUMA 感知绑定</strong>：</p>
-<pre><code class="language-c">// 在初始化阶段设置线程绑定
-__kmpc_set_default_affinity( KMP_AFFINITY_GRANULARITY=core );</code></pre>
+
+```c
+// 在初始化阶段设置线程绑定
+__kmpc_set_default_affinity( KMP_AFFINITY_GRANULARITY=core );
+```
+
+
 </li>
 </ul>
 <hr />
@@ -446,8 +521,13 @@ __kmpc_set_default_affinity( KMP_AFFINITY_GRANULARITY=core );</code></pre>
 <ul>
 <li><strong>现象</strong>：程序退出时卡死</li>
 <li><strong>诊断</strong>：
-<pre><code class="language-bash"># 检查未回收的线程
-pstack <pid> | grep __kmpc_barrier</code></pre></li>
+
+```bash
+# 检查未回收的线程
+pstack <pid> | grep __kmpc_barrier
+```
+
+</li>
 <li><strong>解决</strong>：确保所有并行区域正确关闭</li>
 </ul>
 <h4>2. <strong>屏障死锁</strong></h4>
@@ -458,12 +538,19 @@ pstack <pid> | grep __kmpc_barrier</code></pre></li>
 <li>在任务（task）区域内错误使用屏障</li>
 </ul></li>
 <li><strong>调试方法</strong>：
-<pre><code class="language-bash">export OMP_DEBUG=1    # 启用运行时调试日志
-export KMP_BLOCKTIME=0</code></pre></li>
+
+```bash
+export OMP_DEBUG=1    # 启用运行时调试日志
+export KMP_BLOCKTIME=0
+```
+
+</li>
 </ul>
 <hr />
 <h3>附：OpenMP 运行时调用层次</h3>
-<pre><code class="language-c">// 用户代码
+
+```c
+// 用户代码
 #pragma omp parallel
 {
   // 并行区域
@@ -475,24 +562,29 @@ void .omp_outlined.(void *data) {
 }
 
 void main() {
-  __kmpc_fork_call(&amp;loc, 0, .omp_outlined.);
+  __kmpc_fork_call(&loc, 0, .omp_outlined.);
 }
 
 // 运行时调用链
 __kmpc_fork_call
   ├─ __kmpc_begin                   // 初始化并行环境
   ├─ __kmp_launch_thread            // 启动工作线程
-  └─ __kmpc_end                     // 清理资源</code></pre>
+  └─ __kmpc_end                     // 清理资源
+```
+
+
 <p>这些底层函数构成了 OpenMP 并行化的核心机制，理解它们的工作原理对于调试性能关键型代码和深度优化至关重要。普通开发者通常无需直接调用这些接口，但掌握其原理有助于更高效地使用 OpenMP。</p>
 <h2>__kmpc_fork_call 解析</h2>
 <p>源代码：</p>
-<pre><code class="language-C">/*!
+
+```c
+/*!
 @ingroup PARALLEL
 @param loc  source location information
 @param argc  total number of arguments in the ellipsis
 @param microtask  pointer to callback routine consisting of outlined parallel
 construct
-@param ...  pointers to shared variables that aren&#039;t global
+@param ...  pointers to shared variables that aren't global
 
 Do the actual fork and call the microtask in the relevant number of threads.
 */
@@ -525,8 +617,8 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
     ompt_frame_t *ompt_frame;
     if (ompt_enabled.enabled) {
       kmp_info_t *master_th = __kmp_threads[gtid];
-      ompt_frame = &amp;master_th-&gt;th.th_current_task-&gt;ompt_task_info.frame;
-      ompt_frame-&gt;enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
+      ompt_frame = &master_th->th.th_current_task->ompt_task_info.frame;
+      ompt_frame->enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
     }
     OMPT_STORE_RETURN_ADDRESS(gtid);
 #endif
@@ -535,7 +627,7 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
     SSC_MARK_FORKING();
 #endif
     __kmp_fork_call(loc, gtid, fork_context_intel, argc,
-                    VOLATILE_CAST(microtask_t) microtask, // &quot;wrapped&quot; task
+                    VOLATILE_CAST(microtask_t) microtask, // "wrapped" task
                     VOLATILE_CAST(launch_t) __kmp_invoke_task_func,
                     kmp_va_addr_of(ap));
 #if INCLUDE_SSC_MARKS
@@ -552,7 +644,7 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
 
 #if OMPT_SUPPORT
     if (ompt_enabled.enabled) {
-      ompt_frame-&gt;enter_frame = ompt_data_none;
+      ompt_frame->enter_frame = ompt_data_none;
     }
 #endif
   }
@@ -566,7 +658,10 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
   }
 #endif // KMP_STATS_ENABLED
 }
-</code></pre>
+
+```
+
+
 <p>关于<code>__kmpc_fork_call</code>实现机制</p>
 <p>这段代码是实现OpenMP并行计算的核心部分，具体是<code>__kmpc_fork_call</code>函数的实现。它用于在OpenMP中创建一个并行区域（fork），在该区域内并行地执行给定的微任务（<code>microtask</code>）。函数通过多个线程来处理任务，并提供了一些计时和性能监控的功能。让我们逐步分析每个部分的作用：</p>
 <h3>1. 函数参数</h3>
@@ -577,11 +672,18 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
 <li><code>...</code>: 表示一个可变参数列表，包含并行区域中要共享的变量。</li>
 </ul>
 <h3>2. 获取线程ID</h3>
-<pre><code class="language-c">int gtid = __kmp_entry_gtid();</code></pre>
+
+```c
+int gtid = __kmp_entry_gtid();
+```
+
+
 <p>此行获取当前线程的线程ID（GTID, Global Thread ID）。GTID用于标识在OpenMP运行时系统中每个线程。</p>
 <h3>3. 性能统计和计时功能</h3>
 <p>在启用了统计功能的情况下，代码会记录当前并行区域的性能数据：</p>
-<pre><code class="language-c">#if (KMP_STATS_ENABLED)
+
+```c
+#if (KMP_STATS_ENABLED)
   // If we were in a serial region, then stop the serial timer, record
   // the event, and start parallel region timer
   stats_state_e previous_state = KMP_GET_THREAD_STATE();
@@ -596,81 +698,129 @@ void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
   } else {
     KMP_COUNT_BLOCK(OMP_PARALLEL);
   }
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>检查当前线程的状态，如果是串行区域，则记录并开始并行区域的计时。</li>
 <li>根据当前是否在并行区域内，增加相应的统计计数器（并行区或嵌套并行区）。</li>
 </ul>
 <h3>4. 可变参数处理</h3>
-<pre><code class="language-c">va_list ap;
-va_start(ap, microtask);</code></pre>
+
+```c
+va_list ap;
+va_start(ap, microtask);
+```
+
+
 <ul>
 <li><code>va_list</code>是一个用于处理可变参数的类型，<code>va_start</code>初始化它，以便后续访问传递给函数的共享变量。</li>
 </ul>
 <h3>5. OMPT支持</h3>
-<pre><code class="language-c">#if OMPT_SUPPORT
+
+```c
+#if OMPT_SUPPORT
     ompt_frame_t *ompt_frame;
     if (ompt_enabled.enabled) {
       kmp_info_t *master_th = __kmp_threads[gtid];
-      ompt_frame = &amp;master_th-&gt;th.th_current_task-&gt;ompt_task_info.frame;
-      ompt_frame-&gt;enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
+      ompt_frame = &master_th->th.th_current_task->ompt_task_info.frame;
+      ompt_frame->enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
     }
     OMPT_STORE_RETURN_ADDRESS(gtid);
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>如果启用了OMPT（OpenMP工具接口），会保存调用堆栈和返回地址等调试信息，允许外部工具（如调试器）获取任务的执行细节。</li>
 </ul>
 <h3>6. SSC Markers（性能分析）</h3>
-<pre><code class="language-c">#if INCLUDE_SSC_MARKS
+
+```c
+#if INCLUDE_SSC_MARKS
     SSC_MARK_FORKING();
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>如果启用了SSC（可能是某种性能分析框架），会在并行区域开始时插入标记，以便性能工具进行跟踪。</li>
 </ul>
 <h3>7. 核心调用</h3>
-<pre><code class="language-c">__kmp_fork_call(loc, gtid, fork_context_intel, argc,
+
+```c
+__kmp_fork_call(loc, gtid, fork_context_intel, argc,
                 VOLATILE_CAST(microtask_t) microtask,
                 VOLATILE_CAST(launch_t) __kmp_invoke_task_func,
-                kmp_va_addr_of(ap));</code></pre>
+                kmp_va_addr_of(ap));
+```
+
+
 <ul>
 <li>这是实际的“fork”操作，创建并行区域，并启动每个线程来执行给定的回调函数（即微任务）。</li>
 <li><code>__kmp_fork_call</code>实际上会分配线程并执行每个线程的任务。</li>
 </ul>
 <h3>8. SSC Joining Markers（性能分析）</h3>
-<pre><code class="language-c">#if INCLUDE_SSC_MARKS
+
+```c
+#if INCLUDE_SSC_MARKS
     SSC_MARK_JOINING();
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>在并行区域结束时，插入一个结束标记。</li>
 </ul>
 <h3>9. 等待任务完成</h3>
-<pre><code class="language-c">__kmp_join_call(loc, gtid);</code></pre>
+
+```c
+__kmp_join_call(loc, gtid);
+```
+
+
 <ul>
 <li>等待所有线程完成任务，这意味着调用<code>__kmp_join_call</code>来确保所有分支的工作都执行完毕。</li>
 </ul>
 <h3>10. 结束可变参数处理</h3>
-<pre><code class="language-c">va_end(ap);</code></pre>
+
+```c
+va_end(ap);
+```
+
+
 <ul>
 <li>结束对可变参数列表的处理。</li>
 </ul>
 <h3>11. 恢复OMPT状态</h3>
-<pre><code class="language-c">#if OMPT_SUPPORT
+
+```c
+#if OMPT_SUPPORT
     if (ompt_enabled.enabled) {
-      ompt_frame-&gt;enter_frame = ompt_data_none;
+      ompt_frame->enter_frame = ompt_data_none;
     }
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li>如果启用了OMPT，恢复OMPT框架的状态。</li>
 </ul>
 <h3>12. 性能计时恢复</h3>
-<pre><code class="language-c">#if KMP_STATS_ENABLED
+
+```c
+#if KMP_STATS_ENABLED
   if (previous_state == stats_state_e::SERIAL_REGION) {
     KMP_EXCHANGE_PARTITIONED_TIMER(OMP_serial);
     KMP_SET_THREAD_STATE(previous_state);
   } else {
     KMP_POP_PARTITIONED_TIMER();
   }
-#endif // KMP_STATS_ENABLED</code></pre>
+#endif // KMP_STATS_ENABLED
+```
+
+
 <ul>
 <li>最后，恢复之前的计时状态，结束并行区域的性能统计。</li>
 </ul>
@@ -787,19 +937,24 @@ va_start(ap, microtask);</code></pre>
 <ul>
 <li>
 <p><strong>启动阶段</strong>：首次调用并行区域时初始化线程池</p>
-<pre><code class="language-c">// libomp 内部状态机伪代码
+
+```c
+// libomp 内部状态机伪代码
 static kmp_thread_pool_t pool;
 
 void __kmpc_init() {
 if (!pool.initialized) {
   pool.max_threads = omp_get_max_threads();
   pool.workers = malloc(pool.max_threads * sizeof(kmp_worker));
-  for (int i=0; i&lt;pool.max_threads-1; i++) {
-    create_thread(worker_loop, &amp;pool.workers[i]); // 创建工作线程
+  for (int i=0; i<pool.max_threads-1; i++) {
+    create_thread(worker_loop, &pool.workers[i]); // 创建工作线程
     suspend_thread(pool.workers[i]); // 初始处于挂起状态
   }
 }
-}</code></pre>
+}
+```
+
+
 </li>
 </ul>
 <hr />
@@ -807,13 +962,15 @@ if (!pool.initialized) {
 <ul>
 <li><strong>信号量 + 条件变量</strong>：主线程通过信号量唤醒工作线程</li>
 </ul>
-<pre><code class="language-c">  void __kmpc_fork_call(...) {
+
+```c
+  void __kmpc_fork_call(...) {
     // 主线程设置任务
     pool.current_task = microtask;
     pool.shared_args = va_arg(args);
 
     // 唤醒工作线程（伪代码）
-    for (int i=0; i&lt;num_threads-1; i++) {
+    for (int i=0; i<num_threads-1; i++) {
       release_semaphore(pool.workers[i].sem); // 触发信号量
     }
 
@@ -824,36 +981,51 @@ if (!pool.initialized) {
   // 工作线程事件循环
   void worker_loop(kmp_worker *w) {
     while (1) {
-      wait_semaphore(w-&gt;sem); // 等待任务信号
-      execute_task(w-&gt;id, pool.current_task);
+      wait_semaphore(w->sem); // 等待任务信号
+      execute_task(w->id, pool.current_task);
     }
-  }</code></pre>
+  }
+```
+
+
 <h4>3. <strong>动态线程调整</strong></h4>
 <ul>
 <li><strong>负载感知策略</strong>：根据历史利用率调整活跃线程数
-<pre><code class="language-c">if (prev_utilization &lt; 60%)
+
+```c
+if (prev_utilization < 60%)
 pool.active_workers = max(1, pool.active_workers-2);
-else if (prev_utilization &gt; 90%)
-pool.active_workers = min(pool.max_threads, pool.active_workers+2);</code></pre></li>
+else if (prev_utilization > 90%)
+pool.active_workers = min(pool.max_threads, pool.active_workers+2);
+```
+
+</li>
 </ul>
 <hr />
 <h3>二、微任务（Microtask）封装机制</h3>
 <p><strong>实现目标</strong>：将并行代码块转化为可调度执行的独立单元。</p>
 <h4>1. <strong>编译器代码生成</strong></h4>
 <p>原始代码：</p>
-<pre><code class="language-cpp">#pragma omp parallel for
-for (int i=0; i&lt;N; i++) {
+
+```cpp
+#pragma omp parallel for
+for (int i=0; i<N; i++) {
   arr[i] = i*i;
-}</code></pre>
+}
+```
+
+
 <p>编译器生成：</p>
-<pre><code class="language-c">// 微任务函数原型
+
+```c
+// 微任务函数原型
 typedef void (*microtask_t)(int gtid, int tid, void **shared_args);
 
 // 生成的微任务函数
 void .omp_microtask_123(int gtid, int tid, void **args) {
   int start, end;
-  __kmpc_for_static_init(&amp;loc, gtid, &amp;start, &amp;end); // 计算迭代区间
-  for (int i=start; i&lt;end; i++) {
+  __kmpc_for_static_init(&loc, gtid, &start, &end); // 计算迭代区间
+  for (int i=start; i<end; i++) {
     ((int*)args[0])[i] = i*i; // 通过共享参数访问数组
   }
 }
@@ -861,24 +1033,37 @@ void .omp_microtask_123(int gtid, int tid, void **args) {
 // 主函数调用
 void main() {
   int *arr = malloc(N*sizeof(int));
-  __kmpc_fork_call(&amp;loc, 1, .omp_microtask_123, arr);
-}</code></pre>
+  __kmpc_fork_call(&loc, 1, .omp_microtask_123, arr);
+}
+```
+
+
 <h4>2. <strong>参数传递优化</strong></h4>
 <ul>
 <li>
 <p><strong>共享参数打包</strong>：将多个共享变量合并到连续内存</p>
-<pre><code class="language-c">struct shared_args {
+
+```c
+struct shared_args {
 int *arr;
 int N;
 };
 
 void microtask(int gtid, struct shared_args *args) {
 // 直接访问结构体成员
-}</code></pre>
+}
+```
+
+
 </li>
 <li>
 <p><strong>私有变量处理</strong>：通过线程本地存储（TLS）自动分配</p>
-<pre><code class="language-c">__thread int private_var; // 每个线程独立实例</code></pre>
+
+```c
+__thread int private_var; // 每个线程独立实例
+```
+
+
 </li>
 </ul>
 <hr />
@@ -888,36 +1073,61 @@ void microtask(int gtid, struct shared_args *args) {
 <ul>
 <li>
 <p><strong>主线程栈分配</strong>：小数据直接使用主线程栈</p>
-<pre><code class="language-c">char shared_buf[1024]; // 主线程栈内存
-__kmpc_fork_call(..., shared_buf);</code></pre>
+
+```c
+char shared_buf[1024]; // 主线程栈内存
+__kmpc_fork_call(..., shared_buf);
+```
+
+
 </li>
 <li>
 <p><strong>NUMA 优化分配</strong>：大内存按访问模式分配</p>
-<pre><code class="language-c">void *shared_mem = numa_alloc_onnode(size, numa_node_of_cpu(current_core));</code></pre>
+
+```c
+void *shared_mem = numa_alloc_onnode(size, numa_node_of_cpu(current_core));
+```
+
+
 </li>
 </ul>
 <h4>2. <strong>私有内存分配</strong></h4>
 <ul>
 <li>
 <p><strong>线程本地缓存</strong>：预先分配内存池</p>
-<pre><code class="language-c">__thread char *private_pool = NULL;
+
+```c
+__thread char *private_pool = NULL;
 if (!private_pool) {
 private_pool = malloc(PRIVATE_POOL_SIZE);
-}</code></pre>
+}
+```
+
+
 </li>
 <li>
 <p><strong>栈空间重用</strong>：利用线程栈避免堆分配</p>
-<pre><code class="language-c">void microtask(...) {
+
+```c
+void microtask(...) {
 int private_array[1024]; // 自动栈分配
-}</code></pre>
+}
+```
+
+
 </li>
 </ul>
 <h4>3. <strong>内存对齐优化</strong></h4>
-<pre><code class="language-c">// 确保共享变量缓存行对齐
+
+```c
+// 确保共享变量缓存行对齐
 struct __attribute__((aligned(64))) SharedData {
   int counter;
   // ...
-};</code></pre>
+};
+```
+
+
 <hr />
 <h3>四、执行流程示例</h3>
 <p>以4线程执行并行区域为例：</p>
@@ -931,17 +1141,22 @@ struct __attribute__((aligned(64))) SharedData {
 </li>
 <li>
 <p><strong>线程任务分配</strong></p>
-<pre><code class="language-c">void execute_task(int gtid, microtask_t task) {
+
+```c
+void execute_task(int gtid, microtask_t task) {
  // 动态划分迭代区间
  int chunk = N / 4;
  int start = gtid * chunk;
  int end = (gtid == 3) ? N : start + chunk;
 
  // 执行实际计算
- for (int i=start; i&lt;end; i++) {
+ for (int i=start; i<end; i++) {
    arr[i] = i*i;
  }
-}</code></pre>
+}
+```
+
+
 </li>
 <li>
 <p><strong>同步与回收</strong></p>
@@ -954,7 +1169,9 @@ struct __attribute__((aligned(64))) SharedData {
 <hr />
 <h3>五、性能优化</h3>
 <h4>1. <strong>避免虚假共享</strong></h4>
-<pre><code class="language-c">// 错误示例：不同线程修改相邻变量
+
+```c
+// 错误示例：不同线程修改相邻变量
 struct {
   int a; // 线程0修改
   int b; // 线程1修改
@@ -969,28 +1186,46 @@ struct {
 struct {
   int b;
   char padding[60];
-} shared2;</code></pre>
+} shared2;
+```
+
+
 <h4>2. <strong>NUMA 感知分配</strong></h4>
-<pre><code class="language-c">// 在数据初始化的NUMA节点分配
-void *data = numa_alloc_onnode(size, numa_node_of_cpu(gtid));</code></pre>
+
+```c
+// 在数据初始化的NUMA节点分配
+void *data = numa_alloc_onnode(size, numa_node_of_cpu(gtid));
+```
+
+
 <h4>3. <strong>任务窃取（Work Stealing）</strong></h4>
-<pre><code class="language-c">// 动态负载均衡实现
-while (my_start &lt; my_end) {
+
+```c
+// 动态负载均衡实现
+while (my_start < my_end) {
   if (steal_from_neighbor()) {
     // 获取其他线程未完成的任务区间
     update_start_end();
   }
   process_chunk();
-}</code></pre>
+}
+```
+
+
 <hr />
 <p>通过上述机制，<code>__kmpc_fork_call</code>在保证OpenMP易用性的同时，实现了高效的线程管理和内存分配。实际性能取决于硬件架构（如缓存一致性协议、NUMA拓扑）和运行时参数的合理配置（如线程绑定策略、内存对齐）。</p>
 <p>以下是针对 <code>__kmpc_fork_call</code> 函数代码的详细分析，结合 OpenMP 运行时库的实现逻辑和代码结构进行分段解析：</p>
 <hr />
 <h3>一、函数定义与参数解析</h3>
-<pre><code class="language-c">void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
+
+```c
+void __kmpc_fork_call(ident_t *loc, kmp_int32 argc, kmpc_micro microtask, ...) {
   int gtid = __kmp_entry_gtid(); // 获取当前线程的全局线程ID (Global Thread ID)
   // ...
-}</code></pre>
+}
+```
+
+
 <ul>
 <li><strong>参数说明</strong>：
 <ul>
@@ -1002,7 +1237,9 @@ while (my_start &lt; my_end) {
 </ul>
 <hr />
 <h3>二、性能统计模块（<code>KMP_STATS_ENABLED</code>）</h3>
-<pre><code class="language-c">#if (KMP_STATS_ENABLED)
+
+```c
+#if (KMP_STATS_ENABLED)
   stats_state_e previous_state = KMP_GET_THREAD_STATE();
   if (previous_state == stats_state_e::SERIAL_REGION) {
     KMP_EXCHANGE_PARTITIONED_TIMER(OMP_parallel_overhead);
@@ -1015,7 +1252,10 @@ while (my_start &lt; my_end) {
   } else {
     KMP_COUNT_BLOCK(OMP_PARALLEL);
   }
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li><strong>功能</strong>：
 <ol>
@@ -1027,7 +1267,9 @@ while (my_start &lt; my_end) {
 </ul>
 <hr />
 <h3>三、可变参数处理与工具支持（<code>OMPT_SUPPORT</code>）</h3>
-<pre><code class="language-c">{
+
+```c
+{
   va_list ap;
   va_start(ap, microtask); // 初始化可变参数列表
 
@@ -1035,11 +1277,14 @@ while (my_start &lt; my_end) {
   ompt_frame_t *ompt_frame;
   if (ompt_enabled.enabled) {
     kmp_info_t *master_th = __kmp_threads[gtid];
-    ompt_frame = &amp;master_th-&gt;th.th_current_task-&gt;ompt_task_info.frame;
-    ompt_frame-&gt;enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
+    ompt_frame = &master_th->th.th_current_task->ompt_task_info.frame;
+    ompt_frame->enter_frame.ptr = OMPT_GET_FRAME_ADDRESS(0);
   }
   OMPT_STORE_RETURN_ADDRESS(gtid); // 存储返回地址供工具链分析
-#endif</code></pre>
+#endif
+```
+
+
 <ul>
 <li><strong>功能</strong>：
 <ul>
@@ -1051,7 +1296,9 @@ while (my_start &lt; my_end) {
 </ul>
 <hr />
 <h3>四、并行区域启动与同步</h3>
-<pre><code class="language-c">#if INCLUDE_SSC_MARKS
+
+```c
+#if INCLUDE_SSC_MARKS
   SSC_MARK_FORKING(); // 标记并行区域开始（用于Intel® VTune™等工具）
 #endif
 
@@ -1076,10 +1323,13 @@ va_end(ap); // 清理可变参数
 
 #if OMPT_SUPPORT
   if (ompt_enabled.enabled) {
-    ompt_frame-&gt;enter_frame = ompt_data_none; // 重置帧信息
+    ompt_frame->enter_frame = ompt_data_none; // 重置帧信息
   }
 #endif
-}</code></pre>
+}
+```
+
+
 <ul>
 <li><strong>关键函数</strong>：
 <ol>
@@ -1098,14 +1348,19 @@ va_end(ap); // 清理可变参数
 </ul>
 <hr />
 <h3>五、性能统计恢复</h3>
-<pre><code class="language-c">#if KMP_STATS_ENABLED
+
+```c
+#if KMP_STATS_ENABLED
   if (previous_state == stats_state_e::SERIAL_REGION) {
     KMP_EXCHANGE_PARTITIONED_TIMER(OMP_serial); // 恢复串行计时器
     KMP_SET_THREAD_STATE(previous_state);       // 重置线程状态
   } else {
     KMP_POP_PARTITIONED_TIMER(); // 弹出嵌套计时器
   }
-#endif</code></pre>
+#endif
+```
+
+
 <hr />
 <h3>六、关键实现细节</h3>
 <h4>1. <strong>线程标识管理（<code>gtid</code>）</strong></h4>
@@ -1119,7 +1374,12 @@ va_end(ap); // 清理可变参数
 <li><strong>参数传递</strong>：共享变量地址通过 <code>kmp_va_addr_of(ap)</code> 转换为 <code>void**</code> 数组传入。</li>
 </ul>
 <h4>3. <strong>VOLATILE_CAST 的作用</strong></h4>
-<pre><code class="language-c">#define VOLATILE_CAST(type) (type) </code></pre>
+
+```c
+#define VOLATILE_CAST(type) (type) 
+```
+
+
 <ul>
 <li><strong>防止编译器优化</strong>：强制类型转换确保编译器不会错误地优化掉必要的参数传递操作。</li>
 </ul>
@@ -1131,67 +1391,97 @@ va_end(ap); // 清理可变参数
 <h3>七、执行流程图解</h3>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-02/openmp%E5%9C%A8llvm%E9%87%8C%E6%98%AF%E5%A6%82%E4%BD%95%E5%AE%9E%E7%8E%B0%E7%9A%84-wip/body-001-18133a938d03.webp" alt="" /></p>
 <p>%% </p>
-<pre><code>sequenceDiagram
+
+```text
+sequenceDiagram
     participant MainThread as 主线程 (gtid=0)
     participant Runtime as OpenMP 运行时
-    participant WorkerThreads as 工作线程 (gtid&gt;0)
+    participant WorkerThreads as 工作线程 (gtid>0)
 
-    MainThread-&gt;&gt;Runtime: __kmpc_fork_call()
-    Runtime-&gt;&gt;Runtime: 记录性能计数器 (KMP_STATS)
-    Runtime-&gt;&gt;Runtime: 初始化可变参数 (va_start)
-    Runtime-&gt;&gt;Runtime: OMPT 帧信息设置
-    Runtime-&gt;&gt;Runtime: 触发 SSC_MARK_FORKING
-    Runtime-&gt;&gt;WorkerThreads: __kmp_fork_call() 唤醒线程
-    WorkerThreads-&gt;&gt;Runtime: 执行 microtask
-    Runtime-&gt;&gt;Runtime: __kmp_join_call() 同步线程
-    Runtime-&gt;&gt;Runtime: 清理可变参数 (va_end)
-    Runtime-&gt;&gt;Runtime: 重置 OMPT 帧
-    Runtime-&gt;&gt;Runtime: 触发 SSC_MARK_JOINING
-    Runtime-&gt;&gt;Runtime: 恢复性能计数器 (KMP_STATS)
-    MainThread-&gt;&gt;MainThread: 继续执行后续代码</code></pre>
+    MainThread->>Runtime: __kmpc_fork_call()
+    Runtime->>Runtime: 记录性能计数器 (KMP_STATS)
+    Runtime->>Runtime: 初始化可变参数 (va_start)
+    Runtime->>Runtime: OMPT 帧信息设置
+    Runtime->>Runtime: 触发 SSC_MARK_FORKING
+    Runtime->>WorkerThreads: __kmp_fork_call() 唤醒线程
+    WorkerThreads->>Runtime: 执行 microtask
+    Runtime->>Runtime: __kmp_join_call() 同步线程
+    Runtime->>Runtime: 清理可变参数 (va_end)
+    Runtime->>Runtime: 重置 OMPT 帧
+    Runtime->>Runtime: 触发 SSC_MARK_JOINING
+    Runtime->>Runtime: 恢复性能计数器 (KMP_STATS)
+    MainThread->>MainThread: 继续执行后续代码
+```
+
+
 <p>%%</p>
 <h3>八、典型问题与调试技巧</h3>
 <h4>1. <strong>线程未正确唤醒</strong></h4>
 <ul>
 <li><strong>现象</strong>：程序卡在 <code>__kmp_fork_call</code>。</li>
 <li><strong>诊断</strong>：
-<pre><code class="language-bash">gdb -ex &quot;break __kmp_fork_call&quot; -ex &quot;run&quot; ./program
-# 检查线程池状态：print pool.active_workers</code></pre></li>
+
+```bash
+gdb -ex "break __kmp_fork_call" -ex "run" ./program
+# 检查线程池状态：print pool.active_workers
+```
+
+</li>
 </ul>
 <h4>2. <strong>参数传递错误</strong></h4>
 <ul>
 <li><strong>现象</strong>：共享变量值异常。</li>
 <li><strong>调试</strong>：
-<pre><code class="language-c">// 在 microtask 中打印参数地址
+
+```c
+// 在 microtask 中打印参数地址
 void microtask(int gtid, void **args) {
-printf(&quot;Shared arg0: %p\n&quot;, args[0]);
-}</code></pre></li>
+printf("Shared arg0: %p\n", args[0]);
+}
+```
+
+</li>
 </ul>
 <h4>3. <strong>性能瓶颈分析</strong></h4>
 <ul>
 <li><strong>工具</strong>：使用 Intel VTune 的 <code>SSC_MARK</code> 分析并行区域开销。
-<pre><code class="language-bash">vtune -collect hotspots -ssc-markers=all ./program</code></pre></li>
+
+```bash
+vtune -collect hotspots -ssc-markers=all ./program
+```
+
+</li>
 </ul>
 <hr />
 <p>通过上述分析，可以看到 <code>__kmpc_fork_call</code> 是 OpenMP 并行执行的核心枢纽，其实现综合了线程管理、性能统计、工具支持等多项功能，开发者通过理解其内部机制，能够更高效地进行并行程序调试与优化。</p>
 <h2>实际使用中的关键操作</h2>
 <h4>1. 编译器调用库方法</h4>
-<pre><code class="language-bash"># 基础编译命令
+
+```bash
+# 基础编译命令
 clang -fopenmp -o program main.c
 
 # 显示链接的运行时库
-clang -v -fopenmp main.c 2&gt;&amp;1 | grep omp
-# 输出示例： &quot;-lomp&quot;
+clang -v -fopenmp main.c 2>&1 | grep omp
+# 输出示例： "-lomp"
 
 # 指定 libomp 路径（多版本共存时）
-clang -fopenmp -L/opt/homebrew/opt/libomp/lib -I/opt/homebrew/opt/libomp/include</code></pre>
+clang -fopenmp -L/opt/homebrew/opt/libomp/lib -I/opt/homebrew/opt/libomp/include
+```
+
+
 <h4>2. 版本兼容</h4>
-<pre><code class="language-bash"># 查看支持的 OpenMP 版本
-clang -fopenmp -dM -E - &lt; /dev/null | grep _OPENMP
+
+```bash
+# 查看支持的 OpenMP 版本
+clang -fopenmp -dM -E - < /dev/null | grep _OPENMP
 # 输出示例： #define _OPENMP 201811
 
 # 强制指定 OpenMP 标准版本
-clang -fopenmp -Xclang -fopenmp-version=45</code></pre>
+clang -fopenmp -Xclang -fopenmp-version=45
+```
+
+
 <h4>3. 跨平台编译差异</h4>
 <table>
 <thead>
@@ -1222,7 +1512,9 @@ clang -fopenmp -Xclang -fopenmp-version=45</code></pre>
 <hr />
 <h3>三、调试与优化技巧</h3>
 <h4>1. 运行时环境控制</h4>
-<pre><code class="language-bash"># 设置线程数
+
+```bash
+# 设置线程数
 export OMP_NUM_THREADS=4
 
 # 绑定线程到物理核心
@@ -1231,32 +1523,60 @@ export OMP_PLACES=cores
 
 # 调试运行时
 export OMP_DISPLAY_ENV=VERBOSE
-export OMP_DEBUG=1</code></pre>
+export OMP_DEBUG=1
+```
+
+
 <h4>2. 性能分析工具链</h4>
-<pre><code class="language-bash"># 使用 LLVM 的 OpenMP 性能计数器
+
+```bash
+# 使用 LLVM 的 OpenMP 性能计数器
 clang -fopenmp -fopenmp-targets=nvptx64 -fopenmp-version=51 \
      -Rpass=openmp-opt -Rpass-analysis=openmp-opt
 
 # 生成优化报告
-clang -fsave-optimization-record -fopenmp</code></pre>
+clang -fsave-optimization-record -fopenmp
+```
+
+
 <h4>3. 常见问题诊断</h4>
 <p><strong>问题现象</strong>：未找到 OpenMP 符号</p>
-<pre><code class="language-bash">error: undefined reference to `__kmpc_fork_call&#039;</code></pre>
+
+```bash
+error: undefined reference to `__kmpc_fork_call'
+```
+
+
 <p><strong>解决方案</strong>：</p>
-<pre><code class="language-bash"># 显式链接 libomp
+
+```bash
+# 显式链接 libomp
 clang -fopenmp -lomp main.c
 # 或指定静态链接
-clang -fopenmp -Wl,-Bstatic -lomp -Wl,-Bdynamic</code></pre>
+clang -fopenmp -Wl,-Bstatic -lomp -Wl,-Bdynamic
+```
+
+
 <p><strong>问题现象</strong>：SIMD 向量化失败</p>
-<pre><code class="language-bash">warning: loop not vectorized: failed explicitly specified vectorization</code></pre>
+
+```bash
+warning: loop not vectorized: failed explicitly specified vectorization
+```
+
+
 <p><strong>优化策略</strong>：</p>
-<pre><code class="language-cpp">#pragma omp simd collapse(2) safelen(16)
-for(int i=0; i&lt;M; i++){
-  for(int j=0; j&lt;N; j++){
+
+```cpp
+#pragma omp simd collapse(2) safelen(16)
+for(int i=0; i<M; i++){
+  for(int j=0; j<N; j++){
     // 确保内存连续访问模式
     arr[i][j] = ...
   }
-}</code></pre>
+}
+```
+
+
 <hr />
 <h3>四、与 GCC 实现的对比</h3>
 <table>
@@ -1303,24 +1623,44 @@ for(int i=0; i&lt;M; i++){
 <hr />
 <h3>五、进阶应用示例</h3>
 <h4>1. GPU Offloading</h4>
-<pre><code class="language-cpp">#pragma omp target teams distribute parallel for \
+
+```cpp
+#pragma omp target teams distribute parallel for \
         map(to:input[0:N]) map(from:output[0:N])
-for(int i=0; i&lt;N; i++){
+for(int i=0; i<N; i++){
   output[i] = sqrt(input[i]);
-}</code></pre>
+}
+```
+
+
 <p>编译命令：</p>
-<pre><code class="language-bash">clang -fopenmp -fopenmp-targets=nvptx64-nvidia-cuda -o gpu_prog main.c</code></pre>
+
+```bash
+clang -fopenmp -fopenmp-targets=nvptx64-nvidia-cuda -o gpu_prog main.c
+```
+
+
 <h4>2. 自定义运行时扩展</h4>
-<pre><code class="language-cpp">// 覆盖默认的内存分配器
+
+```cpp
+// 覆盖默认的内存分配器
 void *__kmpc_alloc(size_t size) {
   return aligned_alloc(64, size);
 }
 
 void __kmpc_free(void *ptr) {
   free(ptr);
-}</code></pre>
+}
+```
+
+
 <p>编译选项：</p>
-<pre><code class="language-bash">clang -fopenmp -fno-builtin-alloc -D__KMP_REDEFINE_ALLOC</code></pre>
+
+```bash
+clang -fopenmp -fno-builtin-alloc -D__KMP_REDEFINE_ALLOC
+```
+
+
 <hr />
 <p>通过以上技术实现，LLVM 提供了完整的 OpenMP 支持方案，其特点包括：</p>
 <ol>
@@ -1331,7 +1671,9 @@ void __kmpc_free(void *ptr) {
 <p>建议开发者在性能关键场景中结合 LLVM 的优化报告 (<code>-Rpass*</code>) 和架构特性（如 AVX-512 指令集）进行深度优化。</p>
 <h2>核心fork源码</h2>
 <p><a href="https://openmp.llvm.org/doxygen/group__PARALLEL.html">https://openmp.llvm.org/doxygen/group__PARALLEL.html</a></p>
-<pre><code class="language-C">/* most of the work for a fork */
+
+```c
+/* most of the work for a fork */
 /* return true if we really went parallel, false if serialized */
 int __kmp_fork_call(ident_t *loc, int gtid,
                     enum fork_context_e call_context, // Intel, GNU, ...
@@ -1359,13 +1701,13 @@ int __kmp_fork_call(ident_t *loc, int gtid,
     KMP_TIME_DEVELOPER_PARTITIONED_BLOCK(KMP_fork_call);
     KMP_COUNT_VALUE(OMP_PARALLEL_args, argc);
 
-    KA_TRACE(20, (&quot;__kmp_fork_call: enter T#%d\n&quot;, gtid));
-    if (__kmp_stkpadding &gt; 0 &amp;&amp; __kmp_root[gtid] != NULL) {
+    KA_TRACE(20, ("__kmp_fork_call: enter T#%d\n", gtid));
+    if (__kmp_stkpadding > 0 && __kmp_root[gtid] != NULL) {
       /* Some systems prefer the stack for the root thread(s) to start with */
       /* some gap from the parent stack to prevent false sharing. */
       void *dummy = KMP_ALLOCA(__kmp_stkpadding);
       /* These 2 lines below are so this does not get optimized out */
-      if (__kmp_stkpadding &gt; KMP_MAX_STKPADDING)
+      if (__kmp_stkpadding > KMP_MAX_STKPADDING)
         __kmp_stkpadding += (short)((kmp_int64)dummy);
     }
 
@@ -1381,14 +1723,14 @@ int __kmp_fork_call(ident_t *loc, int gtid,
     // __kmp_threads can be freed
     master_th = __kmp_threads[gtid];
 
-    parent_team = master_th-&gt;th.th_team;
-    master_tid = master_th-&gt;th.th_info.ds.ds_tid;
-    master_this_cons = master_th-&gt;th.th_local.this_construct;
-    root = master_th-&gt;th.th_root;
-    master_active = root-&gt;r.r_active;
-    master_set_numthreads = master_th-&gt;th.th_set_nproc;
+    parent_team = master_th->th.th_team;
+    master_tid = master_th->th.th_info.ds.ds_tid;
+    master_this_cons = master_th->th.th_local.this_construct;
+    root = master_th->th.th_root;
+    master_active = root->r.r_active;
+    master_set_numthreads = master_th->th.th_set_nproc;
     task_thread_limit =
-        master_th-&gt;th.th_current_task-&gt;td_icvs.task_thread_limit;
+        master_th->th.th_current_task->td_icvs.task_thread_limit;
 
 #if OMPT_SUPPORT
     ompt_data_t ompt_parallel_data = ompt_data_none;
@@ -1397,28 +1739,28 @@ int __kmp_fork_call(ident_t *loc, int gtid,
     void *return_address = NULL;
 
     if (ompt_enabled.enabled) {
-      __ompt_get_task_info_internal(0, NULL, &amp;parent_task_data, &amp;ompt_frame,
+      __ompt_get_task_info_internal(0, NULL, &parent_task_data, &ompt_frame,
                                     NULL, NULL);
       return_address = OMPT_LOAD_RETURN_ADDRESS(gtid);
     }
 #endif
 
-    // Assign affinity to root thread if it hasn&#039;t happened yet
+    // Assign affinity to root thread if it hasn't happened yet
     __kmp_assign_root_init_mask();
 
     // Nested level will be an index in the nested nthreads array
-    level = parent_team-&gt;t.t_level;
+    level = parent_team->t.t_level;
     // used to launch non-serial teams even if nested is not allowed
-    active_level = parent_team-&gt;t.t_active_level;
+    active_level = parent_team->t.t_active_level;
     // needed to check nesting inside the teams
-    teams_level = master_th-&gt;th.th_teams_level;
+    teams_level = master_th->th.th_teams_level;
 #if KMP_NESTED_HOT_TEAMS
-    p_hot_teams = &amp;master_th-&gt;th.th_hot_teams;
-    if (*p_hot_teams == NULL &amp;&amp; __kmp_hot_teams_max_level &gt; 0) {
+    p_hot_teams = &master_th->th.th_hot_teams;
+    if (*p_hot_teams == NULL && __kmp_hot_teams_max_level > 0) {
       *p_hot_teams = (kmp_hot_team_ptr_t *)__kmp_allocate(
           sizeof(kmp_hot_team_ptr_t) * __kmp_hot_teams_max_level);
-      (*p_hot_teams)[0].hot_team = root-&gt;r.r_hot_team;
-      // it is either actual or not needed (when active_level &gt; 0)
+      (*p_hot_teams)[0].hot_team = root->r.r_hot_team;
+      // it is either actual or not needed (when active_level > 0)
       (*p_hot_teams)[0].hot_team_nth = 1;
     }
 #endif
@@ -1434,14 +1776,14 @@ int __kmp_fork_call(ident_t *loc, int gtid,
                          ? ompt_parallel_league
                          : ompt_parallel_team);
         ompt_callbacks.ompt_callback(ompt_callback_parallel_begin)(
-            parent_task_data, ompt_frame, &amp;ompt_parallel_data, team_size, flags,
+            parent_task_data, ompt_frame, &ompt_parallel_data, team_size, flags,
             return_address);
       }
-      master_th-&gt;th.ompt_thread_info.state = ompt_state_overhead;
+      master_th->th.ompt_thread_info.state = ompt_state_overhead;
     }
 #endif
 
-    master_th-&gt;th.th_ident = loc;
+    master_th->th.th_ident = loc;
 
     // Parallel closely nested in teams construct:
     if (__kmp_is_fork_in_teams(master_th, microtask, level, teams_level, ap)) {
@@ -1463,11 +1805,11 @@ int __kmp_fork_call(ident_t *loc, int gtid,
     // Determine the number of threads
     int enter_teams =
         __kmp_is_entering_teams(active_level, level, teams_level, ap);
-    if ((!enter_teams &amp;&amp;
-         (parent_team-&gt;t.t_active_level &gt;=
-          master_th-&gt;th.th_current_task-&gt;td_icvs.max_active_levels)) ||
+    if ((!enter_teams &&
+         (parent_team->t.t_active_level >=
+          master_th->th.th_current_task->td_icvs.max_active_levels)) ||
         (__kmp_library == library_serial)) {
-      KC_TRACE(10, (&quot;__kmp_fork_call: T#%d serializing team\n&quot;, gtid));
+      KC_TRACE(10, ("__kmp_fork_call: T#%d serializing team\n", gtid));
       nthreads = 1;
     } else {
       nthreads = master_set_numthreads
@@ -1476,14 +1818,14 @@ int __kmp_fork_call(ident_t *loc, int gtid,
                      : get__nproc_2(parent_team, master_tid);
       // Use the thread_limit set for the current target task if exists, else go
       // with the deduced nthreads
-      nthreads = task_thread_limit &gt; 0 &amp;&amp; task_thread_limit &lt; nthreads
+      nthreads = task_thread_limit > 0 && task_thread_limit < nthreads
                      ? task_thread_limit
                      : nthreads;
       // Check if we need to take forkjoin lock? (no need for serialized
       // parallel out of teams construct).
-      if (nthreads &gt; 1) {
+      if (nthreads > 1) {
         /* determine how many new threads we can use */
-        __kmp_acquire_bootstrap_lock(&amp;__kmp_forkjoin_lock);
+        __kmp_acquire_bootstrap_lock(&__kmp_forkjoin_lock);
         /* AC: If we execute teams from parallel region (on host), then teams
            should be created but each can only have 1 thread if nesting is
            disabled. If teams called from serial region, then teams and their
@@ -1494,74 +1836,74 @@ int __kmp_fork_call(ident_t *loc, int gtid,
           // Free lock for single thread execution here; for multi-thread
           // execution it will be freed later after team of threads created
           // and initialized
-          __kmp_release_bootstrap_lock(&amp;__kmp_forkjoin_lock);
+          __kmp_release_bootstrap_lock(&__kmp_forkjoin_lock);
         }
       }
     }
-    KMP_DEBUG_ASSERT(nthreads &gt; 0);
+    KMP_DEBUG_ASSERT(nthreads > 0);
 
     // If we temporarily changed the set number of threads then restore it now
-    master_th-&gt;th.th_set_nproc = 0;
+    master_th->th.th_set_nproc = 0;
 
     if (nthreads == 1) {
       return __kmp_serial_fork_call(loc, gtid, call_context, argc, microtask,
                                     invoker, master_th, parent_team,
 #if OMPT_SUPPORT
-                                    &amp;ompt_parallel_data, &amp;return_address,
-                                    &amp;parent_task_data,
+                                    &ompt_parallel_data, &return_address,
+                                    &parent_task_data,
 #endif
                                     ap);
     } // if (nthreads == 1)
 
     // GEH: only modify the executing flag in the case when not serialized
     //      serialized case is handled in kmpc_serialized_parallel
-    KF_TRACE(10, (&quot;__kmp_fork_call: parent_team_aclevel=%d, master_th=%p, &quot;
-                  &quot;curtask=%p, curtask_max_aclevel=%d\n&quot;,
-                  parent_team-&gt;t.t_active_level, master_th,
-                  master_th-&gt;th.th_current_task,
-                  master_th-&gt;th.th_current_task-&gt;td_icvs.max_active_levels));
+    KF_TRACE(10, ("__kmp_fork_call: parent_team_aclevel=%d, master_th=%p, "
+                  "curtask=%p, curtask_max_aclevel=%d\n",
+                  parent_team->t.t_active_level, master_th,
+                  master_th->th.th_current_task,
+                  master_th->th.th_current_task->td_icvs.max_active_levels));
     // TODO: GEH - cannot do this assertion because root thread not set up as
     // executing
-    // KMP_ASSERT( master_th-&gt;th.th_current_task-&gt;td_flags.executing == 1 );
-    master_th-&gt;th.th_current_task-&gt;td_flags.executing = 0;
+    // KMP_ASSERT( master_th->th.th_current_task->td_flags.executing == 1 );
+    master_th->th.th_current_task->td_flags.executing = 0;
 
-    if (!master_th-&gt;th.th_teams_microtask || level &gt; teams_level) {
+    if (!master_th->th.th_teams_microtask || level > teams_level) {
       /* Increment our nested depth level */
-      KMP_ATOMIC_INC(&amp;root-&gt;r.r_in_parallel);
+      KMP_ATOMIC_INC(&root->r.r_in_parallel);
     }
 
     // See if we need to make a copy of the ICVs.
-    int nthreads_icv = master_th-&gt;th.th_current_task-&gt;td_icvs.nproc;
+    int nthreads_icv = master_th->th.th_current_task->td_icvs.nproc;
     kmp_nested_nthreads_t *nested_nth = NULL;
-    if (!master_th-&gt;th.th_set_nested_nth &amp;&amp;
-        (level + 1 &lt; parent_team-&gt;t.t_nested_nth-&gt;used) &amp;&amp;
-        (parent_team-&gt;t.t_nested_nth-&gt;nth[level + 1] != nthreads_icv)) {
-      nthreads_icv = parent_team-&gt;t.t_nested_nth-&gt;nth[level + 1];
-    } else if (master_th-&gt;th.th_set_nested_nth) {
+    if (!master_th->th.th_set_nested_nth &&
+        (level + 1 < parent_team->t.t_nested_nth->used) &&
+        (parent_team->t.t_nested_nth->nth[level + 1] != nthreads_icv)) {
+      nthreads_icv = parent_team->t.t_nested_nth->nth[level + 1];
+    } else if (master_th->th.th_set_nested_nth) {
       nested_nth = __kmp_override_nested_nth(master_th, level);
-      if ((level + 1 &lt; nested_nth-&gt;used) &amp;&amp;
-          (nested_nth-&gt;nth[level + 1] != nthreads_icv))
-        nthreads_icv = nested_nth-&gt;nth[level + 1];
+      if ((level + 1 < nested_nth->used) &&
+          (nested_nth->nth[level + 1] != nthreads_icv))
+        nthreads_icv = nested_nth->nth[level + 1];
       else
-        nthreads_icv = 0; // don&#039;t update
+        nthreads_icv = 0; // don't update
     } else {
-      nthreads_icv = 0; // don&#039;t update
+      nthreads_icv = 0; // don't update
     }
 
     // Figure out the proc_bind_policy for the new team.
-    kmp_proc_bind_t proc_bind = master_th-&gt;th.th_set_proc_bind;
-    // proc_bind_default means don&#039;t update
+    kmp_proc_bind_t proc_bind = master_th->th.th_set_proc_bind;
+    // proc_bind_default means don't update
     kmp_proc_bind_t proc_bind_icv = proc_bind_default;
-    if (master_th-&gt;th.th_current_task-&gt;td_icvs.proc_bind == proc_bind_false) {
+    if (master_th->th.th_current_task->td_icvs.proc_bind == proc_bind_false) {
       proc_bind = proc_bind_false;
     } else {
       // No proc_bind clause specified; use current proc-bind-var for this
       // parallel region
       if (proc_bind == proc_bind_default) {
-        proc_bind = master_th-&gt;th.th_current_task-&gt;td_icvs.proc_bind;
+        proc_bind = master_th->th.th_current_task->td_icvs.proc_bind;
       }
       // Have teams construct take proc_bind value from KMP_TEAMS_PROC_BIND
-      if (master_th-&gt;th.th_teams_microtask &amp;&amp;
+      if (master_th->th.th_teams_microtask &&
           microtask == (microtask_t)__kmp_teams_master) {
         proc_bind = __kmp_teams_proc_bind;
       }
@@ -1569,25 +1911,25 @@ int __kmp_fork_call(ident_t *loc, int gtid,
          This overrides proc-bind-var for this parallel region, but does not
          change proc-bind-var. */
       // Figure the value of proc-bind-var for the child threads.
-      if ((level + 1 &lt; __kmp_nested_proc_bind.used) &amp;&amp;
+      if ((level + 1 < __kmp_nested_proc_bind.used) &&
           (__kmp_nested_proc_bind.bind_types[level + 1] !=
-           master_th-&gt;th.th_current_task-&gt;td_icvs.proc_bind)) {
+           master_th->th.th_current_task->td_icvs.proc_bind)) {
         // Do not modify the proc bind icv for the two teams construct forks
         // They just let the proc bind icv pass through
-        if (!master_th-&gt;th.th_teams_microtask ||
+        if (!master_th->th.th_teams_microtask ||
             !(microtask == (microtask_t)__kmp_teams_master || ap == NULL))
           proc_bind_icv = __kmp_nested_proc_bind.bind_types[level + 1];
       }
     }
 
     // Reset for next parallel region
-    master_th-&gt;th.th_set_proc_bind = proc_bind_default;
+    master_th->th.th_set_proc_bind = proc_bind_default;
 
-    if ((nthreads_icv &gt; 0) || (proc_bind_icv != proc_bind_default)) {
+    if ((nthreads_icv > 0) || (proc_bind_icv != proc_bind_default)) {
       kmp_internal_control_t new_icvs;
-      copy_icvs(&amp;new_icvs, &amp;master_th-&gt;th.th_current_task-&gt;td_icvs);
+      copy_icvs(&new_icvs, &master_th->th.th_current_task->td_icvs);
       new_icvs.next = NULL;
-      if (nthreads_icv &gt; 0) {
+      if (nthreads_icv > 0) {
         new_icvs.nproc = nthreads_icv;
       }
       if (proc_bind_icv != proc_bind_default) {
@@ -1595,174 +1937,174 @@ int __kmp_fork_call(ident_t *loc, int gtid,
       }
 
       /* allocate a new parallel team */
-      KF_TRACE(10, (&quot;__kmp_fork_call: before __kmp_allocate_team\n&quot;));
+      KF_TRACE(10, ("__kmp_fork_call: before __kmp_allocate_team\n"));
       team = __kmp_allocate_team(root, nthreads, nthreads,
 #if OMPT_SUPPORT
                                  ompt_parallel_data,
 #endif
-                                 proc_bind, &amp;new_icvs,
+                                 proc_bind, &new_icvs,
                                  argc USE_NESTED_HOT_ARG(master_th));
       if (__kmp_barrier_release_pattern[bs_forkjoin_barrier] == bp_dist_bar)
-        copy_icvs((kmp_internal_control_t *)team-&gt;t.b-&gt;team_icvs, &amp;new_icvs);
+        copy_icvs((kmp_internal_control_t *)team->t.b->team_icvs, &new_icvs);
     } else {
       /* allocate a new parallel team */
-      KF_TRACE(10, (&quot;__kmp_fork_call: before __kmp_allocate_team\n&quot;));
+      KF_TRACE(10, ("__kmp_fork_call: before __kmp_allocate_team\n"));
       team = __kmp_allocate_team(root, nthreads, nthreads,
 #if OMPT_SUPPORT
                                  ompt_parallel_data,
 #endif
                                  proc_bind,
-                                 &amp;master_th-&gt;th.th_current_task-&gt;td_icvs,
+                                 &master_th->th.th_current_task->td_icvs,
                                  argc USE_NESTED_HOT_ARG(master_th));
       if (__kmp_barrier_release_pattern[bs_forkjoin_barrier] == bp_dist_bar)
-        copy_icvs((kmp_internal_control_t *)team-&gt;t.b-&gt;team_icvs,
-                  &amp;master_th-&gt;th.th_current_task-&gt;td_icvs);
+        copy_icvs((kmp_internal_control_t *)team->t.b->team_icvs,
+                  &master_th->th.th_current_task->td_icvs);
     }
     KF_TRACE(
-        10, (&quot;__kmp_fork_call: after __kmp_allocate_team - team = %p\n&quot;, team));
+        10, ("__kmp_fork_call: after __kmp_allocate_team - team = %p\n", team));
 
     /* setup the new team */
-    KMP_CHECK_UPDATE(team-&gt;t.t_master_tid, master_tid);
-    KMP_CHECK_UPDATE(team-&gt;t.t_master_this_cons, master_this_cons);
-    KMP_CHECK_UPDATE(team-&gt;t.t_ident, loc);
-    KMP_CHECK_UPDATE(team-&gt;t.t_parent, parent_team);
-    KMP_CHECK_UPDATE_SYNC(team-&gt;t.t_pkfn, microtask);
+    KMP_CHECK_UPDATE(team->t.t_master_tid, master_tid);
+    KMP_CHECK_UPDATE(team->t.t_master_this_cons, master_this_cons);
+    KMP_CHECK_UPDATE(team->t.t_ident, loc);
+    KMP_CHECK_UPDATE(team->t.t_parent, parent_team);
+    KMP_CHECK_UPDATE_SYNC(team->t.t_pkfn, microtask);
 #if OMPT_SUPPORT
-    KMP_CHECK_UPDATE_SYNC(team-&gt;t.ompt_team_info.master_return_address,
+    KMP_CHECK_UPDATE_SYNC(team->t.ompt_team_info.master_return_address,
                           return_address);
 #endif
-    KMP_CHECK_UPDATE(team-&gt;t.t_invoke, invoker); // TODO move to root, maybe
-    // TODO: parent_team-&gt;t.t_level == INT_MAX ???
-    if (!master_th-&gt;th.th_teams_microtask || level &gt; teams_level) {
-      int new_level = parent_team-&gt;t.t_level + 1;
-      KMP_CHECK_UPDATE(team-&gt;t.t_level, new_level);
-      new_level = parent_team-&gt;t.t_active_level + 1;
-      KMP_CHECK_UPDATE(team-&gt;t.t_active_level, new_level);
+    KMP_CHECK_UPDATE(team->t.t_invoke, invoker); // TODO move to root, maybe
+    // TODO: parent_team->t.t_level == INT_MAX ???
+    if (!master_th->th.th_teams_microtask || level > teams_level) {
+      int new_level = parent_team->t.t_level + 1;
+      KMP_CHECK_UPDATE(team->t.t_level, new_level);
+      new_level = parent_team->t.t_active_level + 1;
+      KMP_CHECK_UPDATE(team->t.t_active_level, new_level);
     } else {
       // AC: Do not increase parallel level at start of the teams construct
-      int new_level = parent_team-&gt;t.t_level;
-      KMP_CHECK_UPDATE(team-&gt;t.t_level, new_level);
-      new_level = parent_team-&gt;t.t_active_level;
-      KMP_CHECK_UPDATE(team-&gt;t.t_active_level, new_level);
+      int new_level = parent_team->t.t_level;
+      KMP_CHECK_UPDATE(team->t.t_level, new_level);
+      new_level = parent_team->t.t_active_level;
+      KMP_CHECK_UPDATE(team->t.t_active_level, new_level);
     }
     kmp_r_sched_t new_sched = get__sched_2(parent_team, master_tid);
-    // set primary thread&#039;s schedule as new run-time schedule
-    KMP_CHECK_UPDATE(team-&gt;t.t_sched.sched, new_sched.sched);
+    // set primary thread's schedule as new run-time schedule
+    KMP_CHECK_UPDATE(team->t.t_sched.sched, new_sched.sched);
 
-    KMP_CHECK_UPDATE(team-&gt;t.t_cancel_request, cancel_noreq);
-    KMP_CHECK_UPDATE(team-&gt;t.t_def_allocator, master_th-&gt;th.th_def_allocator);
+    KMP_CHECK_UPDATE(team->t.t_cancel_request, cancel_noreq);
+    KMP_CHECK_UPDATE(team->t.t_def_allocator, master_th->th.th_def_allocator);
 
     // Check if hot team has potentially outdated list, and if so, free it
-    if (team-&gt;t.t_nested_nth &amp;&amp;
-        team-&gt;t.t_nested_nth != parent_team-&gt;t.t_nested_nth) {
-      KMP_INTERNAL_FREE(team-&gt;t.t_nested_nth-&gt;nth);
-      KMP_INTERNAL_FREE(team-&gt;t.t_nested_nth);
-      team-&gt;t.t_nested_nth = NULL;
+    if (team->t.t_nested_nth &&
+        team->t.t_nested_nth != parent_team->t.t_nested_nth) {
+      KMP_INTERNAL_FREE(team->t.t_nested_nth->nth);
+      KMP_INTERNAL_FREE(team->t.t_nested_nth);
+      team->t.t_nested_nth = NULL;
     }
-    team-&gt;t.t_nested_nth = parent_team-&gt;t.t_nested_nth;
-    if (master_th-&gt;th.th_set_nested_nth) {
+    team->t.t_nested_nth = parent_team->t.t_nested_nth;
+    if (master_th->th.th_set_nested_nth) {
       if (!nested_nth)
         nested_nth = __kmp_override_nested_nth(master_th, level);
-      team-&gt;t.t_nested_nth = nested_nth;
-      KMP_INTERNAL_FREE(master_th-&gt;th.th_set_nested_nth);
-      master_th-&gt;th.th_set_nested_nth = NULL;
-      master_th-&gt;th.th_set_nested_nth_sz = 0;
-      master_th-&gt;th.th_nt_strict = false;
+      team->t.t_nested_nth = nested_nth;
+      KMP_INTERNAL_FREE(master_th->th.th_set_nested_nth);
+      master_th->th.th_set_nested_nth = NULL;
+      master_th->th.th_set_nested_nth_sz = 0;
+      master_th->th.th_nt_strict = false;
     }
 
     // Update the floating point rounding in the team if required.
     propagateFPControl(team);
 #if OMPD_SUPPORT
-    if (ompd_state &amp; OMPD_ENABLE_BP)
+    if (ompd_state & OMPD_ENABLE_BP)
       ompd_bp_parallel_begin();
 #endif
 
     KA_TRACE(
         20,
-        (&quot;__kmp_fork_call: T#%d(%d:%d)-&gt;(%d:0) created a team of %d threads\n&quot;,
-         gtid, parent_team-&gt;t.t_id, team-&gt;t.t_master_tid, team-&gt;t.t_id,
-         team-&gt;t.t_nproc));
-    KMP_DEBUG_ASSERT(team != root-&gt;r.r_hot_team ||
-                     (team-&gt;t.t_master_tid == 0 &amp;&amp;
-                      (team-&gt;t.t_parent == root-&gt;r.r_root_team ||
-                       team-&gt;t.t_parent-&gt;t.t_serialized)));
+        ("__kmp_fork_call: T#%d(%d:%d)->(%d:0) created a team of %d threads\n",
+         gtid, parent_team->t.t_id, team->t.t_master_tid, team->t.t_id,
+         team->t.t_nproc));
+    KMP_DEBUG_ASSERT(team != root->r.r_hot_team ||
+                     (team->t.t_master_tid == 0 &&
+                      (team->t.t_parent == root->r.r_root_team ||
+                       team->t.t_parent->t.t_serialized)));
     KMP_MB();
 
     /* now, setup the arguments */
-    argv = (void **)team-&gt;t.t_argv;
+    argv = (void **)team->t.t_argv;
     if (ap) {
-      for (i = argc - 1; i &gt;= 0; --i) {
+      for (i = argc - 1; i >= 0; --i) {
         void *new_argv = va_arg(kmp_va_deref(ap), void *);
         KMP_CHECK_UPDATE(*argv, new_argv);
         argv++;
       }
     } else {
-      for (i = 0; i &lt; argc; ++i) {
+      for (i = 0; i < argc; ++i) {
         // Get args from parent team for teams construct
-        KMP_CHECK_UPDATE(argv[i], team-&gt;t.t_parent-&gt;t.t_argv[i]);
+        KMP_CHECK_UPDATE(argv[i], team->t.t_parent->t.t_argv[i]);
       }
     }
 
     /* now actually fork the threads */
-    KMP_CHECK_UPDATE(team-&gt;t.t_master_active, master_active);
-    if (!root-&gt;r.r_active) // Only do assignment if it prevents cache ping-pong
-      root-&gt;r.r_active = TRUE;
+    KMP_CHECK_UPDATE(team->t.t_master_active, master_active);
+    if (!root->r.r_active) // Only do assignment if it prevents cache ping-pong
+      root->r.r_active = TRUE;
 
     __kmp_fork_team_threads(root, team, master_th, gtid, !ap);
     __kmp_setup_icv_copy(team, nthreads,
-                         &amp;master_th-&gt;th.th_current_task-&gt;td_icvs, loc);
+                         &master_th->th.th_current_task->td_icvs, loc);
 
 #if OMPT_SUPPORT
-    master_th-&gt;th.ompt_thread_info.state = ompt_state_work_parallel;
+    master_th->th.ompt_thread_info.state = ompt_state_work_parallel;
 #endif
 
-    __kmp_release_bootstrap_lock(&amp;__kmp_forkjoin_lock);
+    __kmp_release_bootstrap_lock(&__kmp_forkjoin_lock);
 
 #if USE_ITT_BUILD
-    if (team-&gt;t.t_active_level == 1 // only report frames at level 1
-        &amp;&amp; !master_th-&gt;th.th_teams_microtask) { // not in teams construct
+    if (team->t.t_active_level == 1 // only report frames at level 1
+        && !master_th->th.th_teams_microtask) { // not in teams construct
 #if USE_ITT_NOTIFY
-      if ((__itt_frame_submit_v3_ptr || KMP_ITT_DEBUG) &amp;&amp;
+      if ((__itt_frame_submit_v3_ptr || KMP_ITT_DEBUG) &&
           (__kmp_forkjoin_frames_mode == 3 ||
            __kmp_forkjoin_frames_mode == 1)) {
         kmp_uint64 tmp_time = 0;
         if (__itt_get_timestamp_ptr)
           tmp_time = __itt_get_timestamp();
         // Internal fork - report frame begin
-        master_th-&gt;th.th_frame_time = tmp_time;
+        master_th->th.th_frame_time = tmp_time;
         if (__kmp_forkjoin_frames_mode == 3)
-          team-&gt;t.t_region_time = tmp_time;
+          team->t.t_region_time = tmp_time;
       } else
-// only one notification scheme (either &quot;submit&quot; or &quot;forking/joined&quot;, not both)
+// only one notification scheme (either "submit" or "forking/joined", not both)
 #endif /* USE_ITT_NOTIFY */
-        if ((__itt_frame_begin_v3_ptr || KMP_ITT_DEBUG) &amp;&amp;
-            __kmp_forkjoin_frames &amp;&amp; !__kmp_forkjoin_frames_mode) {
-          // Mark start of &quot;parallel&quot; region for Intel(R) VTune(TM) analyzer.
-          __kmp_itt_region_forking(gtid, team-&gt;t.t_nproc, 0);
+        if ((__itt_frame_begin_v3_ptr || KMP_ITT_DEBUG) &&
+            __kmp_forkjoin_frames && !__kmp_forkjoin_frames_mode) {
+          // Mark start of "parallel" region for Intel(R) VTune(TM) analyzer.
+          __kmp_itt_region_forking(gtid, team->t.t_nproc, 0);
         }
     }
 #endif /* USE_ITT_BUILD */
 
     /* now go on and do the work */
-    KMP_DEBUG_ASSERT(team == __kmp_threads[gtid]-&gt;th.th_team);
+    KMP_DEBUG_ASSERT(team == __kmp_threads[gtid]->th.th_team);
     KMP_MB();
     KF_TRACE(10,
-             (&quot;__kmp_internal_fork : root=%p, team=%p, master_th=%p, gtid=%d\n&quot;,
+             ("__kmp_internal_fork : root=%p, team=%p, master_th=%p, gtid=%d\n",
               root, team, master_th, gtid));
 
 #if USE_ITT_BUILD
     if (__itt_stack_caller_create_ptr) {
       // create new stack stitching id before entering fork barrier
       if (!enter_teams) {
-        KMP_DEBUG_ASSERT(team-&gt;t.t_stack_id == NULL);
-        team-&gt;t.t_stack_id = __kmp_itt_stack_caller_create();
-      } else if (parent_team-&gt;t.t_serialized) {
+        KMP_DEBUG_ASSERT(team->t.t_stack_id == NULL);
+        team->t.t_stack_id = __kmp_itt_stack_caller_create();
+      } else if (parent_team->t.t_serialized) {
         // keep stack stitching id in the serialized parent_team;
         // current team will be used for parallel inside the teams;
         // if parent_team is active, then it already keeps stack stitching id
         // for the league of teams
-        KMP_DEBUG_ASSERT(parent_team-&gt;t.t_stack_id == NULL);
-        parent_team-&gt;t.t_stack_id = __kmp_itt_stack_caller_create();
+        KMP_DEBUG_ASSERT(parent_team->t.t_stack_id == NULL);
+        parent_team->t.t_stack_id = __kmp_itt_stack_caller_create();
       }
     }
 #endif /* USE_ITT_BUILD */
@@ -1771,19 +2113,19 @@ int __kmp_fork_call(ident_t *loc, int gtid,
     // threads execute
     if (ap) {
       __kmp_internal_fork(loc, gtid, team);
-      KF_TRACE(10, (&quot;__kmp_internal_fork : after : root=%p, team=%p, &quot;
-                    &quot;master_th=%p, gtid=%d\n&quot;,
+      KF_TRACE(10, ("__kmp_internal_fork : after : root=%p, team=%p, "
+                    "master_th=%p, gtid=%d\n",
                     root, team, master_th, gtid));
     }
 
     if (call_context == fork_context_gnu) {
-      KA_TRACE(20, (&quot;__kmp_fork_call: parallel exit T#%d\n&quot;, gtid));
+      KA_TRACE(20, ("__kmp_fork_call: parallel exit T#%d\n", gtid));
       return TRUE;
     }
 
     /* Invoke microtask for PRIMARY thread */
-    KA_TRACE(20, (&quot;__kmp_fork_call: T#%d(%d:0) invoke microtask = %p\n&quot;, gtid,
-                  team-&gt;t.t_id, team-&gt;t.t_pkfn));
+    KA_TRACE(20, ("__kmp_fork_call: T#%d(%d:0) invoke microtask = %p\n", gtid,
+                  team->t.t_id, team->t.t_pkfn));
   } // END of timer KMP_fork_call block
 
 #if KMP_STATS_ENABLED
@@ -1794,8 +2136,8 @@ int __kmp_fork_call(ident_t *loc, int gtid,
   }
 #endif
 
-  if (!team-&gt;t.t_invoke(gtid)) {
-    KMP_ASSERT2(0, &quot;cannot invoke microtask for PRIMARY thread&quot;);
+  if (!team->t.t_invoke(gtid)) {
+    KMP_ASSERT2(0, "cannot invoke microtask for PRIMARY thread");
   }
 
 #if KMP_STATS_ENABLED
@@ -1805,14 +2147,14 @@ int __kmp_fork_call(ident_t *loc, int gtid,
   }
 #endif
 
-  KA_TRACE(20, (&quot;__kmp_fork_call: T#%d(%d:0) done microtask = %p\n&quot;, gtid,
-                team-&gt;t.t_id, team-&gt;t.t_pkfn));
+  KA_TRACE(20, ("__kmp_fork_call: T#%d(%d:0) done microtask = %p\n", gtid,
+                team->t.t_id, team->t.t_pkfn));
   KMP_MB(); /* Flush all pending memory write invalidates.  */
 
-  KA_TRACE(20, (&quot;__kmp_fork_call: parallel exit T#%d\n&quot;, gtid));
+  KA_TRACE(20, ("__kmp_fork_call: parallel exit T#%d\n", gtid));
 #if OMPT_SUPPORT
   if (ompt_enabled.enabled) {
-    master_th-&gt;th.ompt_thread_info.state = ompt_state_overhead;
+    master_th->th.ompt_thread_info.state = ompt_state_overhead;
   }
 #endif
 
@@ -1823,8 +2165,8 @@ int __kmp_fork_call(ident_t *loc, int gtid,
 static inline void __kmp_join_restore_state(kmp_info_t *thread,
                                             kmp_team_t *team) {
   // restore state outside the region
-  thread-&gt;th.ompt_thread_info.state =
-      ((team-&gt;t.t_serialized) ? ompt_state_work_serial
+  thread->th.ompt_thread_info.state =
+      ((team->t.t_serialized) ? ompt_state_work_serial
                               : ompt_state_work_parallel);
 }
 
@@ -1834,10 +2176,13 @@ static inline void __kmp_join_ompt(int gtid, kmp_info_t *thread,
   ompt_task_info_t *task_info = __ompt_get_task_info_object(0);
   if (ompt_enabled.ompt_callback_parallel_end) {
     ompt_callbacks.ompt_callback(ompt_callback_parallel_end)(
-        parallel_data, &amp;(task_info-&gt;task_data), flags, codeptr);
+        parallel_data, &(task_info->task_data), flags, codeptr);
   }
 
-  task_info-&gt;frame.enter_frame = ompt_data_none;
+  task_info->frame.enter_frame = ompt_data_none;
   __kmp_join_restore_state(thread, team);
 }
-#endif</code></pre>
+#endif
+```
+
+

@@ -22,14 +22,16 @@ importedFromWordPress: true
 cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4.webp"
 ---
 <h2>Feedback</h2>
-<pre><code class="language-txt">Feedback to Learner
+
+```text
+Feedback to Learner
 12/30/25 3:55 PM
 82+5=87 (extra: 0)
 
 > Summary: As we demonstrated in the lab, you should pre-assign labels and taints to cluster nodes using Kind config YAML. Other parts are all perfect!
 
 > T0 - K8s Resource
-1. Container: no pod ip env, but it&#039;s probably okay to infer from socket.gethostbyname (-0) from my test it worked so you will have the points
+1. Container: no pod ip env, but it's probably okay to infer from socket.gethostbyname (-0) from my test it worked so you will have the points
 
 > T0 - Report
 2. recommended to use declarative approach rather than imperative to update image version tag: this avoids unexpected drift between your maintained desired states of your infra and the actual states (-0 to be nice)
@@ -38,43 +40,63 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 > T1 - Kind
 4. no labels applied (-15)
 5. no taints applied (-3)
-6. check the instructions: we require you to &quot;pre-assign&quot; them to the cluster nodes and we have showed you examples during the lab
+6. check the instructions: we require you to "pre-assign" them to the cluster nodes and we have showed you examples during the lab
 
 > T1 - Report
-7. you mentioned the order as 2 -&gt; 3 -&gt; 4 -&gt; 5 -&gt; 1, which is not correct, should be 2/3 -&gt; 1 -&gt; 4/5 if toleration is applied (-0 since your table indicates your answer and it is more important for me to grade)
+7. you mentioned the order as 2 -> 3 -> 4 -> 5 -> 1, which is not correct, should be 2/3 -> 1 -> 4/5 if toleration is applied (-0 since your table indicates your answer and it is more important for me to grade)
 8. when you gradually scale out, it might be better to wait for a bit so there will not be multiple pods with AGE=0s in the result, making it a bit clearer and easier to verify (-0 to be nice)
 
 > Bonus
 9. MPI - larger matrix sizes: this is a hard choice. When more memory is consumed for matrix data and processes, the program is easier to encounter segmentation fault.
 10. Parallel BFS / MP impl with MPI: Yes, Parallel BFS is a nice option we have considered at the beginning of the semester but did not have time to rollout our A1 (+5) For MP with MPI, maybe this is not very straightforward since we have already mentioned their main difference in the lab - where the data is and how the data is distributed. Some students suggest implementing MPI from scratch, which sounds better but of couse, difficult (we will discuss a bit later)
-11. NCCL &amp; Kookkos: sounds like a nice extension of HPC-relevant content! (+0 since you&#039;ve reached max bonus)
+11. NCCL & Kookkos: sounds like a nice extension of HPC-relevant content! (+0 since you've reached max bonus)
 12. A2 listing APIs: they are clearly mentioned in the instructions PDF.
-13. benchmark A2: really enjoy your experiments with hey and the course selection analysis. Will consider in the future so the students have more concrete stuff to write about their experiments! (+0 since you&#039;ve reached max bonus)
-14. A3 paper reading: nice idea and we will consider doing this in the future (+0 since you&#039;ve reached max bonus)
+13. benchmark A2: really enjoy your experiments with hey and the course selection analysis. Will consider in the future so the students have more concrete stuff to write about their experiments! (+0 since you've reached max bonus)
+14. A3 paper reading: nice idea and we will consider doing this in the future (+0 since you've reached max bonus)
 15. A3 self-checking: an easy way is to compare the results with a pure python impl.
 16. FaaS + K8s: in K8s, serverless functions may be similar to the Job concept; actually, we have planned to extend A4 to include a FaaS + IaC task in the future (+0)
-17. very nice blog you have there! It makes me sad for 5s as now all the assignments are public for future students, but why not? you have good designs and nice experiments to share with other learners over the internet, which is cool. no worries, it will just take me a bit more time to think about other interesting assignments within the same topic. Keep up with your work!</code></pre>
+17. very nice blog you have there! It makes me sad for 5s as now all the assignments are public for future students, but why not? you have good designs and nice experiments to share with other learners over the internet, which is cool. no worries, it will just take me a bit more time to think about other interesting assignments within the same topic. Keep up with your work!
+```
+
+
 <p>Haibin Lai
 12211612</p>
 <p>In this assignment, we built a k8s cluster.</p>
 <h2>Install k8s</h2>
-<pre><code class="language-bash">curl -LO &quot;https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl&quot;
-sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl</code></pre>
+
+```bash
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+```
+
+
 <p>(If you don't have the root access, use the following command to install it)</p>
-<pre><code class="language-bash">chmod +x kubectl
+
+```bash
+chmod +x kubectl
 mkdir -p ~/.local/bin
-mv ./kubectl ~/.local/bin/kubectl</code></pre>
+mv ./kubectl ~/.local/bin/kubectl
+```
+
+
 <p>Install <code>kind</code></p>
-<pre><code class="language-bash">mkdir -p ~/.local/bin
+
+```bash
+mkdir -p ~/.local/bin
 curl -Lo ~/.local/bin/kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
 chmod +x ~/.local/bin/kind
-echo &#039;export PATH=&quot;$HOME/.local/bin:$PATH&quot;&#039; &gt;&gt; ~/.bashrc
-source ~/.bashrc</code></pre>
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+
 <h2>Task 0</h2>
 <h3>Change Flask Server</h3>
 <p>We design a server than can send its pod name, pod IP, and node name.</p>
 <p>Also, according to the blog <a href="https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace">https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-terminating-with-grace</a> ,  k8s will send SIGTEM signal when shutdown. So we add <code>handle_sigterm</code> function to shutdown the server gracefully.</p>
-<pre><code class="language-python">from flask import Flask
+
+```python
+from flask import Flask
 import os
 import socket
 import signal
@@ -84,52 +106,67 @@ app = Flask(__name__)
 
 # ---- Graceful Shutdown ----
 def handle_sigterm(signum, frame):
-    print(&quot;Received SIGTERM, shutting down gracefully...&quot;)
+    print("Received SIGTERM, shutting down gracefully...")
     sys.exit(0)
 
 # SIGTERM
 signal.signal(signal.SIGTERM, handle_sigterm)
 
-@app.route(&quot;/&quot;)
+@app.route("/")
 def hello():
-    pod_name = os.getenv(&quot;POD_NAME&quot;, socket.gethostname())
-    node_name = os.getenv(&quot;NODE_NAME&quot;, &quot;unknown-node&quot;)
+    pod_name = os.getenv("POD_NAME", socket.gethostname())
+    node_name = os.getenv("NODE_NAME", "unknown-node")
 
     # Pod IP
     try:
         pod_ip = socket.gethostbyname(socket.gethostname())
     except Exception:
-        pod_ip = &quot;unknown-ip&quot;
+        pod_ip = "unknown-ip"
 
     return (
-        f&quot;Hello from pod={pod_name}, &quot;
-        f&quot;ip={pod_ip}, &quot;
-        f&quot;node={node_name}!\n&quot;
+        f"Hello from pod={pod_name}, "
+        f"ip={pod_ip}, "
+        f"node={node_name}!\n"
     )
 
-@app.route(&quot;/chat/&lt;username&gt;&quot;)
+@app.route("/chat/<username>")
 def chat(username):
-    return f&quot;Hello {username}! Greetings from Kubernetes pod.\n&quot;
+    return f"Hello {username}! Greetings from Kubernetes pod.\n"
 
-if __name__ == &quot;__main__&quot;:
-    port = int(os.getenv(&quot;FLASK_PORT&quot;, 5000))
-    app.run(host=&quot;0.0.0.0&quot;, port=port)
-</code></pre>
+if __name__ == "__main__":
+    port = int(os.getenv("FLASK_PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
+
+```
+
+
 <p>Dockerfile:</p>
-<pre><code class="language-bash">FROM python:3-slim
+
+```bash
+FROM python:3-slim
 
 WORKDIR /app
 
 COPY requirements.txt app.py ./
 RUN pip3 install --no-cache-dir -r requirements.txt
 
-CMD [ &quot;python&quot;, &quot;app.py&quot; ]</code></pre>
+CMD [ "python", "app.py" ]
+```
+
+
 <p>build the image of the modified Python Flask server via Dockerfile:</p>
-<pre><code class="language-bash">docker build -t flask-app:1.0.0 .</code></pre>
+
+```bash
+docker build -t flask-app:1.0.0 .
+```
+
+
 <h3>Create cluster</h3>
 <p>Kind cluster configuration:
 kind-config.yaml:</p>
-<pre><code class="language-txt"># a 4-node k8s cluster (1 control plane + 3 worker nodes)
+
+```text
+# a 4-node k8s cluster (1 control plane + 3 worker nodes)
 # t0/kind-config.yaml
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
@@ -137,11 +174,16 @@ nodes:
   - role: control-plane
   - role: worker
   - role: worker
-  - role: worker</code></pre>
+  - role: worker
+```
+
+
 <p>A 4-node cluster (1 control plane + 3 worker nodes).</p>
 <p>The <code>flask-dep</code> Deployment defines a desired state of four Flask pods, each running the container image <code>flask-app:1.0.0</code>. Kubernetes continuously maintains this state by creating, replacing, or rescheduling pods as needed. Environment variables <code>POD_NAME</code> and <code>NODE_NAME</code> are injected via the Downward API so that each pod can report its identity and runtime location.</p>
 <p>K8s resource configuration</p>
-<pre><code class="language-txt">apiVersion: apps/v1
+
+```text
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: flask-dep
@@ -181,11 +223,16 @@ spec:
   ports:
   - port: 5000
     targetPort: 5000
-  type: ClusterIP</code></pre>
+  type: ClusterIP
+```
+
+
 <p>The <code>flask-svc</code> Service exposes all pods labeled <code>app=flask</code> under a single stable virtual endpoint. It load-balances incoming traffic across the four pod replicas using kube-proxy, giving the client a unified access point while abstracting away pod IP changes.</p>
 <p>Use command <code>kind create cluster --name a4 --config kind-config.yaml</code> to create the cluster.</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kind create cluster --name a4 --config kind-config.yaml
-Creating cluster &quot;a4&quot; ...
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kind create cluster --name a4 --config kind-config.yaml
+Creating cluster "a4" ...
  ✓ Ensuring node image (kindest/node:v1.30.0) 🖼
  ✓ Preparing nodes 📦 📦 📦 📦
  ✓ Writing configuration 📜
@@ -193,7 +240,7 @@ Creating cluster &quot;a4&quot; ...
  ✓ Installing CNI 🔌
  ✓ Installing StorageClass 💾
  ✓ Joining worker nodes 🚜
-Set kubectl context to &quot;kind-a4&quot;
+Set kubectl context to "kind-a4"
 You can now use your cluster with:
 
 kubectl cluster-info --context kind-a4
@@ -202,18 +249,33 @@ Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/
 (base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kubectl get nodes
 NAME               STATUS   ROLES           AGE   VERSION
 a4-control-plane   Ready    control-plane   34s   v1.30.0
-a4-worker          Ready    &lt;none&gt;          15s   v1.30.0
-a4-worker2         Ready    &lt;none&gt;          15s   v1.30.0
-a4-worker3         Ready    &lt;none&gt;          14s   v1.30.0</code></pre>
+a4-worker          Ready    <none>          15s   v1.30.0
+a4-worker2         Ready    <none>          15s   v1.30.0
+a4-worker3         Ready    <none>          14s   v1.30.0
+```
+
+
 <h3>load the image</h3>
-<pre><code class="language-txt">kind load docker-image flask-app:1.0.0 --name a4</code></pre>
-<pre><code class="language-txt">kubectl describe nodes | grep -i image</code></pre>
+
+```text
+kind load docker-image flask-app:1.0.0 --name a4
+```
+
+
+
+```text
+kubectl describe nodes | grep -i image
+```
+
+
 <p>Load my local docker images into the Kind cluster nodes.</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kind load docker-image flask-app:1.0.0 --name a4
-Image: &quot;flask-app:1.0.0&quot; with ID &quot;sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd&quot; not yet present on node &quot;a4-control-plane&quot;, loading...
-Image: &quot;flask-app:1.0.0&quot; with ID &quot;sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd&quot; not yet present on node &quot;a4-worker2&quot;, loading...
-Image: &quot;flask-app:1.0.0&quot; with ID &quot;sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd&quot; not yet present on node &quot;a4-worker&quot;, loading...
-Image: &quot;flask-app:1.0.0&quot; with ID &quot;sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd&quot; not yet present on node &quot;a4-worker3&quot;, loading...
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kind load docker-image flask-app:1.0.0 --name a4
+Image: "flask-app:1.0.0" with ID "sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd" not yet present on node "a4-control-plane", loading...
+Image: "flask-app:1.0.0" with ID "sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd" not yet present on node "a4-worker2", loading...
+Image: "flask-app:1.0.0" with ID "sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd" not yet present on node "a4-worker", loading...
+Image: "flask-app:1.0.0" with ID "sha256:3ae216d03526d0f294123acba1462b08fa15db6052533ae9580ab82aa3c6e5cd" not yet present on node "a4-worker3", loading...
 (base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kubectl describe nodes | grep -i image
   OS Image:                   Debian GNU/Linux 12 (bookworm)
   OS Image:                   Debian GNU/Linux 12 (bookworm)
@@ -224,15 +286,20 @@ deployment.apps/flask-dep created
 service/flask-svc created
 (base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kubectl get pods -o wide
 NAME                         READY   STATUS    RESTARTS   AGE   IP           NODE         NOMINATED NODE   READINESS GATES
-flask-dep-75d4749db4-k9mql   1/1     Running   0          8s    10.244.1.2   a4-worker    &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-knjx7   1/1     Running   0          8s    10.244.3.2   a4-worker3   &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-ll2ts   1/1     Running   0          8s    10.244.2.2   a4-worker2   &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-vjqc8   1/1     Running   0          8s    10.244.3.3   a4-worker3   &lt;none&gt;           &lt;none&gt;</code></pre>
+flask-dep-75d4749db4-k9mql   1/1     Running   0          8s    10.244.1.2   a4-worker    <none>           <none>
+flask-dep-75d4749db4-knjx7   1/1     Running   0          8s    10.244.3.2   a4-worker3   <none>           <none>
+flask-dep-75d4749db4-ll2ts   1/1     Running   0          8s    10.244.2.2   a4-worker2   <none>           <none>
+flask-dep-75d4749db4-vjqc8   1/1     Running   0          8s    10.244.3.3   a4-worker3   <none>           <none>
+```
+
+
 <h3>Testing</h3>
 <p>Send multiple requests to the exposed service to test the modified root API.</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kubectl run curl-pod --image=curlimages/curl:8.10.1 --restart=Never -it -- sh
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/codebase/t0$ kubectl run curl-pod --image=curlimages/curl:8.10.1 --restart=Never -it -- sh
 All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
-If you don&#039;t see a command prompt, try pressing enter.
+If you don't see a command prompt, try pressing enter.
 ~ $ curl flask-svc:5000/
 Hello from pod=flask-dep-75d4749db4-knjx7, ip=10.244.3.2, node=a4-worker3!
 ~ $ curl flask-svc:5000/
@@ -246,59 +313,89 @@ Hello from pod=flask-dep-75d4749db4-k9mql, ip=10.244.1.2, node=a4-worker!
 ~ $ curl flask-svc:5000/
 Hello from pod=flask-dep-75d4749db4-ll2ts, ip=10.244.2.2, node=a4-worker2!
 ~ $ curl flask-svc:5000/
-Hello from pod=flask-dep-75d4749db4-ll2ts, ip=10.244.2.2, node=a4-worker2!</code></pre>
+Hello from pod=flask-dep-75d4749db4-ll2ts, ip=10.244.2.2, node=a4-worker2!
+```
+
+
 <p>The worker is changing. In this setup, the client only talks to the Kubernetes Service <code>flask-svc</code> instead of individual pods. The Service is implemented as a virtual IP (ClusterIP) and a set of backend endpoints, each corresponding to one running pod in the <code>flask-dep</code> deployment.</p>
 <p>When the <code>curl-pod</code> sends HTTP requests to <code>flask-svc:5000</code>, kube-proxy on the node intercepts the traffic and performs load balancing at L4 (TCP). For each incoming connection, kube-proxy selects one of the healthy pod IPs (e.g., <code>10.244.1.2</code>, <code>10.244.2.2</code>, <code>10.244.3.2</code>, <code>10.244.3.3</code>) and forwards the request to that pod.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-001-154e64d555a5.webp" alt="image.png" />
 <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/">https://kubernetes.io/docs/reference/networking/virtual-ips/</a></p>
 <p>As a result, even though the client always uses the same Service address, different requests are handled by different pod instances across multiple worker nodes. The sequence of responses we observed shows that the Service distributes traffic across all four pods in a roughly round-robin / random fashion, without any session stickiness. Some pods may handle multiple consecutive requests simply due to the probabilistic nature of the load-balancing decision.</p>
 <h3>Manually kill one server pod</h3>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4$ kubectl get pods -o wide
-NAME                         READY   STATUS      RESTARTS   AGE     IP           NODE         NOMINATED NODE   READINESS GATES
-curl-pod                     0/1     Completed   0          3h13m   10.244.1.3   a4-worker    &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-k9mql   1/1     Running     0          3h16m   10.244.1.2   a4-worker    &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-knjx7   1/1     Running     0          3h16m   10.244.3.2   a4-worker3   &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-ll2ts   1/1     Running     0          3h16m   10.244.2.2   a4-worker2   &lt;none&gt;           &lt;none&gt;
-flask-dep-75d4749db4-vjqc8   1/1     Running     0          3h16m   10.244.3.3   a4-worker3   &lt;none&gt;           &lt;none&gt;</code></pre>
-<p>Kill a pod:</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4$ kubectl delete pod  flask-dep-75d4749db4-knjx7
 
-pod &quot;flask-dep-75d4749db4-knjx7&quot; deleted from default namespace
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4$ kubectl get pods -o wide
+NAME                         READY   STATUS      RESTARTS   AGE     IP           NODE         NOMINATED NODE   READINESS GATES
+curl-pod                     0/1     Completed   0          3h13m   10.244.1.3   a4-worker    <none>           <none>
+flask-dep-75d4749db4-k9mql   1/1     Running     0          3h16m   10.244.1.2   a4-worker    <none>           <none>
+flask-dep-75d4749db4-knjx7   1/1     Running     0          3h16m   10.244.3.2   a4-worker3   <none>           <none>
+flask-dep-75d4749db4-ll2ts   1/1     Running     0          3h16m   10.244.2.2   a4-worker2   <none>           <none>
+flask-dep-75d4749db4-vjqc8   1/1     Running     0          3h16m   10.244.3.3   a4-worker3   <none>           <none>
+```
+
+
+<p>Kill a pod:</p>
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4$ kubectl delete pod  flask-dep-75d4749db4-knjx7
+
+pod "flask-dep-75d4749db4-knjx7" deleted from default namespace
 (base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4$ kubectl get pods -w
 NAME                         READY   STATUS      RESTARTS   AGE
 curl-pod                     0/1     Completed   0          3h13m
 flask-dep-75d4749db4-jfhbd   1/1     Running     0          5s
 flask-dep-75d4749db4-k9mql   1/1     Running     0          3h16m
 flask-dep-75d4749db4-ll2ts   1/1     Running     0          3h16m
-flask-dep-75d4749db4-vjqc8   1/1     Running     0          3h16m</code></pre>
+flask-dep-75d4749db4-vjqc8   1/1     Running     0          3h16m
+```
+
+
 <p>Immediately after deletion, kubectl get pods -w showed that the pod transitioned to the Terminating state and, almost at the same time, a new pod with a different name was created and scheduled to one of the worker nodes. From kubectl describe rs, we can see that the ReplicaSet associated with the deployment continuously enforces the desired replica count (spec.replicas = 4). Once it detects that one replica is missing, it automatically creates a replacement pod.</p>
 <p>In other words, the client-facing Service and Deployment remain unaffected: the Service still has four backend endpoints, and new requests can be transparently routed to the newly created pod. This demonstrates Kubernetes’ built-in self-healing capability, where the control plane automatically recovers from individual pod failures without any manual intervention on the application side.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-002-796e64971ffe.webp" alt="image.png" /></p>
 <h3>Add new API</h3>
-<pre><code class="language-python"># greet-with-info API
-@app.route(&quot;/chat/&lt;username&gt;&quot;)
+
+```python
+# greet-with-info API
+@app.route("/chat/<username>")
 def chat(username):
-    pod_name = os.getenv(&quot;POD_NAME&quot;, socket.gethostname())
-    node_name = os.getenv(&quot;NODE_NAME&quot;, &quot;unknown-node&quot;)
+    pod_name = os.getenv("POD_NAME", socket.gethostname())
+    node_name = os.getenv("NODE_NAME", "unknown-node")
 
     return (
-        f&quot;Hello {username}! &quot;
-        f&quot;This response is served by pod={pod_name} on node={node_name}.\n&quot;
-    )</code></pre>
-<pre><code class="language-bash">docker build -t flask-app:1.0.1 .
-kind load docker-image flask-app:1.0.1 --name a4</code></pre>
+        f"Hello {username}! "
+        f"This response is served by pod={pod_name} on node={node_name}.\n"
+    )
+```
+
+
+
+```bash
+docker build -t flask-app:1.0.1 .
+kind load docker-image flask-app:1.0.1 --name a4
+```
+
+
 <p>After extending the Flask server with the <code>greet-with-info</code> API (<code>/chat/{username}</code>), we built a new container image <code>flask-app:1.0.1</code> and rolled out the update by changing the image of the existing deployment</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl set image deployment/flask-dep flask=flask-app:1.0.1
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl set image deployment/flask-dep flask=flask-app:1.0.1
 deployment.apps/flask-dep image updated
 (base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl rollout status deployment/flask-dep
-deployment &quot;flask-dep&quot; successfully rolled out</code></pre>
+deployment "flask-dep" successfully rolled out
+```
+
+
 <p>During the rollout, <code>kubectl rollout status</code> and <code>kubectl describe deployment</code> show that Kubernetes gradually replaces the old pods with new ones. Internally, the deployment controller manages two ReplicaSets: the old one (using <code>flask-app:1.0.0</code>) and the new one (using <code>flask-app:1.0.1</code>). The controller scales up the new ReplicaSet while scaling down the old one, ensuring that the number of available replicas stays within the limits defined by <code>maxUnavailable</code> and <code>maxSurge</code>.</p>
 <p>We can see the update info using <code>kubectl describe deployment flask-dep </code></p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl describe deployment flask-dep
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl describe deployment flask-dep
 Name:                   flask-dep
 Namespace:              default
 CreationTimestamp:      Sat, 06 Dec 2025 15:34:08 +0000
-Labels:                 &lt;none&gt;
+Labels:                 <none>
 Annotations:            deployment.kubernetes.io/revision: 2
 Selector:               app=flask
 Replicas:               4 desired | 4 updated | 4 total | 4 available | 0 unavailable
@@ -315,10 +412,10 @@ Pod Template:
     Environment:
       POD_NAME:     (v1:metadata.name)
       NODE_NAME:    (v1:spec.nodeName)
-    Mounts:        &lt;none&gt;
-  Volumes:         &lt;none&gt;
-  Node-Selectors:  &lt;none&gt;
-  Tolerations:     &lt;none&gt;
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
 Conditions:
   Type           Status  Reason
   ----           ------  ------
@@ -336,7 +433,10 @@ Events:
   Normal  ScalingReplicaSet  11s   deployment-controller  Scaled up replica set flask-dep-5f84f494bf to 3 from 2
   Normal  ScalingReplicaSet  11s   deployment-controller  Scaled down replica set flask-dep-75d4749db4 to 1 from 2
   Normal  ScalingReplicaSet  11s   deployment-controller  Scaled up replica set flask-dep-5f84f494bf to 4 from 3
-  Normal  ScalingReplicaSet  10s   deployment-controller  Scaled down replica set flask-dep-75d4749db4 to 0 from 1</code></pre>
+  Normal  ScalingReplicaSet  10s   deployment-controller  Scaled down replica set flask-dep-75d4749db4 to 0 from 1
+```
+
+
 <p>In our case, the deployment uses the default rolling update strategy, where <code>maxUnavailable</code> and <code>maxSurge</code> are both 25%. With 4 desired replicas, this means that at most <strong>1 pod can be unavailable</strong> during the update, and Kubernetes is allowed to temporarily create <strong>up to 1 extra pod</strong> above the desired replica count. Concretely, the deployment may briefly run 5 pods (old + new) when scaling up, and then reduce back to 4 pods as old ones are terminated. This behavior is reflected in the events:</p>
 <ul>
 <li>[old=4, new=0] → [old=4, new=1] → [old=3, new=1]</li>
@@ -348,17 +448,27 @@ Events:
 <p><img src="https://kubernetes.io/docs/tutorials/kubernetes-basics/public/images/module_06_rollingupdates4.svg" alt="" />
 <a href="https://kubernetes.io/zh-cn/docs/tutorials/kubernetes-basics/update/update-intro/">https://kubernetes.io/zh-cn/docs/tutorials/kubernetes-basics/update/update-intro/</a></p>
 <p>Verify the API that changed:</p>
-<pre><code class="language-txt">(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl run curl-pod2 --image=curlimages/curl:8.10.1 --restart=Never -it -- sh
+
+```text
+(base) cc@taskflow01:~/Distributed-and-Cloud-Computing/assignment4/assignment_4/reference_demo/revproxy_nginx/flask_app$ kubectl run curl-pod2 --image=curlimages/curl:8.10.1 --restart=Never -it -- sh
 All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
-If you don&#039;t see a command prompt, try pressing enter.
+If you don't see a command prompt, try pressing enter.
 ~ $ curl flask-svc:5000/chat/haibin
-Hello haibin! This response is served by pod=flask-dep-5f84f494bf-h4wrm on node=a4-worker.</code></pre>
+Hello haibin! This response is served by pod=flask-dep-5f84f494bf-h4wrm on node=a4-worker.
+```
+
+
 <p>we can see that we have <code>This response is served by pod=flask-dep-5f84f494bf-h4wrm on node=a4-worker.</code>, this is changed in our version 1.0.1</p>
 <p>So API now changed.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-004-cee202034da4.webp" alt="image.png" /></p>
 <hr />
 <p>To delete the cluster a4:</p>
-<pre><code class="language-bash">kind delete cluster --name a4</code></pre>
+
+```bash
+kind delete cluster --name a4
+```
+
+
 <h2>Task 1</h2>
 <p>Use Kind to create a 6-node cluster (1 control plane + 5 worker nodes). Write the cluster configurations to a YAML file.</p>
 <table>
@@ -398,7 +508,9 @@ Hello haibin! This response is served by pod=flask-dep-5f84f494bf-h4wrm on node=
 </tbody>
 </table>
 <p>For kind-config.yaml:</p>
-<pre><code class="language-txt">kind: Cluster
+
+```text
+kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
@@ -406,11 +518,16 @@ nodes:
   - role: worker
   - role: worker
   - role: worker
-  - role: worker</code></pre>
+  - role: worker
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-005-3322b05f6936.webp" alt="image.png" /></p>
 <p>And define kind-config.yaml:</p>
 <p>We can see <code>Pod Anti-Affinity：every replica should in diff nodes</code> and <code>② Node Affinity</code>.</p>
-<pre><code class="language-txt"># 1 deployment - 1~5 pod replicas - 1 flask server per pod
+
+```text
+# 1 deployment - 1~5 pod replicas - 1 flask server per pod
 # 1 service to expose the deployment above
 # constraints:
 # pod anti-affinity: pod replicas distributed to different nodes
@@ -456,7 +573,7 @@ spec:
                 operator: In
                 values:
                 - flask-t1
-            topologyKey: &quot;kubernetes.io/hostname&quot;
+            topologyKey: "kubernetes.io/hostname"
 
         # ② Node Affinity
         nodeAffinity:
@@ -488,10 +605,10 @@ spec:
 
       # ③ Tolerations：allow Pod schedule into class=vip:NoSchedule 的 worker3
       tolerations:
-      - key: &quot;class&quot;
-        operator: &quot;Equal&quot;
-        value: &quot;vip&quot;
-        effect: &quot;NoSchedule&quot;
+      - key: "class"
+        operator: "Equal"
+        value: "vip"
+        effect: "NoSchedule"
 ---
 apiVersion: v1
 kind: Service
@@ -503,22 +620,40 @@ spec:
   ports:
   - port: 5000
     targetPort: 5000
-  type: ClusterIP</code></pre>
+  type: ClusterIP
+```
+
+
 <p>Note: tolerations <code>Tolerations：allow Pod schedule into class=vip:NoSchedule 的 worker3</code> allow us to deploy replicas to the node with vip nodes (node3 here in this example). If we don't add these lines, we can't deploy to node3.</p>
-<pre><code class="language-txt">      tolerations:
-      - key: &quot;class&quot;
-        operator: &quot;Equal&quot;
-        value: &quot;vip&quot;
-        effect: &quot;NoSchedule&quot;</code></pre>
+
+```text
+      tolerations:
+      - key: "class"
+        operator: "Equal"
+        value: "vip"
+        effect: "NoSchedule"
+```
+
+
 <p>Add Labels to the nodes:</p>
-<pre><code class="language-bash">kubectl label node a4t1-worker        usage=normal
+
+```bash
+kubectl label node a4t1-worker        usage=normal
 kubectl label node a4t1-worker2       usage=normal capability=powerful
 kubectl label node a4t1-worker3       usage=normal capability=powerful
 kubectl label node a4t1-worker4       usage=backup
-kubectl label node a4t1-worker5       usage=backup</code></pre>
+kubectl label node a4t1-worker5       usage=backup
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-006-31757be2660c.webp" alt="image.png" /></p>
 <p>Add no schedule config to the nodes.</p>
-<pre><code class="language-bash">kubectl taint nodes a4t1-worker3 class=vip:NoSchedule</code></pre>
+
+```bash
+kubectl taint nodes a4t1-worker3 class=vip:NoSchedule
+```
+
+
 <p>This command attaches a taint with key <code>class</code>, value <code>vip</code>, and effect <code>NoSchedule</code> to the node. Semantically, it tells the Kubernetes scheduler:<br />
 <strong>“Do not schedule any pods on this node unless they explicitly tolerate <code>class=vip</code>.”</strong><br />
 In other words, <code>a4t1-worker3</code> becomes a restricted “VIP” node. Only pods that define a matching toleration (e.g., with <code>key=class</code>, <code>value=vip</code>, <code>effect=NoSchedule</code>) are eligible to be placed on this node. All other pods will be rejected by the scheduler for this node and must be placed elsewhere.</p>
@@ -568,11 +703,21 @@ In other words, <code>a4t1-worker3</code> becomes a restricted “VIP” node. O
 <p>The ordering of node assignments follows directly from the combination of (1) preferred node affinity weights, (2) pod anti-affinity constraints, and (3) toleration of the VIP taint on worker3. First, the scheduler chooses the two powerful nodes because they yield the highest weighted scores. Then, anti-affinity prevents placing multiple replicas on the same node, so the third pod falls back to the only remaining normal node. Finally, the two backup nodes are selected last due to their lowest affinity weight. This results in the five pods being placed across all five workers in descending priority order: powerful → normal → backup.</p>
 <p><strong>Pod scheduling analysis with taints, tolerations, and affinity.</strong><br />
 Starting from the updated <code>flask-dep-t1</code> deployment, I gradually scaled the number of replicas from 1 up to 5 using:</p>
-<pre><code class="language-bash">kubectl scale deployment flask-dep-t1 --replicas=N
-kubectl get pods -o wide</code></pre>
+
+```bash
+kubectl scale deployment flask-dep-t1 --replicas=N
+kubectl get pods -o wide
+```
+
+
 <p>For replicas = 2, the two pods were scheduled to a4t1-worker2 and a4t1-worker3:</p>
-<pre><code class="language-bash">flask-dep-t1-6c56d5dbb8-4gzrn   1/1     Running   0          21s   10.244.1.2   a4t1-worker2
-flask-dep-t1-6c56d5dbb8-d8m69   1/1     Running   0          4s    10.244.4.2   a4t1-worker3  </code></pre>
+
+```bash
+flask-dep-t1-6c56d5dbb8-4gzrn   1/1     Running   0          21s   10.244.1.2   a4t1-worker2
+flask-dep-t1-6c56d5dbb8-d8m69   1/1     Running   0          4s    10.244.4.2   a4t1-worker3  
+```
+
+
 <p>This behavior matches the preferred node affinity configuration: the scheduler first tries to place pods on nodes labeled capability=powerful (i.e., a4t1-worker2 and a4t1-worker3). Although a4t1-worker3 has the taint class=vip:NoSchedule, the pods in this deployment define a matching toleration for class=vip, so they are allowed to run on that node.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/distributed-and-cloud-computing-assignment-4/body-007-5a590140c518.webp" alt="image.png" /></p>
 <p>As I further increased the replica count to 3, 4, and finally 5, the new pods were scheduled onto the remaining worker nodes:</p>

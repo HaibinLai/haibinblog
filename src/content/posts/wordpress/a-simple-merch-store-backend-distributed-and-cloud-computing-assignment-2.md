@@ -121,14 +121,19 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <h2>3. Setup</h2>
 <p>The setup is very easy since we use docker to compose everything.</p>
 <p>To launch it, you can use the following command:</p>
-<pre><code class="language-bash">unzip 12211612_HaibinLai_A2.zip
+
+```bash
+unzip 12211612_HaibinLai_A2.zip
 cd codebase
 
 # clean up and rebuild docker:
-docker-compose down &amp;&amp; docker-compose up --build -d
+docker-compose down && docker-compose up --build -d
 
 # to see logging service flow:
-docker exec -it kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic api-logs --from-beginning</code></pre>
+docker exec -it kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic api-logs --from-beginning
+```
+
+
 <p>(If you encounter network problem, try to reconfig docker image source)
 (Some python package may need to install)</p>
 <h3>How do I Implement the system?</h3>
@@ -144,7 +149,9 @@ docker exec -it kafka kafka-console-consumer --bootstrap-server localhost:9092 -
 <li>Kafka + Zookeeper (via Docker)</li>
 <li>config like DB password etc</li>
 </ul>
-<pre><code class="language-bash">sudo apt update
+
+```bash
+sudo apt update
 
 pip install confluent-kafka, psycopg2-binary, grpcio, grpcio-tools, protobuf, connexion, Flask, swagger-ui-bundle
 
@@ -157,10 +164,15 @@ sudo apt install docker-compose
 # stop local pgsql
 sudo systemctl stop postgresql
 
-docker-compose down &amp;&amp; docker-compose up --build -d</code></pre>
+docker-compose down && docker-compose up --build -d
+```
+
+
 <p>postgre docker compose:</p>
 <p>Change your postgres database username, passwd and db config in docker <code>compose.yml</code> . So that you can build the images correctly.</p>
-<pre><code class="language-yaml">services:
+
+```yaml
+services:
   # database for persistant data storage
   postgres:
     image: postgres:17
@@ -171,13 +183,21 @@ docker-compose down &amp;&amp; docker-compose up --build -d</code></pre>
       POSTGRES_PASSWORD: dncc # my passwd
       POSTGRES_DB: goodsstore
     ports:
-      - &quot;5432:5432&quot; # Expose PostgreSQL to localhost (&quot;local:container&quot;)
+      - "5432:5432" # Expose PostgreSQL to localhost ("local:container")
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./db-init:/docker-entrypoint-initdb.d </code></pre>
+      - ./db-init:/docker-entrypoint-initdb.d 
+```
+
+
 <p>build up the docker image and run the instance:</p>
-<pre><code class="language-bash">docker-compose -f compose.yaml down # clean the instance if possible
-docker-compose -f compose.yaml up --build -d # build up the images</code></pre>
+
+```bash
+docker-compose -f compose.yaml down # clean the instance if possible
+docker-compose -f compose.yaml up --build -d # build up the images
+```
+
+
 <h3>API Decision</h3>
 <p>I break up the assignment requirement and generate a series of table to describe API just like:</p>
 <table>
@@ -237,40 +257,47 @@ docker-compose -f compose.yaml up --build -d # build up the images</code></pre>
 <p>You can see the full of them in <code>API</code> Section.</p>
 <h3>OpenAPI+Flask</h3>
 <p>I write down the OpenAPI to finish the frontend API. And I use deepseek to detect if some of my code is wrong. Then I use generator to generate the code:</p>
-<pre><code class="language-bash">docker run --rm \
+
+```bash
+docker run --rm \
   -v ${PWD}:/local \
   openapitools/openapi-generator-cli:v7.8.0 generate \
   -i /local/openapi.yaml \
   -g python-flask \
-  -o /local/server/python-flask</code></pre>
+  -o /local/server/python-flask
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-003-8a98d077be31.webp" alt="image.png|600" /></p>
 <h3>Flask Controller+JWT</h3>
 <p>the FLASK has several controller for api service. Here I finish and test them. (If they need to communicate with db, just write dummy code first and impl them later)</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-004-03d46c554b02.webp" alt="image.png|400" /></p>
 <p>For example, the order_get help users know their orders:</p>
-<pre><code class="language-python">def orders_get(page: int = None, page_size: int = None):
-    &quot;&quot;&quot;
+
+```python
+def orders_get(page: int = None, page_size: int = None):
+    """
     GET /orders
     - Get user_id from JWT token
     - Take gRPC ListOrdersByUser
-    &quot;&quot;&quot;
+    """
     # Get info from JWT
     payload, err = _get_current_user_payload()
     if err is not None:
         return err
 
-    user_id = payload.get(&quot;user_id&quot;)
+    user_id = payload.get("user_id")
     if user_id is None:
     # logging service, impl later
         logging_client.send_logs([{
-            &quot;service_name&quot;: &quot;api-service/orders&quot;,
-            &quot;level&quot;: &quot;ERROR&quot;,
-            &quot;path&quot;: connexion.request.path,
-            &quot;method&quot;: connexion.request.method,
-            &quot;user_sid&quot;: &quot;&quot;,
-            &quot;message&quot;: &quot;Invalid token: missing user_id&quot;
+            "service_name": "api-service/orders",
+            "level": "ERROR",
+            "path": connexion.request.path,
+            "method": connexion.request.method,
+            "user_sid": "",
+            "message": "Invalid token: missing user_id"
         }])
-        return _error(&quot;Invalid token: missing user_id&quot;, 401)
+        return _error("Invalid token: missing user_id", 401)
 
     stub = _get_db_stub()
 
@@ -285,72 +312,82 @@ docker-compose -f compose.yaml up --build -d # build up the images</code></pre>
     except grpc.RpcError as e:
     # logging service, impl later
         logging_client.send_logs([{
-            &quot;service_name&quot;: &quot;api-service/orders&quot;,
-            &quot;level&quot;: &quot;ERROR&quot;,
-            &quot;path&quot;: connexion.request.path,
-            &quot;method&quot;: connexion.request.method,
-            &quot;user_sid&quot;: &quot;&quot;,
-            &quot;message&quot;: f&quot;DB service error: {e.code().name} - {e.details()}&quot;
+            "service_name": "api-service/orders",
+            "level": "ERROR",
+            "path": connexion.request.path,
+            "method": connexion.request.method,
+            "user_sid": "",
+            "message": f"DB service error: {e.code().name} - {e.details()}"
         }])
-        return _error(f&quot;DB service error: {e.code().name} - {e.details()}&quot;, 502)
+        return _error(f"DB service error: {e.code().name} - {e.details()}", 502)
 
     orders = [_grpc_order_to_dict(o) for o in resp.orders]
 
     # logging service, impl later
     logging_client.send_logs([{
-        &quot;service_name&quot;: &quot;api-service/orders&quot;,
-        &quot;level&quot;: &quot;INFO&quot;,
-        &quot;path&quot;: connexion.request.path,
-        &quot;method&quot;: connexion.request.method,
-        &quot;user_sid&quot;: &quot;&quot;,
-        &quot;message&quot;: f&quot;Fetched {len(orders)} orders for user {user_id}&quot;
+        "service_name": "api-service/orders",
+        "level": "INFO",
+        "path": connexion.request.path,
+        "method": connexion.request.method,
+        "user_sid": "",
+        "message": f"Fetched {len(orders)} orders for user {user_id}"
     }])
     return _success(
-        &quot;Orders fetched successfully&quot;,
+        "Orders fetched successfully",
         data={
-            &quot;items&quot;: orders,
-            &quot;page&quot;: resp.page,
-            &quot;page_size&quot;: resp.page_size,
-            &quot;total_count&quot;: resp.total_count,
+            "items": orders,
+            "page": resp.page,
+            "page_size": resp.page_size,
+            "total_count": resp.total_count,
         },
         code=200,
-    )</code></pre>
+    )
+```
+
+
 <p>Here we use JWT to auth the userid.</p>
 <h3>JWT</h3>
 <p>The JWT will contain the <code>sid</code> and <code>user_id</code></p>
-<pre><code class="language-python">JWT_SECRET = os.environ.get(&quot;JWT_SECRET&quot;, &quot;dev-secret&quot;)
-JWT_ALGO = &quot;HS256&quot;
+
+```python
+JWT_SECRET = os.environ.get("JWT_SECRET", "dev-secret")
+JWT_ALGO = "HS256"
 JWT_EXPIRE_HOURS = 12
 
 def _get_current_user_payload():
-    &quot;&quot;&quot;
-    Authorization: Bearer xxx -&gt; JWT -&gt; payload。
-    &quot;&quot;&quot;
-    auth_header = connexion.request.headers.get(&quot;Authorization&quot;, &quot;&quot;)
-    if not auth_header.startswith(&quot;Bearer &quot;):
-        return None, _error(&quot;Missing or invalid Authorization header&quot;, 401)
+    """
+    Authorization: Bearer xxx -> JWT -> payload。
+    """
+    auth_header = connexion.request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None, _error("Missing or invalid Authorization header", 401)
 
-    token = auth_header.split(&quot; &quot;, 1)[1].strip()
+    token = auth_header.split(" ", 1)[1].strip()
     try:
         payload = pyjwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
     except pyjwt.ExpiredSignatureError:
-        return None, _error(&quot;Token expired&quot;, 401)
+        return None, _error("Token expired", 401)
     except pyjwt.InvalidTokenError:
-        return None, _error(&quot;Invalid token&quot;, 401)
+        return None, _error("Invalid token", 401)
 
-    return payload, None</code></pre>
+    return payload, None
+```
+
+
 <h3>DB Service</h3>
 <p>Serve using a connection pool:</p>
-<pre><code class="language-python">def serve(port: int = 50051):
+
+```python
+def serve(port: int = 50051):
     logging.basicConfig(level=logging.INFO)
 
     init_pool()
 
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     db_pb2_grpc.add_DbServiceServicer_to_server(DbService(), server)
-    server.add_insecure_port(f&quot;[::]:{port}&quot;)
+    server.add_insecure_port(f"[::]:{port}")
     server.start()
-    logging.info(&quot;DB gRPC server started on port %d&quot;, port)
+    logging.info("DB gRPC server started on port %d", port)
 
     try:
         server.wait_for_termination()
@@ -359,19 +396,24 @@ def _get_current_user_payload():
         if POOL is not None:
             POOL.closeall()
             POOL = None
-            logging.info(&quot;DB connection pool closed.&quot;)
+            logging.info("DB connection pool closed.")
 
-if __name__ == &quot;__main__&quot;:
-    serve()</code></pre>
+if __name__ == "__main__":
+    serve()
+```
+
+
 <p>We can have 10 connector at one time:</p>
-<pre><code class="language-python">def init_pool():
+
+```python
+def init_pool():
     global POOL
     if POOL is not None:
         return
-    dsn = os.environ.get(&quot;POSTGRES_DSN&quot;)
+    dsn = os.environ.get("POSTGRES_DSN")
     if not dsn:
-        dsn = &quot;dbname=goodsstore user=dncc password=dncc host=postgres port=5432&quot;
-    logging.info(f&quot;Initializing DB connection pool with DSN: {dsn}&quot;)
+        dsn = "dbname=goodsstore user=dncc password=dncc host=postgres port=5432"
+    logging.info(f"Initializing DB connection pool with DSN: {dsn}")
     POOL = SimpleConnectionPool(minconn=1, maxconn=10, dsn=dsn)
 
 def get_connection():
@@ -383,16 +425,21 @@ def release_connection(conn):
     if POOL is not None:
         POOL.putconn(conn)
     else:
-        conn.close()</code></pre>
+        conn.close()
+```
+
+
 <p>Some of the CRUD example:</p>
 <blockquote>
 <p>We use <strong>Database Transaction</strong> to make sure <strong>concurrency</strong>. with conn: wraps everything in one transaction. If any exception is raised inside, psycopg2 will automatically ROLLBACK when leaving the block. Any concurrent CreateOrder requests targeting the same product must wait until the current transaction finishes. Two customers cannot purchase the same remaining items at the same time, the stock value read from the database is always the latest and consistent, all subsequent updates to the product row happen safely. This is the standard technique for avoiding lost updates and overselling under PostgreSQL’s default READ COMMITTED isolation level.</p>
 <p>To prevent <strong>SQL injection</strong>, all database queries in the DB Service are executed using parameterized statements (e.g., <code>WHERE sid = %s</code> with <code>(request.sid,)</code> in psycopg2) instead of string concatenation. User inputs are always passed as bound parameters, so they are treated as data rather than executable SQL.</p>
 <p>Use <strong>Decimal</strong> rather than float to compute the total price. And we also check the number and price that from DB.</p>
 </blockquote>
-<pre><code class="language-python"># ---- Orders ----
+
+```python
+# ---- Orders ----
 def CreateOrder(self, request, context):
-    &quot;&quot;&quot;
+    """
     CreateOrder 逻辑说明（在一个事务里完成）：
       1. 使用 SELECT ... FOR UPDATE 锁定商品行，读取 price 与 stock
       2. 校验 quantity 范围（1~3）以及库存是否足够
@@ -401,39 +448,39 @@ def CreateOrder(self, request, context):
       5. 扣减 products 表中的库存
     所有 SQL 操作都使用参数化查询（%s + 参数元组），防止 SQL 注入。
     价格只信任数据库中的 price，不信任客户端传入的任何金额字段。
-    &quot;&quot;&quot;
+    """
     conn = get_connection()
     try:
         with conn:  # commit / rollback
             with conn.cursor() as cur:
-                # 1. read stock &amp; price
+                # 1. read stock & price
                 cur.execute(
-                    &quot;&quot;&quot;
+                    """
                     SELECT price, stock
                     FROM products
                     WHERE id = %s
                     FOR UPDATE
-                    &quot;&quot;&quot;,
+                    """,
                     (request.product_id,),
                 )
                 prod_row = cur.fetchone()
                 if prod_row is None:
-                    context.abort(grpc.StatusCode.NOT_FOUND, &quot;product not found&quot;)
+                    context.abort(grpc.StatusCode.NOT_FOUND, "product not found")
 
-                price, stock = prod_row  # price: NUMERIC -&gt; Decimal, stock: int
+                price, stock = prod_row  # price: NUMERIC -> Decimal, stock: int
 
                 # 2. check quantity
                 qty = int(request.quantity)
-                if qty &lt;= 0 or qty &gt; 3:
+                if qty <= 0 or qty > 3:
                     context.abort(
                         grpc.StatusCode.INVALID_ARGUMENT,
-                        &quot;quantity must be between 1 and 3&quot;,
+                        "quantity must be between 1 and 3",
                     )
 
-                if stock &lt; qty:
+                if stock < qty:
                     context.abort(
                         grpc.StatusCode.FAILED_PRECONDITION,
-                        &quot;not enough stock&quot;,
+                        "not enough stock",
                     )
 
                 # 3. price, Decimal
@@ -443,11 +490,11 @@ def CreateOrder(self, request, context):
 
                 # 4. insert
                 cur.execute(
-                    &quot;&quot;&quot;
+                    """
                     INSERT INTO orders (user_id, product_id, quantity, total_price)
                     VALUES (%s, %s, %s, %s)
                     RETURNING id, user_id, product_id, quantity, total_price, created_at
-                    &quot;&quot;&quot;,
+                    """,
                     (
                         request.user_id,
                         request.product_id,
@@ -459,16 +506,16 @@ def CreateOrder(self, request, context):
                 if order_row is None:
                     context.abort(
                         grpc.StatusCode.INTERNAL,
-                        &quot;failed to create order&quot;,
+                        "failed to create order",
                     )
 
                 # 5. minus stock
                 cur.execute(
-                    &quot;&quot;&quot;
+                    """
                     UPDATE products
                     SET stock = stock - %s
                     WHERE id = %s
-                    &quot;&quot;&quot;,
+                    """,
                     (qty, request.product_id),
                 )
                 # return
@@ -476,10 +523,15 @@ def CreateOrder(self, request, context):
     except Exception as e:
         conn.rollback()
     finally:
-        release_connection(conn)</code></pre>
+        release_connection(conn)
+```
+
+
 <h3>gRPC with API Service</h3>
 <p>gRPC provide all the CRUD service to Flask API Service:</p>
-<pre><code class="language-python">service DbService {
+
+```python
+service DbService {
   // Products
   rpc CreateProduct(CreateProductRequest) returns (Product);
   rpc GetProduct(GetProductRequest) returns (Product);
@@ -504,9 +556,14 @@ def CreateOrder(self, request, context):
   rpc UpdateOrder(UpdateOrderRequest) returns (Order);
   rpc DeleteOrder(DeleteOrderRequest) returns (google.protobuf.Empty);
 }
-</code></pre>
+
+```
+
+
 <p>Take Orders as an example:</p>
-<pre><code class="language-cpp">message CreateOrderRequest {
+
+```cpp
+message CreateOrderRequest {
   int32 user_id = 1;
   int32 product_id = 2;
   int32 quantity = 3;
@@ -542,37 +599,52 @@ message UpdateOrderRequest {
 
 message DeleteOrderRequest {
   int32 id = 1;
-}</code></pre>
+}
+```
+
+
 <p>Generating the gRPC code with grpc tools:</p>
-<pre><code class="language-python">python -m grpc_tools.protoc \
+
+```python
+python -m grpc_tools.protoc \
   -I. \
   --python_out=. \
   --grpc_python_out=. \
-  db.proto logging.proto</code></pre>
+  db.proto logging.proto
+```
+
+
 <p>The file will help communication. We use this code to test gRPC connection:</p>
-<pre><code class="language-python">import grpc
+
+```python
+import grpc
 
 import db_pb2 # two files generated by protoc
 import db_pb2_grpc # two files generated by protoc
 
 def main():
-    channel = grpc.insecure_channel(&quot;localhost:50051&quot;)
+    channel = grpc.insecure_channel("localhost:50051")
     stub = db_pb2_grpc.DbServiceStub(channel)
 
     user = stub.CreateUser(
         db_pb2.CreateUserRequest(
-            sid=&quot;12212345&quot;,
-            username=&quot;haibin&quot;,
-            email=&quot;laihb2022@mail.sustech.edu.cn&quot;,
-            password_hash=&quot;dummy_hash&quot;,  # create a user
+            sid="12212345",
+            username="haibin",
+            email="laihb2022@mail.sustech.edu.cn",
+            password_hash="dummy_hash",  # create a user
         )
     )
-    print(&quot;Created user:&quot;, user)</code></pre>
+    print("Created user:", user)
+```
+
+
 <p>Then every code is used to connect gRPC like this template.</p>
 <h3>OpenAPI Server + gRPC with DB Server</h3>
 <p>Take Orders_id_get as an example:</p>
-<pre><code class="language-python">def orders_id_get(id_, token_info=None):
-    &quot;&quot;&quot;Get a single order by id.&quot;&quot;&quot;
+
+```python
+def orders_id_get(id_, token_info=None):
+    """Get a single order by id."""
 
     order_id = id_
 
@@ -581,32 +653,35 @@ def main():
         req = db_pb2.GetOrderRequest(id=order_id)
         order_msg = stub.GetOrder(req)
 
-        return _success(&quot;Order fetched&quot;, order_to_dict(order_msg), 200)
+        return _success("Order fetched", order_to_dict(order_msg), 200)
 
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.NOT_FOUND:
             logging_client.send_logs([{
-                &quot;service_name&quot;: &quot;api-service/orders&quot;,
-                &quot;level&quot;: &quot;WARNING&quot;,
-                &quot;path&quot;: connexion.request.path,
-                &quot;method&quot;: connexion.request.method,
-                &quot;user_sid&quot;: &quot;&quot;,
-                &quot;message&quot;: &quot;Order not found&quot;
+                "service_name": "api-service/orders",
+                "level": "WARNING",
+                "path": connexion.request.path,
+                "method": connexion.request.method,
+                "user_sid": "",
+                "message": "Order not found"
             }])
-            return _error(&quot;Order not found&quot;, 404)
+            return _error("Order not found", 404)
 
         logging_client.send_logs([{
-            &quot;service_name&quot;: &quot;api-service/orders&quot;,
-            &quot;level&quot;: &quot;ERROR&quot;,
-            &quot;path&quot;: connexion.request.path,
-            &quot;method&quot;: connexion.request.method,
-            &quot;user_sid&quot;: &quot;&quot;,
-            &quot;message&quot;: f&quot;DB service error: {e.code().name} - {e.details()}&quot;
+            "service_name": "api-service/orders",
+            "level": "ERROR",
+            "path": connexion.request.path,
+            "method": connexion.request.method,
+            "user_sid": "",
+            "message": f"DB service error: {e.code().name} - {e.details()}"
         }])
         return _error(
-            f&quot;DB service error: {e.code().name} - {e.details()}&quot;,
+            f"DB service error: {e.code().name} - {e.details()}",
             502,
-        )</code></pre>
+        )
+```
+
+
 <p>This handler is a good example of how my OpenAPI-based API Service integrates JWT auth, gRPC, and centralized logging in a layered way:</p>
 <ul>
 <li>
@@ -659,19 +734,21 @@ On every failure, the handler sends a <strong>structured log</strong> to the Log
 </ol>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-005-188ff1bcb9f4.webp" alt="image.png|500" /></p>
 <p>Then use gRPC to communicate.</p>
-<pre><code class="language-proto">syntax = &quot;proto3&quot;;
+
+```proto
+syntax = "proto3";
 
 package logging;
 
-option go_package = &quot;loggingpb&quot;;
+option go_package = "loggingpb";
 
 message LogMessage {
-  string service_name = 1;   // &quot;api-service&quot; / &quot;db-service&quot; 等
-  string level        = 2;   // &quot;INFO&quot; / &quot;WARN&quot; / &quot;ERROR&quot;
-  string path         = 3;   // 请求路径，比如 &quot;/users/login&quot;
-  string method       = 4;   // &quot;GET&quot; / &quot;POST&quot;
+  string service_name = 1;   // "api-service" / "db-service" 等
+  string level        = 2;   // "INFO" / "WARN" / "ERROR"
+  string path         = 3;   // 请求路径，比如 "/users/login"
+  string method       = 4;   // "GET" / "POST"
   string user_sid     = 5;   // 可选：当前用户 SID
-  string message      = 6;   // 文本日志，比如 &quot;User login success&quot;
+  string message      = 6;   // 文本日志，比如 "User login success"
   int64  timestamp_ms = 7;   // 客户端填：毫秒级 Unix 时间戳
 }
 
@@ -682,60 +759,75 @@ message LogSummary {
 // **client-side streaming**
 service LoggingService {
   rpc StreamLogs (stream LogMessage) returns (LogSummary);
-}</code></pre>
+}
+```
+
+
 <p><code>send_logs</code> is the function we use in all the API Service.</p>
-<pre><code class="language-python">def send_logs(logs):
-    &quot;&quot;&quot;
+
+```python
+def send_logs(logs):
+    """
     logs: List[dict]，example：
       {
-        &quot;service_name&quot;: &quot;api-service&quot;,
-        &quot;level&quot;: &quot;INFO&quot;,
-        &quot;path&quot;: &quot;/users/login&quot;,
-        &quot;method&quot;: &quot;POST&quot;,
-        &quot;user_sid&quot;: &quot;123&quot;,
-        &quot;message&quot;: &quot;login ok&quot;
+        "service_name": "api-service",
+        "level": "INFO",
+        "path": "/users/login",
+        "method": "POST",
+        "user_sid": "123",
+        "message": "login ok"
       }
-    &quot;&quot;&quot;
+    """
     stub = get_logging_stub()
 
-    INSTANCE_NAME = os.getenv(&quot;INSTANCE_NAME&quot;, &quot;unknown&quot;)
+    INSTANCE_NAME = os.getenv("INSTANCE_NAME", "unknown")
 
     def gen():
         for log in logs:
             yield logging_pb2.LogMessage(
                 service_name=INSTANCE_NAME,
-                level=log.get(&quot;level&quot;, &quot;INFO&quot;),
-                path=log.get(&quot;path&quot;, &quot;&quot;),
-                method=log.get(&quot;method&quot;, &quot;&quot;),
-                user_sid=log.get(&quot;user_sid&quot;, &quot;&quot;),
-                message=log.get(&quot;message&quot;, &quot;&quot;),
+                level=log.get("level", "INFO"),
+                path=log.get("path", ""),
+                method=log.get("method", ""),
+                user_sid=log.get("user_sid", ""),
+                message=log.get("message", ""),
                 timestamp_ms=int(time.time() * 1000)
             )
 
-    return stub.StreamLogs(gen())</code></pre>
+    return stub.StreamLogs(gen())
+```
+
+
 <p>Then the API Service can use:</p>
-<pre><code class="language-python">def root_get():  # noqa: E501
-    &quot;&quot;&quot;Greeting
+
+```python
+def root_get():  # noqa: E501
+    """Greeting
     Return a welcome message. # noqa: E501
     :rtype: Union[str, Tuple[str, int], Tuple[str, int, Dict[str, str]]
-    &quot;&quot;&quot;
+    """
 
     logging_client.send_logs([{
-        &quot;service_name&quot;: &quot;api-service/misc&quot;,
-        &quot;level&quot;: &quot;INFO&quot;,
-        &quot;path&quot;: &quot;/&quot;,
-        &quot;method&quot;: &quot;GET&quot;,
-        &quot;user_sid&quot;: &quot;&quot;,
-        &quot;message&quot;: &quot;Root endpoint accessed&quot;
+        "service_name": "api-service/misc",
+        "level": "INFO",
+        "path": "/",
+        "method": "GET",
+        "user_sid": "",
+        "message": "Root endpoint accessed"
     }])
 
-    return &#039;Hello SUSTech Goods Store!&#039;</code></pre>
+    return 'Hello SUSTech Goods Store!'
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-006-c3afb2558e83.webp" alt="image.png|600" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-007-8fe061163618.webp" alt="image.png" /></p>
 <p>you can also observe the load imbalance here (The api1 and api2 are two API Server in docker network)</p>
 <h3>Docker Compose Network</h3>
 <p>Connect everything in the docker</p>
-<pre><code class="language-yaml">  ##### YOUR SERVICES GO BELOW THIS LINE #####
+
+```yaml
+  ##### YOUR SERVICES GO BELOW THIS LINE #####
 
   db_service:
     build: ./src/db_service
@@ -743,7 +835,7 @@ service LoggingService {
     depends_on:
       - postgres
     environment:
-      POSTGRES_DSN: &quot;dbname=goodsstore user=dncc password=dncc host=postgres port=5432&quot;
+      POSTGRES_DSN: "dbname=goodsstore user=dncc password=dncc host=postgres port=5432"
 
     # ---------- API 副本 ----------
   api1:
@@ -784,7 +876,7 @@ service LoggingService {
       - api1
       - api2
     ports:
-      - &quot;8080:80&quot;       #  http://localhost:8080 -&gt; NGINX
+      - "8080:80"       #  http://localhost:8080 -> NGINX
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
@@ -803,12 +895,15 @@ service LoggingService {
       - KAFKA_TOPIC=api-logs
     # gRPC internel
     ports:
-      - &quot;50052:50052&quot;
+      - "50052:50052"
     networks:
       - default
 
 volumes:
-  pg_data: # A placeholder volume without any configuration</code></pre>
+  pg_data: # A placeholder volume without any configuration
+```
+
+
 <h2>4. API Design</h2>
 <p>In this section, I will show the API Design and authentication logic.</p>
 <p>We have 3 kinds of api in the service:</p>
@@ -903,11 +998,16 @@ volumes:
 </tbody>
 </table>
 <p>Note: here in design, we should use string or decimal to design <code>price</code> tag. The OpenAPI only have string, so we design it into string. And in database, we use decimal to calculate the total price:</p>
-<pre><code class="language-python">from decimal import Decimal
+
+```python
+from decimal import Decimal
 
 price = Decimal(row.price)         # DB → Decimal
 qty = Decimal(request.quantity)
-total = price * qty                </code></pre>
+total = price * qty                
+```
+
+
 <p>To place orders, the client have to register an account in the system. The following API can help them deal with their account information with <code>register</code>, <code>login</code>, <code>getting profile</code>, <code>update profile</code> and <code>delete account</code>: </p>
 <table>
 <thead>
@@ -1008,7 +1108,9 @@ total = price * qty                </code></pre>
 </tbody>
 </table>
 <p>The <code>password</code> will be encrypted with hash when sending to database:</p>
-<pre><code class="language-python">    password_hash = hashlib.sha256(password.encode(&quot;utf-8&quot;)).hexdigest()
+
+```python
+    password_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
     try:
         req = db_pb2.CreateUserRequest(
             sid=sid,
@@ -1016,7 +1118,10 @@ total = price * qty                </code></pre>
             email=email,
             password_hash=password_hash,
         )
-        user = stub.CreateUser(req)</code></pre>
+        user = stub.CreateUser(req)
+```
+
+
 <p>So that the db won't leak user's password.</p>
 <p>And this is the input and return for the user api:</p>
 <table>
@@ -1198,12 +1303,17 @@ total = price * qty                </code></pre>
 </tbody>
 </table>
 <p>Generate:</p>
-<pre><code class="language-bash">docker run --rm \
+
+```bash
+docker run --rm \
   -v ${PWD}:/local \
   openapitools/openapi-generator-cli:v7.8.0 generate \
   -i /local/openapi.yaml \
   -g python-flask \
-  -o /local/server/python-flask</code></pre>
+  -o /local/server/python-flask
+```
+
+
 <p>In my API Service, <strong>all “user-specific” operations require authentication</strong>, while read-only “public” operations don’t.</p>
 <hr />
 <h3>4.1 Which APIs require authentication?</h3>
@@ -1240,14 +1350,21 @@ total = price * qty                </code></pre>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-009-0be07ade3945.webp" alt="image.png|400" /></p>
 <h4>4.2.1. Security scheme in OpenAPI</h4>
 <p>In the OpenAPI spec I define a JWT bearer scheme:</p>
-<pre><code class="language-python">components:
+
+```python
+components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT</code></pre>
+      bearerFormat: JWT
+```
+
+
 <p>Then for each protected operation:</p>
-<pre><code class="language-python">paths:
+
+```python
+paths:
   /orders:
     post:
       security:
@@ -1257,7 +1374,10 @@ total = price * qty                </code></pre>
     get:
       security:
         - bearerAuth: []
-      ...</code></pre>
+      ...
+```
+
+
 <p>This tells connexion to call my <code>info_from_bearerAuth</code> function for these APIs.</p>
 <h3>4.2.2. Issuing the JWT on login</h3>
 <p>When the client calls <code>POST /users/login</code> with email/password:</p>
@@ -1266,24 +1386,29 @@ total = price * qty                </code></pre>
 <li>It verifies the password against the stored hash.</li>
 <li>If valid, it creates a JWT, for example:</li>
 </ol>
-<pre><code class="language-python">import jwt
+
+```python
+import jwt
 from datetime import datetime, timedelta
 
-JWT_SECRET = os.getenv(&quot;JWT_SECRET&quot;, &quot;dev_secret&quot;)
-JWT_ALG = &quot;HS256&quot;
+JWT_SECRET = os.getenv("JWT_SECRET", "dev_secret")
+JWT_ALG = "HS256"
 JWT_EXPIRE_HOURS = 12
 
-def _create_jwt_for_user(u: db_pb2.User) -&gt; str:
+def _create_jwt_for_user(u: db_pb2.User) -> str:
     now = datetime.now(timezone.utc)
     payload = {
-        &quot;sid&quot;: u.sid,
-        &quot;user_id&quot;: u.id,
-        &quot;iat&quot;: int(now.timestamp()),
-        &quot;exp&quot;: int((now + timedelta(hours=JWT_EXPIRE_HOURS)).timestamp()),
+        "sid": u.sid,
+        "user_id": u.id,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(hours=JWT_EXPIRE_HOURS)).timestamp()),
     }
     token = pyjwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGO)
-    # PyJWT&gt;=2 return str
-    return token</code></pre>
+    # PyJWT>=2 return str
+    return token
+```
+
+
 <ol start="4">
 <li>The login API returns:</li>
 </ol>
@@ -1297,24 +1422,26 @@ def _create_jwt_for_user(u: db_pb2.User) -&gt; str:
 <hr />
 <h4>4.2.3. Decoding &amp; validating the token on each protected API</h4>
 <p>Connexion calls <code>info_from_bearerAuth(token)</code> for any operation that requires <code>bearerAuth</code>. My implementation roughly looks like:</p>
-<pre><code class="language-python">import jwt
+
+```python
+import jwt
 from jwt import ExpiredSignatureError, InvalidTokenError
 from openapi_server.models.error_response import ErrorResponse
 
-JWT_SECRET = os.getenv(&quot;JWT_SECRET&quot;, &quot;dev_secret&quot;)
-JWT_ALG = &quot;HS256&quot;
+JWT_SECRET = os.getenv("JWT_SECRET", "dev_secret")
+JWT_ALG = "HS256"
 
 def info_from_bearerAuth(token: str):
-    &quot;&quot;&quot;
+    """
     Check and retrieve authentication information from custom bearer token.
-    Returned value will be passed in &#039;token_info&#039; parameter of your operation function, if there is one.
-    &#039;sub&#039; or &#039;uid&#039; will be set in &#039;user&#039; parameter of your operation function, if there is one.
+    Returned value will be passed in 'token_info' parameter of your operation function, if there is one.
+    'sub' or 'uid' will be set in 'user' parameter of your operation function, if there is one.
 
-    :param token: Token provided by Authorization header (without &#039;Bearer &#039;)
+    :param token: Token provided by Authorization header (without 'Bearer ')
     :type token: str
     :return: Decoded token information or None if token is invalid
     :rtype: dict | None
-    &quot;&quot;&quot;
+    """
     try:
         # 解 JWT，验证签名和 exp
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
@@ -1322,25 +1449,30 @@ def info_from_bearerAuth(token: str):
         return payload
     except ExpiredSignatureError:
         # 过期
-        print(&quot;[JWT] Token expired&quot;)
+        print("[JWT] Token expired")
         return None
     except InvalidTokenError as e:
         # 签名错误 / 格式错误 / 算法不对等都进这里
-        print(f&quot;[JWT] Invalid token: {e}&quot;)
-        return None</code></pre>
+        print(f"[JWT] Invalid token: {e}")
+        return None
+```
+
+
 <p>Now, the controller functions can accept <code>token_info</code>:</p>
-<pre><code class="language-python">def users_me_get() -&gt; Tuple[Dict, int]:
-    &quot;&quot;&quot;
+
+```python
+def users_me_get() -> Tuple[Dict, int]:
+    """
     获取当前登录用户信息：
     - 从 JWT 拿 user_id 或 sid
     - 再调 gRPC GetUserBySid / GetUserById
-    &quot;&quot;&quot;
+    """
     payload, err = _get_current_user_payload()
     if err is not None:
         return err
 
     stub = _get_db_stub()
-    sid = payload.get(&quot;sid&quot;)
+    sid = payload.get("sid")
 
     try:
         req = db_pb2.GetUserBySidRequest(sid=sid)
@@ -1348,33 +1480,36 @@ def info_from_bearerAuth(token: str):
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.NOT_FOUND:
             logging_client.send_logs([{
-                &quot;service_name&quot;: &quot;api-service/user&quot;,
-                &quot;level&quot;: &quot;WARNING&quot;,
-                &quot;path&quot;: connexion.request.path,
-                &quot;method&quot;: connexion.request.method,
-                &quot;user_sid&quot;: sid or &quot;&quot;,
-                &quot;message&quot;: &quot;User not found&quot;
+                "service_name": "api-service/user",
+                "level": "WARNING",
+                "path": connexion.request.path,
+                "method": connexion.request.method,
+                "user_sid": sid or "",
+                "message": "User not found"
             }])
-            return _error(&quot;User not found&quot;, 404)
+            return _error("User not found", 404)
         logging_client.send_logs([{
-            &quot;service_name&quot;: &quot;api-service/user&quot;,
-            &quot;level&quot;: &quot;ERROR&quot;,
-            &quot;path&quot;: connexion.request.path,
-            &quot;method&quot;: connexion.request.method,
-            &quot;user_sid&quot;: sid or &quot;&quot;,
-            &quot;message&quot;: f&quot;DB service error: {e.code().name} - {e.details()}&quot;
+            "service_name": "api-service/user",
+            "level": "ERROR",
+            "path": connexion.request.path,
+            "method": connexion.request.method,
+            "user_sid": sid or "",
+            "message": f"DB service error: {e.code().name} - {e.details()}"
         }])
-        return _error(f&quot;DB service error: {e.code().name} - {e.details()}&quot;, 502)
+        return _error(f"DB service error: {e.code().name} - {e.details()}", 502)
 
     logging_client.send_logs([{
-        &quot;service_name&quot;: &quot;api-service/user&quot;,
-        &quot;level&quot;: &quot;INFO&quot;,
-        &quot;path&quot;: connexion.request.path,
-        &quot;method&quot;: connexion.request.method,
-        &quot;user_sid&quot;: sid,
-        &quot;message&quot;: &quot;User profile fetched successfully&quot;
+        "service_name": "api-service/user",
+        "level": "INFO",
+        "path": connexion.request.path,
+        "method": connexion.request.method,
+        "user_sid": sid,
+        "message": "User profile fetched successfully"
     }])
-    return _success(&quot;User profile fetched&quot;, _grpc_user_to_profile(user), 200)</code></pre>
+    return _success("User profile fetched", _grpc_user_to_profile(user), 200)
+```
+
+
 <p>So <strong>authentication</strong> is: “verify JWT, extract user info”.<br />
 And I also add a simple <strong>authorization</strong> check: the <code>user_id</code> in the token must match the resource’s owner (<code>order.user_id</code>, <code>user.id</code>, etc.).</p>
 <hr />
@@ -1459,7 +1594,9 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
 </tbody>
 </table>
 <p>We store product in DB as a table:</p>
-<pre><code class="language-python">CREATE TABLE products (
+
+```python
+CREATE TABLE products (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   description TEXT,
@@ -1468,9 +1605,14 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
   slogan VARCHAR(255),
   stock INT NOT NULL DEFAULT 500,
   created_at TIMESTAMP DEFAULT NOW()
-);</code></pre>
+);
+```
+
+
 <p>Then for gRPC proto:</p>
-<pre><code class="language-python">message Product {
+
+```python
+message Product {
   int32 id = 1;
   string name = 2;
   string description = 3;
@@ -1479,7 +1621,10 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
   string slogan = 6;
   int32 stock = 7;
   google.protobuf.Timestamp created_at = 8;
-}</code></pre>
+}
+```
+
+
 <ul>
 <li><code>int32</code> for <code>id</code> and <code>stock</code> → safe match with PostgreSQL <code>INTEGER</code></li>
 <li><code>string price</code> → because protobuf has <strong>no decimal</strong> type
@@ -1489,7 +1634,9 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
 </ul></li>
 </ul>
 <p>As for OpenAPI, we also use similar data type, so that OpenAPI can collaborate with gRPC very well.</p>
-<pre><code class="language-python">    Product:
+
+```python
+    Product:
       type: object
       properties:
         id:
@@ -1497,32 +1644,35 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
           example: 1
         name:
           type: string
-          example: &quot;Laptop&quot;
+          example: "Laptop"
         description:
           type: string
-          example: &quot;A powerful laptop&quot;
+          example: "A powerful laptop"
         category:
           type: string
-          example: &quot;Electronics&quot;
+          example: "Electronics"
         price:
           type: string
-          example: &quot;999.99&quot;
+          example: "999.99"
         slogan:
           type: string
-          example: &quot;Fast and Light&quot;
+          example: "Fast and Light"
         stock:
           type: integer
           example: 10
         created_at:
           type: string
           format: date-time
-          example: &quot;2025-11-13T12:00:00Z&quot;
+          example: "2025-11-13T12:00:00Z"
       required:
         - id
         - name
         - price
         - stock
-        - created_at</code></pre>
+        - created_at
+```
+
+
 <p>This is a simple summary of our example.</p>
 <table>
 <thead>
@@ -1575,7 +1725,9 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
 <h2>6. gRPC verification</h2>
 <p>In this section we try to do gRPC verification just like things in our lab.</p>
 <p>We try to print out the Hex strings:</p>
-<pre><code class="language-python">    try:
+
+```python
+    try:
         resp = stub.ListProducts(req)
     except:
         pass
@@ -1585,34 +1737,54 @@ the API returns <strong>401 Unauthorized</strong> with a JSON error body.
     print(res2, flush=True)
 
     import binascii
-    hex_str = binascii.hexlify(res2).decode(&quot;ascii&quot;)
-    print(&quot;Hexadecimal representation of the gRPC response:&quot;, flush=True)
-    print(hex_str, flush=True)</code></pre>
+    hex_str = binascii.hexlify(res2).decode("ascii")
+    print("Hexadecimal representation of the gRPC response:", flush=True)
+    print(hex_str, flush=True)
+```
+
+
 <p>Here is the code:
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-015-75a7d773012b.webp" alt="image.png" /></p>
 <p>So this is our message, and our encrypted code:</p>
-<pre><code class="language-bash">id: 1
-name: &quot;SUSTech Hoodie&quot;
-description: &quot;🧥 A cozy, stylish hoodie featuring the official SUSTech logo, perfect for showing school spirit.&quot;
-category: &quot;Apparel&quot;
+
+```bash
+id: 1
+name: "SUSTech Hoodie"
+description: "🧥 A cozy, stylish hoodie featuring the official SUSTech logo, perfect for showing school spirit."
+category: "Apparel"
 price: 49.99
-slogan: &quot;Stay warm, stay proud!&quot;
+slogan: "Stay warm, stay proud!"
 created_at {
   seconds: 1762097620
   nanos: 871732000
-}</code></pre>
+}
+```
+
+
 <p>JSON length: 289</p>
 <p>Serialized gRPC response as bytes:</p>
-<pre><code class="language-cpp">b&#039;\x08\x01\x12\x0eSUSTech Hoodie\x1ac\xf0\x9f\xa7\xa5 A cozy, stylish hoodie featuring the official SUSTech logo, perfect for showing school spirit.&quot;\x07Apparel)\x1f\x85\xebQ\xb8\xfeH@2\x16Stay warm, stay proud!B\x0c\x08\xd4\xf3\x9d\xc8\x06\x10\xa0\xa6\xd6\x9f\x03&#039;</code></pre>
+
+```cpp
+b'\x08\x01\x12\x0eSUSTech Hoodie\x1ac\xf0\x9f\xa7\xa5 A cozy, stylish hoodie featuring the official SUSTech logo, perfect for showing school spirit."\x07Apparel)\x1f\x85\xebQ\xb8\xfeH@2\x16Stay warm, stay proud!B\x0c\x08\xd4\xf3\x9d\xc8\x06\x10\xa0\xa6\xd6\x9f\x03'
+```
+
+
 <p>Hexadecimal representation of the gRPC response:</p>
-<pre><code class="language-cpp">0801120e5355535465636820486f6f6469651a63f09fa7a5204120636f7a792c207374796c69736820686f6f64696520666561747572696e6720746865206f6666696369616c2053555354656368206c6f676f2c207065726665637420666f722073686f77696e67207363686f6f6c207370697269742e22074170706172656c291f85eb51b8fe4840321653746179207761726d2c20737461792070726f756421420c08d4f39dc80610a0a6d69f03</code></pre>
+
+```cpp
+0801120e5355535465636820486f6f6469651a63f09fa7a5204120636f7a792c207374796c69736820686f6f64696520666561747572696e6720746865206f6666696369616c2053555354656368206c6f676f2c207065726665637420666f722073686f77696e67207363686f6f6c207370697269742e22074170706172656c291f85eb51b8fe4840321653746179207761726d2c20737461792070726f756421420c08d4f39dc80610a0a6d69f03
+```
+
+
 <p>That's 175 byte</p>
 <p>--- Size Comparison ---
 Protobuf  : 175 bytes
 JSON      : 289 bytes
 Ratio     : 0.606</p>
 <p>We can use following code to generate decode result:</p>
-<pre><code class="language-python">import binascii
+
+```python
+import binascii
 
 # ------------------------------
 # Wire type constants
@@ -1630,8 +1802,8 @@ def read_varint(buffer, index):
     while True:
         b = buffer[index]
         index += 1
-        result |= (b &amp; 0x7F) &lt;&lt; shift
-        if not (b &amp; 0x80):
+        result |= (b & 0x7F) << shift
+        if not (b & 0x80):
             break
         shift += 7
     return result, index
@@ -1642,7 +1814,7 @@ def read_varint(buffer, index):
 import struct
 def read_64bit(buffer, index):
     data = buffer[index:index+8]
-    value = struct.unpack(&quot;&lt;d&quot;, data)[0]  # little-endian double
+    value = struct.unpack("<d", data)[0]  # little-endian double
     return value, index + 8
 
 # ------------------------------
@@ -1650,11 +1822,11 @@ def read_64bit(buffer, index):
 # ------------------------------
 def parse_message(buffer, index, end):
     fields = {}
-    while index &lt; end:
+    while index < end:
         # Decode tag
         tag, index = read_varint(buffer, index)
-        field_number = tag &gt;&gt; 3
-        wire_type = tag &amp; 0x07
+        field_number = tag >> 3
+        wire_type = tag & 0x07
 
         # Decode by wire type
         if wire_type == WIRE_VARINT:
@@ -1675,11 +1847,11 @@ def parse_message(buffer, index, end):
                 nested = parse_message(value_bytes, 0, len(value_bytes))
                 value = nested
             except Exception:
-                # Otherwise it&#039;s string
-                value = value_bytes.decode(&quot;utf-8&quot;)
+                # Otherwise it's string
+                value = value_bytes.decode("utf-8")
 
         else:
-            raise Exception(f&quot;Unsupported wire type: {wire_type}&quot;)
+            raise Exception(f"Unsupported wire type: {wire_type}")
 
         # Store field
         fields.setdefault(field_number, []).append(value)
@@ -1691,7 +1863,7 @@ def parse_message(buffer, index, end):
 # ------------------------------
 def manual_parse(hex_data):
     raw = binascii.unhexlify(hex_data)
-    print(f&quot;Input bytes length: {len(raw)}&quot;)
+    print(f"Input bytes length: {len(raw)}")
 
     decoded = parse_message(raw, 0, len(raw))
     return decoded
@@ -1699,23 +1871,26 @@ def manual_parse(hex_data):
 # ------------------------------
 # Test with your data
 # ------------------------------
-if __name__ == &quot;__main__&quot;:
+if __name__ == "__main__":
     hex_data = (
-        &quot;0801120e5355535465636820486f6f6469651a63f09fa7a5204120636f7a792c2073&quot;
-        &quot;74796c69736820686f6f64696520666561747572696e6720746865206f6666696369&quot;
-        &quot;616c2053555354656368206c6f676f2c207065726665637420666f722073686f7769&quot;
-        &quot;6e67207363686f6f6c207370697269742e22074170706172656c291f85eb51b8fe48&quot;
-        &quot;40321653746179207761726d2c20737461792070726f756421420c08d4f39dc80610&quot;
-        &quot;a0a6d69f03&quot;
+        "0801120e5355535465636820486f6f6469651a63f09fa7a5204120636f7a792c2073"
+        "74796c69736820686f6f64696520666561747572696e6720746865206f6666696369"
+        "616c2053555354656368206c6f676f2c207065726665637420666f722073686f7769"
+        "6e67207363686f6f6c207370697269742e22074170706172656c291f85eb51b8fe48"
+        "40321653746179207761726d2c20737461792070726f756421420c08d4f39dc80610"
+        "a0a6d69f03"
     )
 
     msg = manual_parse(hex_data)
 
-    print(&quot;\nDecoded fields:&quot;)
+    print("\nDecoded fields:")
     for field, values in msg.items():
-        print(f&quot;Field {field}:&quot;)
+        print(f"Field {field}:")
         for v in values:
-            print(&quot;   &quot;, v)</code></pre>
+            print("   ", v)
+```
+
+
 <p>Then we can get the result:
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-016-915f3aec11c6.webp" alt="image.png" /></p>
 <h2>7. client-side streaming gRPC</h2>
@@ -1726,23 +1901,28 @@ if __name__ == &quot;__main__&quot;:
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-018-e1e8ce288b9c.webp" alt="image.png" /></p>
 <h3>1. Client Implementation (API Service)</h3>
 <p>On the client side, we implement a helper function <code>send_logs(logs)</code>:</p>
-<pre><code class="language-python">def send_logs(logs):
+
+```python
+def send_logs(logs):
     stub = get_logging_stub()
-    INSTANCE_NAME = os.getenv(&quot;INSTANCE_NAME&quot;, &quot;unknown&quot;)
+    INSTANCE_NAME = os.getenv("INSTANCE_NAME", "unknown")
 
     def gen():
         for log in logs:
             yield logging_pb2.LogMessage(
                 service_name=INSTANCE_NAME,
-                level=log.get(&quot;level&quot;, &quot;INFO&quot;),
-                path=log.get(&quot;path&quot;, &quot;&quot;),
-                method=log.get(&quot;method&quot;, &quot;&quot;),
-                user_sid=log.get(&quot;user_sid&quot;, &quot;&quot;),
-                message=log.get(&quot;message&quot;, &quot;&quot;),
+                level=log.get("level", "INFO"),
+                path=log.get("path", ""),
+                method=log.get("method", ""),
+                user_sid=log.get("user_sid", ""),
+                message=log.get("message", ""),
                 timestamp_ms=int(time.time() * 1000)
             )
 
-    return stub.StreamLogs(gen())</code></pre>
+    return stub.StreamLogs(gen())
+```
+
+
 <p>Here:</p>
 <ul>
 <li><code>get_logging_stub()</code> creates (and reuses) a gRPC channel and a <code>LoggingServiceStub</code> bound to <code>LOGGING_ADDR</code>.</li>
@@ -1757,7 +1937,9 @@ if __name__ == &quot;__main__&quot;:
 <p>We then call <code>stub.StreamLogs(gen())</code>. This passes the generator <code>gen()</code> as the <code>request_iterator</code> for the <code>StreamLogs</code> RPC. The RPC is <strong>client-side streaming</strong>: multiple <code>LogMessage</code> instances are sent over a single RPC call, and the server returns a <code>LogSummary</code> only after the stream is closed.</p>
 <h3>2. Server Implementation (Logging Service)</h3>
 <p>On the server side, we implement the <code>LoggingService</code> as follows:</p>
-<pre><code class="language-python">class LoggingService(logging_pb2_grpc.LoggingServiceServicer):
+
+```python
+class LoggingService(logging_pb2_grpc.LoggingServiceServicer):
     def __init__(self, publisher):
         self.publisher = publisher
 
@@ -1765,13 +1947,13 @@ if __name__ == &quot;__main__&quot;:
         count = 0
         for req in request_iterator:
             payload = {
-                &quot;service_name&quot;: req.service_name,
-                &quot;level&quot;: req.level,
-                &quot;path&quot;: req.path,
-                &quot;method&quot;: req.method,
-                &quot;user_sid&quot;: req.user_sid,
-                &quot;message&quot;: req.message,
-                &quot;timestamp_ms&quot;: req.timestamp_ms
+                "service_name": req.service_name,
+                "level": req.level,
+                "path": req.path,
+                "method": req.method,
+                "user_sid": req.user_sid,
+                "message": req.message,
+                "timestamp_ms": req.timestamp_ms
             }
             try:
                 self.publisher.publish(
@@ -1781,10 +1963,13 @@ if __name__ == &quot;__main__&quot;:
                 )
                 count += 1
             except Exception as e:
-                LOGGER.error(&quot;Publish fail: %s&quot;, e)
+                LOGGER.error("Publish fail: %s", e)
 
-        LOGGER.info(&quot;Received %d logs&quot;, count)
-        return logging_pb2.LogSummary(count=count)</code></pre>
+        LOGGER.info("Received %d logs", count)
+        return logging_pb2.LogSummary(count=count)
+```
+
+
 <p>Key points:</p>
 <ul>
 <li><code>request_iterator</code> is the server-side view of the client stream. Each time the client’s generator <code>gen()</code> yields a <code>LogMessage</code>, the <code>for req in request_iterator</code> loop receives it.</li>
@@ -1830,7 +2015,9 @@ Configure Logging Service ↔ Kafka: port 9092</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-001-76dc28cf36ad.webp" alt="image.png|600" /></p>
 <p>Inside the network, I use service names as hostnames (e.g., postgres:5432, db_service:50051, logging_service:50052, kafka:9092). I pass these endpoints into the containers via environment variables such as DB_HOST=postgres, DB_ADDR=db_service:50051, and KAFKA_BOOTSTRAP_SERVERS=kafka:9092. </p>
 <p>The API Service connects to the DB Service and Logging Service via gRPC over these internal addresses, and the DB/Logging services connect to PostgreSQL and Kafka in the same way. For external access, I only expose the necessary ports (e.g., NGINX at localhost:8080 and Kafka at localhost:9092) to the host. </p>
-<pre><code class="language-cpp">services:
+
+```cpp
+services:
   # database
   postgres:
     image: postgres:17
@@ -1841,7 +2028,7 @@ Configure Logging Service ↔ Kafka: port 9092</p>
       POSTGRES_PASSWORD: dncc
       POSTGRES_DB: goodsstore
     ports:
-      - &quot;5432:5432&quot; # Expose PostgreSQL to &quot;local:container&quot;
+      - "5432:5432" # Expose PostgreSQL to "local:container"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./db-init:/docker-entrypoint-initdb.d
@@ -1856,8 +2043,8 @@ Configure Logging Service ↔ Kafka: port 9092</p>
     ...
     ...
     ports:
-      - &quot;9092:9092&quot; # For internal Docker use
-      - &quot;9093:9093&quot; # For external access
+      - "9092:9092" # For internal Docker use
+      - "9093:9093" # For external access
     ...
 
   kafka-topic-creator:
@@ -1865,13 +2052,18 @@ Configure Logging Service ↔ Kafka: port 9092</p>
     depends_on:
       - kafka
     # This helper should not restart automatically after it finishes
-    restart: &quot;no&quot;
-    entrypoint: &gt;
-      bash -c &quot;
+    restart: "no"
+    entrypoint: >
+      bash -c "
       /bin/kafka-topics --create --topic log-channel --bootstrap-server kafka:9092 --partitions 1 --replication-factor 1;
-      &quot;</code></pre>
+      "
+```
+
+
 <p>For our implementation</p>
-<pre><code class="language-cpp">  ##### YOUR SERVICES GO BELOW THIS LINE #####
+
+```cpp
+  ##### YOUR SERVICES GO BELOW THIS LINE #####
 
   db_service:
     build: ./src/db_service
@@ -1879,7 +2071,7 @@ Configure Logging Service ↔ Kafka: port 9092</p>
     depends_on:
       - postgres
     environment:
-      POSTGRES_DSN: &quot;dbname=goodsstore user=dncc password=dncc host=postgres port=5432&quot;
+      POSTGRES_DSN: "dbname=goodsstore user=dncc password=dncc host=postgres port=5432"
 
     # ---------- API 副本 ----------
   api1:
@@ -1920,7 +2112,7 @@ Configure Logging Service ↔ Kafka: port 9092</p>
       - api1
       - api2
     ports:
-      - &quot;8080:80&quot;       # external access http://localhost:8080 -&gt; NGINX
+      - "8080:80"       # external access http://localhost:8080 -> NGINX
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
@@ -1939,27 +2131,37 @@ Configure Logging Service ↔ Kafka: port 9092</p>
       - KAFKA_TOPIC=api-logs
     # internal gRPC
     ports:
-      - &quot;50052:50052&quot;
+      - "50052:50052"
     networks:
       - default
 
 volumes:
   pg_data: # A placeholder volume without any configuration
-</code></pre>
+
+```
+
+
 <p>NGINX:</p>
-<pre><code class="language-cpp">services:
+
+```cpp
+services:
   nginx:
     image: nginx:latest
     container_name: nginx
     ports:
-      - &quot;8080:80&quot;    # host:8080 -&gt; nginx:80
+      - "8080:80"    # host:8080 -> nginx:80
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - api1
-      - api2</code></pre>
+      - api2
+```
+
+
 <p>And inside <code>nginx.conf</code>:</p>
-<pre><code class="language-nginx">http {
+
+```nginx
+http {
     upstream api_backend {
         server api1:8080;
         server api2:8080;
@@ -1971,7 +2173,10 @@ volumes:
             proxy_pass http://api_backend;
         }
     }
-}</code></pre>
+}
+```
+
+
 <p>NGINX reaches the API instances using api1 and api2 service names, again via the same Docker network.</p>
 <p>From outside, I only expose NGINX:</p>
 <p>User → <a href="http://localhost:8080">http://localhost:8080</a>
@@ -1997,10 +2202,15 @@ NGINX → api1:8080, api2:8080 inside Docker</p>
 <p>Get orders:
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-025-5b36d9db7b4f.webp" alt="image.png|600" /></p>
 <p>Place Order</p>
-<pre><code>{
-  &quot;product_id&quot;: 2,
-  &quot;quantity&quot;: 2
-}</code></pre>
+
+```text
+{
+  "product_id": 2,
+  "quantity": 2
+}
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-026-75cd2c06fec8.webp" alt="image.png|600" /></p>
 <p>The order id is 256.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-027-fd698b74650d.webp" alt="image.png|600" /></p>
@@ -2018,14 +2228,24 @@ PATCH /user/me
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-032-ac1129f877fc.webp" alt="image.png|500" /></p>
 <h3>Kafka topic</h3>
 <p>run</p>
-<pre><code class="language-bash">docker exec -it kafka kafka-console-consumer     --bootstrap-server localhost:9092     --topic api-logs     --from-beginning</code></pre>
+
+```bash
+docker exec -it kafka kafka-console-consumer     --bootstrap-server localhost:9092     --topic api-logs     --from-beginning
+```
+
+
 <p>we can see the log from admin side.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-033-0e59d63ecc20.webp" alt="image.png|600" /></p>
 <h3>QPS Benchmark</h3>
 <p>we use <code>hey</code> to benmark our APIs.</p>
-<pre><code>sudo apt  install hey
+
+```text
+sudo apt  install hey
 # Run the testing
-hey -n 2000 -c 50 http://localhost:8080/products</code></pre>
+hey -n 2000 -c 50 http://localhost:8080/products
+```
+
+
 <p>2000 means we request 2000 times, while 50 means 50 queries at one time.</p>
 <p>There will be several info we can get to see if our API is fast enough, and what's the bottleneck:</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/a-simple-merch-store-backend-distributed-and-cloud-computing-assignment-2/body-034-3156d8413b06.webp" alt="image.png|700" /></p>

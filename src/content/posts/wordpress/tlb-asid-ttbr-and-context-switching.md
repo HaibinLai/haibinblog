@@ -164,14 +164,24 @@ ARM 系统在虚拟地址到物理地址的转换过程中，会考虑到 ASID�
 <p>根据 ARM 架构版本，<code>TLBI</code> 指令有不同的具体格式：</p>
 <ul>
 <li><strong>ARMv7 和 ARMv8 的 <code>TLBI</code> 指令</strong>：
-<pre><code class="language-assembly">TLBI <operation> <target></code></pre>
+
+```asm
+TLBI <operation> <target>
+```
+
+
 <ul>
 <li><code>&lt;operation&gt;</code>: 指定无效化的方式，比如无效化所有条目、按 ASID 无效化、按虚拟地址无效化等。</li>
 <li><code>&lt;target&gt;</code>: 指定目标，如 <code>ASID</code> 或 <code>ALL</code> 等。</li>
 </ul></li>
 </ul>
 <p>对于 <strong>按 ASID 无效化</strong>，我们通常会看到类似的指令：</p>
-<pre><code class="language-assembly">TLBI ASID, &lt;ASID_value&gt;</code></pre>
+
+```asm
+TLBI ASID, <ASID_value>
+```
+
+
 <p>这条指令将会使所有 TLB 条目中 <strong>ASID 不匹配</strong> 的条目失效。即，当前进程的 TLB 条目会被保留，而其他进程的 TLB 条目将被清除。</p>
 <hr />
 <p>在 ARM 架构中，<strong>新的进程不能直接访问 TLB 中属于其他 ASID 的数据</strong>，这是因为 TLB 中的条目是按照 <strong>ASID（Address Space Identifier）</strong> 来隔离的。每个进程都有自己的 ASID，用来标识其独立的虚拟地址空间。当进程切换时，操作系统会确保 TLB 中的条目仅包含当前进程的虚拟地址到物理地址的映射，而其他进程的 TLB 条目会被标记为无效，以避免地址空间之间的混淆。</p>

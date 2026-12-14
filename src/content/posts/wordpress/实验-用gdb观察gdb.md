@@ -28,62 +28,79 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <h2>how gdb was made?</h2>
 <p>If you know <code>ptrace</code> well, you can skip to next section!</p>
 <p><code>ptrace</code> is a great syscall, it can provide many infomation that we want for a process in Linux, and gdb was built upon it. Here I make a simple program</p>
-<pre><code class="language-C">#include &lt;stdio.h&gt;
-#include &lt;stdlib.h&gt;
-#include &lt;sys/ptrace.h&gt;
-#include &lt;sys/wait.h&gt;
-#include &lt;unistd.h&gt;
-#include &lt;sys/user.h&gt;
-#include &lt;sys/reg.h&gt;
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/ptrace.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <sys/user.h>
+#include <sys/reg.h>
 
 int main() {
 
     pid_t child_pid = fork();
 
     if (child_pid == 0) {
-        printf(&quot;Child process starting &#039;aaa&#039;...\n&quot;);
+        printf("Child process starting 'aaa'...\n");
         ptrace(PTRACE_TRACEME, 0, NULL, NULL);
-        execl(&quot;./pTrace&quot;, &quot;pTrace&quot;, NULL);
-        perror(&quot;execl failed&quot;);
+        execl("./pTrace", "pTrace", NULL);
+        perror("execl failed");
         exit(EXIT_FAILURE);
     } else {
         int status;
-        waitpid(child_pid, &amp;status, 0);
+        waitpid(child_pid, &status, 0);
         while (1) {
             if (WIFEXITED(status)) {
-                printf(&quot;Child process terminated normally.\n&quot;);
+                printf("Child process terminated normally.\n");
                 break;
             }
             long rax = ptrace(PTRACE_PEEKUSER, child_pid, 8 * RAX, NULL);
             if (rax == -1) {
-                perror(&quot;ptrace failed&quot;);
+                perror("ptrace failed");
                 break;
             }
-            printf(&quot;Child process RAX register value: %lx\n&quot;, rax);
+            printf("Child process RAX register value: %lx\n", rax);
 
             ptrace(PTRACE_CONT, child_pid, NULL, NULL);
-            waitpid(child_pid, &amp;status, 0);
+            waitpid(child_pid, &status, 0);
         }
         ptrace(PTRACE_DETACH, child_pid, NULL, NULL);
-        waitpid(child_pid, &amp;status, 0);
+        waitpid(child_pid, &status, 0);
     }
     return 0;
-}</code></pre>
+}
+```
+
+
 <p>⚠️upload failed, check dev console</p>
 <p>⚠️upload failed, check dev console
 ⚠️upload failed, check dev console</p>
 <p>下载：
 lib</p>
-<pre><code class="language-bash">wget https://gcc.gnu.org/pub/gcc/infrastructure/mpfr-4.1.0.tar.bz2
+
+```bash
+wget https://gcc.gnu.org/pub/gcc/infrastructure/mpfr-4.1.0.tar.bz2
 wget https://gcc.gnu.org/pub/gcc/infrastructure/gmp-6.2.1.tar.bz2
-wget https://gcc.gnu.org/pub/gcc/infrastructure/mpc-1.2.1.tar.gz</code></pre>
+wget https://gcc.gnu.org/pub/gcc/infrastructure/mpc-1.2.1.tar.gz
+```
+
+
 <p>gdb
 <a href="https://ftp.gnu.org/gnu/gdb/">Index of /gnu/gdb</a></p>
-<pre><code class="language-bash">wget https://ftp.gnu.org/gnu/gdb/gdb-15.2.tar.xz</code></pre>
+
+```bash
+wget https://ftp.gnu.org/gnu/gdb/gdb-15.2.tar.xz
+```
+
+
 <p>编译：</p>
 <p>gmp</p>
 <p>位置：</p>
-<pre><code>/home/haibin/experiment/GMP/install
+
+```text
+/home/haibin/experiment/GMP/install
 
 1.
     ./configure --prefix=$(pwd)
@@ -91,11 +108,21 @@ wget https://gcc.gnu.org/pub/gcc/infrastructure/mpc-1.2.1.tar.gz</code></pre>
 
 2. make
 
-3. make install</code></pre>
+3. make install
+```
+
+
 <p>mpfr</p>
-<pre><code class="language-bash">./configure --prefix=$(pwd) --with-gmp-include=/home/haibin/experiment/gmp-6.2.1/include --with-gmp-lib=/home/haibin/experiment/gmp-6.2.1/lib</code></pre>
+
+```bash
+./configure --prefix=$(pwd) --with-gmp-include=/home/haibin/experiment/gmp-6.2.1/include --with-gmp-lib=/home/haibin/experiment/gmp-6.2.1/lib
+```
+
+
 <p>mpc</p>
-<pre><code class="language-bash">tar -xvzf mpc-1.2.1.tar.gz
+
+```bash
+tar -xvzf mpc-1.2.1.tar.gz
 cd mpc-1.2.1/
 
 ./configure --prefix=$(pwd) \
@@ -105,17 +132,37 @@ cd mpc-1.2.1/
     --with-mpfr-lib=/home/haibin/experiment/mpfr-4.1.0/lib \
 
 make
-make install</code></pre>
-<pre><code>export LD_LIBRARY_PATH=$(pwd)/gmp-6.2.1/lib:$(pwd)/mpfr-4.1.0/lib:$(pwd)/mpc-1.2.1/lib:$LD_LIBRARY_PATH</code></pre>
+make install
+```
+
+
+
+```text
+export LD_LIBRARY_PATH=$(pwd)/gmp-6.2.1/lib:$(pwd)/mpfr-4.1.0/lib:$(pwd)/mpc-1.2.1/lib:$LD_LIBRARY_PATH
+```
+
+
 <p>编译好这些lib后，我们可以编译自己的gdb</p>
-<pre><code class="language-bash">./configure --with-gmp=/home/haibin/experiment/gmp-6.2.1/ --with-mpfr=/home/haibin/experiment/mpfr-4.1.0</code></pre>
+
+```bash
+./configure --with-gmp=/home/haibin/experiment/gmp-6.2.1/ --with-mpfr=/home/haibin/experiment/mpfr-4.1.0
+```
+
+
 <p>随后，</p>
-<pre><code class="language-bash">./
-gdb ./gdb</code></pre>
-<pre><code>2316    in rtld.c
+
+```bash
+./
+gdb ./gdb
+```
+
+
+
+```text
+2316    in rtld.c
 (gdb) n 500
 [Thread debugging using libthread_db enabled]
-Using host libthread_db library &quot;/lib/x86_64-linux-gnu/libthread_db.so.1&quot;.
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
 Single stepping until exit from function _dl_start_user,
 which has no line number information.
 Cannot find bounds of current function
@@ -132,20 +179,23 @@ Continuing.
 [Detaching after vfork from child process 1011434]
 GNU gdb (Ubuntu 9.2-0ubuntu1~20.04.2) 9.2
 Copyright (C) 2020 Free Software Foundation, Inc.
-License GPLv3+: GNU GPL version 3 or later &lt;http://gnu.org/licenses/gpl.html&gt;
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
 This is free software: you are free to change and redistribute it.
 There is NO WARRANTY, to the extent permitted by law.
-Type &quot;show copying&quot; and &quot;show warranty&quot; for details.
-This GDB was configured as &quot;x86_64-linux-gnu&quot;.
-Type &quot;show configuration&quot; for configuration details.
+Type "show copying" and "show warranty" for details.
+This GDB was configured as "x86_64-linux-gnu".
+Type "show configuration" for configuration details.
 For bug reporting instructions, please see:
-&lt;http://www.gnu.org/software/gdb/bugs/&gt;.
+<http://www.gnu.org/software/gdb/bugs/>.
 Find the GDB manual and other documentation resources online at:
-    &lt;http://www.gnu.org/software/gdb/documentation/&gt;.
+    <http://www.gnu.org/software/gdb/documentation/>.
 
-For help, type &quot;help&quot;.
-Type &quot;apropos word&quot; to search for commands related to &quot;word&quot;.
-(gdb) </code></pre>
+For help, type "help".
+Type "apropos word" to search for commands related to "word".
+(gdb) 
+```
+
+
 <p>⚠️upload failed, check dev console
 ⚠️upload failed, check dev console
 ⚠️upload failed, check dev console</p>

@@ -104,23 +104,30 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-
 <p>在进行了3-4次测试后，将数据导入至计算机进行处理，具体流程如下。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-019-939028cb1484.webp" alt="" /></p>
 <p>1.使用Python等程序将ndax数据转化为csv格式。</p>
-<pre><code class="language-python">import NewareNDA
 
-df = NewareNDA.read(&#039;Data.ndax&#039;)
+```python
+import NewareNDA
+
+df = NewareNDA.read('Data.ndax')
 print(df)
 
 # save df into csv:
 import numpy as np
 
 # Open the file in append mode
-with open(&quot;output.csv&quot;, &quot;a&quot;) as csv_file:
+with open("output.csv", "a") as csv_file:
     # Create a NumPy array with the new data
     new_data = np.array(df)
     # Append the data to the file
-    np.savetxt(csv_file, new_data, delimiter=&quot;,&quot;, fmt=&quot;%s&quot;)</code></pre>
+    np.savetxt(csv_file, new_data, delimiter=",", fmt="%s")
+```
+
+
 <p>2.将csv数据汇入MATLAB数据分析软件。</p>
-<pre><code class="language-python">% 读取表格数据
-tableData = readtable(&#039;postgres_public_battsingle.csv&#039;);
+
+```python
+% 读取表格数据
+tableData = readtable('postgres_public_battsingle.csv');
 
 % 将第一列数据转换为向量
 voltage = tableData(:, 1).Variables;
@@ -134,13 +141,16 @@ in_res = ones(8439, 1) * 0.01;
 
 n = 8439
 v_T = linspace(276, 293, n);
-v_T = v_T&#039;
+v_T = v_T'
 
 A = linspace(1,8439,n);
-A = A&#039;;
+A = A';
 
 R_up = linspace(0.01,2,n);
-R_up = R_up&#039;</code></pre>
+R_up = R_up'
+```
+
+
 <p>3.使用MATLAB Data Cleaner软件包检查导入的数据是否有残缺或断片。随后输出电池数据，即可为测试数据进行分析。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-020-ad524cf3b88c.webp" alt="" /></p>
 <h3>单块电池放电数学建模与SOC估计</h3>
@@ -198,7 +208,9 @@ R_up = R_up&#039;</code></pre>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-025-aa315fee5aa2.webp" alt="" /></p>
 <p>针对特定的方程dv/dt = C - kv，我们给定初始值C、k，随后使用计算机描绘出该初始模拟曲线。随后进行特征点采样，将对应的模拟数据点与电池实验所得的数据点做差，并求和，得到拟合的残差函数。如果该残差函数数值越小，所拟合的微分方程便与原数据点越接近，拟合的效果就越好。因此，我们在这之中使用非线性优化器进行优化，直到输出一个拟合的比较完善的方程。</p>
 <p>在实践中，我们参考文献[3]进行程序设计。不断优化得到最接近的ode微分方程曲线。</p>
-<pre><code class="language-python">voltage_data = voltage
+
+```python
+voltage_data = voltage
 voltage_data = voltage(500:5500);
 
 k1 = 8.169934640522876e-5
@@ -218,14 +230,14 @@ lb = [0];  % 下界
 ub = [0.011];  % 上界
 
 % 使用 lsqnonlin 进行优化
-options = optimoptions(&#039;lsqnonlin&#039;, &#039;Display&#039;, &#039;iter&#039;);
+options = optimoptions('lsqnonlin', 'Display', 'iter');
 opt_params = lsqnonlin(residuals, initial_guess, lb, ub, options);
 
 % 输出优化结果
 A_opt = opt_params(1);
 %k_opt = opt_params(2);
-disp([&#039;优化后的参数 A_opt = &#039;, num2str(A_opt)]);
-%disp([&#039;优化后的参数 k_opt = &#039;, num2str(k_opt)]);
+disp(['优化后的参数 A_opt = ', num2str(A_opt)]);
+%disp(['优化后的参数 k_opt = ', num2str(k_opt)]);
 
 % 获得了优化后的参数
 k_opt = k1
@@ -235,19 +247,27 @@ ode_model = @(t, v, C) C - k1 * v;
 tdata = 1:length(voltage_data);
 
 % 使用最优参数求解微分方程模型，得到预测的电压数据
-[t, predicted_voltage] = ode45(@(t, v) ode_model(t, v, A_opt), tdata, voltage_data(1));</code></pre>
+[t, predicted_voltage] = ode45(@(t, v) ode_model(t, v, A_opt), tdata, voltage_data(1));
+```
+
+
 <p>随后，我们进行数据可视化。</p>
-<pre><code class="language-python">% 绘制原始数据、优化模型预测和它们的对比图像
+
+```python
+% 绘制原始数据、优化模型预测和它们的对比图像
 figure;
-plot(tdata, voltage_data, &#039;b-&#039;, &#039;LineWidth&#039;, 2);  % 原始数据
+plot(tdata, voltage_data, 'b-', 'LineWidth', 2);  % 原始数据
 hold on;
-plot(t, predicted_voltage, &#039;r--&#039;, &#039;LineWidth&#039;, 2);  % 预测数据
+plot(t, predicted_voltage, 'r--', 'LineWidth', 2);  % 预测数据
 hold off;
-xlabel(&#039;Step&#039;);
-ylabel(&#039;OCV&#039;);
-title(&#039;原始数据与优化模型预测&#039;);
-legend(&#039;原始数据&#039;, &#039;ode预测&#039;);
-grid on;</code></pre>
+xlabel('Step');
+ylabel('OCV');
+title('原始数据与优化模型预测');
+legend('原始数据', 'ode预测');
+grid on;
+```
+
+
 <p>然而我们发现，在不断的拟合下，预测的方程仍与原始数据有较大差距。这可能说明在电池的放电变化过程中，极化电容及内阻发生了一定的改变，使得其放电电压不再符合常微分方程的形式。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-026-75b185cb03bd.webp" alt="" /></p>
 <h4><strong>基于机器学习决策树回归算法进行电池数据学习与预测</strong></h4>
@@ -470,7 +490,9 @@ grid on;</code></pre>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-068-d15c03d1d18d.webp" alt="" /></p>
 <p>在实际程序设计中，我们使用了两张WiFi芯片将电脑与arduino芯片连接。在小车每跑完一圈后，小车记录外侧传感器检测到轨道的计数，代表小车偏移的程度。如果计数越小，说明小车的轨道偏移程度越小，小车的控制效果越好。小车将其发送到电脑端，电脑端程序运行贝叶斯优化，将新的PID参数发送回小车。小车在更新后，继续运行新的一轮更新，再跑一圈，记录参数，更新。</p>
 <p>下方为电脑端贝叶斯优化程序代码：</p>
-<pre><code class="language-python">import asyncio
+
+```python
+import asyncio
 import threading
 import serial
 from bayes_opt import BayesianOptimization
@@ -484,8 +506,8 @@ try:
     import requests
 except ImportError:
     raise ImportError(
-        &quot;In order to run this example you must have the libraries: &quot; +
-        &quot;`tornado` and `requests` installed.&quot;
+        "In order to run this example you must have the libraries: " +
+        "`tornado` and `requests` installed."
     )
 
 # hyper parameter
@@ -495,17 +517,17 @@ Number_of_iter = 30
 Kappa = 3
 Xi = 1
 
-serial_port = &#039;COM4&#039;
+serial_port = 'COM4'
 
 ser = serial.Serial(serial_port, 9600, timeout=1)  # 根据实际串口号和波特率设置
 
 def black_box_function(P, I, D):
-    &quot;&quot;&quot;Function with unknown internals we wish to maximize.
+    """Function with unknown internals we wish to maximize.
 
     This is just serving as an example, however, for all intents and
     purposes think of the internals of this function, i.e.: the process
     which generates its outputs values, as unknown.
-    &quot;&quot;&quot;
+    """
 
     I = I/100
     P = P/20
@@ -514,42 +536,42 @@ def black_box_function(P, I, D):
     try:
         # Send PID bytes to serial port
         ser.write(pid_bytes)
-        print(f&quot;Sent PID values: P={P}, I={I}, D={D} to serial port {serial_port}&quot;)
+        print(f"Sent PID values: P={P}, I={I}, D={D} to serial port {serial_port}")
     except serial.SerialException as e:
-        print(f&quot;Error writing to serial port: {e}&quot;)
+        print(f"Error writing to serial port: {e}")
 
     answer = 0
 
     try:
         while True:
-            if ser.in_waiting &gt; 0:
+            if ser.in_waiting > 0:
                 data = ser.read(ser.in_waiting)
-                print(&quot;接收到的数据:&quot;, data.decode(&#039;utf-8&#039;))  # 解码为字符串并打印
-                answer = data.decode(&#039;utf-8&#039;)
+                print("接收到的数据:", data.decode('utf-8'))  # 解码为字符串并打印
+                answer = data.decode('utf-8')
     except serial.SerialException as e:
-        print(&quot;串口读取错误:&quot;, e)
+        print("串口读取错误:", e)
 
     return answer
 
 class BayesianOptimizationHandler(RequestHandler):
-    &quot;&quot;&quot;Basic functionality for NLP handlers.&quot;&quot;&quot;
-    PID_para = {&quot;D&quot;: (5,8), &quot;I&quot;: (0, 25), &quot;P&quot;: (0, 20)}
+    """Basic functionality for NLP handlers."""
+    PID_para = {"D": (5,8), "I": (0, 25), "P": (0, 20)}
     _bo = BayesianOptimization(
         f=black_box_function,
         pbounds=PID_para
     )
-    _uf = UtilityFunction(kind=&quot;ucb&quot;, kappa=Kappa, xi=Xi)
+    _uf = UtilityFunction(kind="ucb", kappa=Kappa, xi=Xi)
 
     def post(self):
-        &quot;&quot;&quot;Deal with incoming requests.&quot;&quot;&quot;
+        """Deal with incoming requests."""
         body = tornado.escape.json_decode(self.request.body)
 
         try:
             self._bo.register(
-                params=body[&quot;params&quot;],
-                target=body[&quot;target&quot;],
+                params=body["params"],
+                target=body["target"],
             )
-            print(&quot;BO has registered: {} points.&quot;.format(len(self._bo.space)), end=&quot;\n&quot;)
+            print("BO has registered: {} points.".format(len(self._bo.space)), end="\n")
         except KeyError:
             pass
         finally:
@@ -560,7 +582,7 @@ class BayesianOptimizationHandler(RequestHandler):
 def run_optimization_app():
     asyncio.set_event_loop(asyncio.new_event_loop())
     handlers = [
-        (r&quot;/bayesian_optimization&quot;, BayesianOptimizationHandler),
+        (r"/bayesian_optimization", BayesianOptimizationHandler),
     ]
     server = tornado.httpserver.HTTPServer(
         tornado.web.Application(handlers)
@@ -569,54 +591,54 @@ def run_optimization_app():
     tornado.ioloop.IOLoop.instance().start()
 
 def run_optimizer():
-    name = &quot;PID Optimizer&quot;
+    name = "PID Optimizer"
     # colour = Fore.GREEN
 
     register_data = {}
     max_target = None
     for _ in range(Number_of_iter):
-        status = name + &quot; wants to register: {}.\n&quot;.format(register_data)
+        status = name + " wants to register: {}.\n".format(register_data)
 
         resp = requests.post(
-            url=&quot;http://localhost:9009/bayesian_optimization&quot;,
+            url="http://localhost:9009/bayesian_optimization",
             json=register_data,
         ).json()
         target = black_box_function(**resp)
 
         register_data = {
-            &quot;params&quot;: resp,
-            &quot;target&quot;: target,
+            "params": resp,
+            "target": target,
         }
 
-        if max_target is None or target &gt; max_target:
+        if max_target is None or target > max_target:
             max_target = target
 
-        status += name + &quot; got {} as target.\n&quot;.format(target)
-        status += name + &quot; will to register next: {}.\n&quot;.format(register_data)
-        print(status, end=&quot;\n&quot;)
+        status += name + " got {} as target.\n".format(target)
+        status += name + " will to register next: {}.\n".format(register_data)
+        print(status, end="\n")
 
     global results
     results.append((name, max_target))
-    print(name + &quot; is done!&quot;, end=&quot;\n\n&quot;)
+    print(name + " is done!", end="\n\n")
 
-if __name__ == &quot;__main__&quot;:
+if __name__ == "__main__":
 
-    print(&quot;welcome to bayesian_optimization on PID Control&quot;)
+    print("welcome to bayesian_optimization on PID Control")
 
-    ser.write(b&#039;1&#039;)  # 发送字符 &#039;1&#039;，需要转换为字节类型
+    ser.write(b'1')  # 发送字符 '1'，需要转换为字节类型
 
     try:
         while True:
-            if ser.in_waiting &gt; 0:
+            if ser.in_waiting > 0:
                 data = ser.read(ser.in_waiting)
-                print(&quot;小车匹配成功！&quot;)  # 解码为字符串并打印
-                answer = data.decode(&#039;utf-8&#039;)
+                print("小车匹配成功！")  # 解码为字符串并打印
+                answer = data.decode('utf-8')
     except serial.SerialException as e:
-        print(&quot;串口读取错误:&quot;, e)
+        print("串口读取错误:", e)
 
     ioloop = tornado.ioloop.IOLoop.instance()
     optimizers_config = [
-        {&quot;name&quot;: &quot;PID Optimizer&quot;},
+        {"name": "PID Optimizer"},
     ]
 
     app_thread = threading.Thread(target=run_optimization_app)
@@ -637,11 +659,14 @@ if __name__ == &quot;__main__&quot;:
         optimizer_thread.join()
 
     for result in results:
-        print(result[0], &quot;found a maximum value of: {}&quot;.format(result[1]))
+        print(result[0], "found a maximum value of: {}".format(result[1]))
 
     ioloop.stop()
 
-    ser.close()</code></pre>
+    ser.close()
+```
+
+
 <p>按照之前的经验，我们将KP的搜索空间定义在5到40，KI的搜索空间定义在0-0.5，KP搜索空间定义在0-2。</p>
 <p>最后我们看到贝叶斯优化的路径图：</p>
 <table>
@@ -790,7 +815,9 @@ if __name__ == &quot;__main__&quot;:
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-077-3636431909e5.webp" alt="" /></p>
 <p>可以从上图中看到，在测试中，小车的失效压力约为1700N，挠度约为7.2mm，承压为0.1684 MPa。小车的平均刚度为236.11N/mm。</p>
 <p>我们使用MATLAB对实验所得的形变图像进行求导，使用数值微分的方法来求出数据图像的导数，即切线模量（在弹性极限内，应力与应变的比值）：</p>
-<pre><code class="language-python">% 示例数据
+
+```python
+% 示例数据
 x = Untitled.VarName1; % 形变数据
 y = Untitled.VarName2; % 压力数据
 
@@ -799,25 +826,28 @@ dy_dx = gradient(y, x);  % 使用 gradient 函数计算导数
 
 % 过滤导数数据，将大于 5000 的值设置为 NaN
 threshold = 5000;
-dy_dx(dy_dx &gt; threshold) = NaN;
-dy_dx(dy_dx &lt; -threshold) = NaN;
+dy_dx(dy_dx > threshold) = NaN;
+dy_dx(dy_dx < -threshold) = NaN;
 
 % 绘制原始数据
 figure;
 subplot(2, 1, 1);        % 创建 2x1 网格的第一个子图
-plot(x, y, &#039;-b&#039;, &#039;LineWidth&#039;, 1.5);
-title(&#039;Original Data&#039;);
-xlabel(&#039;x&#039;);
-ylabel(&#039;y&#039;);
+plot(x, y, '-b', 'LineWidth', 1.5);
+title('Original Data');
+xlabel('x');
+ylabel('y');
 grid on;
 
 % 绘制导数
 subplot(2, 1, 2);        % 创建 2x1 网格的第二个子图
-plot(x, dy_dx, &#039;-r&#039;, &#039;LineWidth&#039;, 1.5);
-title(&#039;Derivative of Data&#039;);
-xlabel(&#039;x&#039;);
-ylabel(&#039;dy/dx&#039;);
-grid on;</code></pre>
+plot(x, dy_dx, '-r', 'LineWidth', 1.5);
+title('Derivative of Data');
+xlabel('x');
+ylabel('dy/dx');
+grid on;
+```
+
+
 <p>得到我们形变曲线的瞬时变化率随形变深度的图像，即小车的形变弹性模量随形变深度的变化曲线（下图红色线）。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/%E7%B3%BB%E7%BB%9F%E7%BB%BC%E5%90%88%E8%AE%BE%E8%AE%A1-%E6%99%BA%E8%83%BD%E7%94%B5%E6%B1%A0%E5%B0%8F%E8%BD%A6-final-report/body-078-c2156228abd9.webp" alt="" /></p>
 <p>可以看的，在测试机器压入约x=0.9mm后，液压机开始接触小车结构，弹性模量快速上升，在x=1.37mm左右达到峰值359N/mm，随后弹性模量逐步稳定下降，在x=7.8mm处下降到107N/mm，对应承压约为1620N，随后弹性模量出现断裂式下滑，而承压曲线来到拐点，随后曲线以另一个速度向上增长至1681N，深度来到x=8.98mm，随后开始下滑。因此我们认为，小车在x=7.8mm处达到了其结构的弹性限度。</p>

@@ -466,17 +466,17 @@ IDEA的Java性能分析器。考虑到本次我们对Java关心的是JVM底层�
 <p>经过检查，我排除了在write或者printf上的可能性。随后在调试Java的过程中，我发现了猫腻：在计算<code>C[0][0]</code>的结果时，一开始数字保持着6位小数，随后随着运算的增加，突然在一次运算中就只会保留5位小数了。</p>
 <p>我随后推测这是float精度的结果。根据Project1计算器里对IEEE754的研究，在float的指数位确定的情况下，32bit的float最多可以表示2^23 = 8388608个数字，一共七位，这意味着最多能有7位有效数字，但绝对能保证的只有6位，即float的精度为6~7位有效数字。</p>
 <p>而在矩阵乘法中<code>C[0][0]</code>会等于100个float数的和。那么根据<strong>不确定度的传递公式</strong>，当两个float x1与x2相乘时，得到的新float的不确定度为：</p>
-<p><code class="mathjax-inline language-mathjax">\frac{u_{y_i}}{x_1x_2}=\sqrt{\left( \frac{u_{x_1}}{x_1} \right) ^2+\left( \frac{u_{x_2}}{x_2} \right) ^2}\ ......\left( 5.1.1 \right)</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">\frac{u_{y_i}}{x_1x_2}=\sqrt{\left( \frac{u_{x_1}}{x_1} \right) ^2+\left( \frac{u_{x_2}}{x_2} \right) ^2}\ ......\left( 5.1.1 \right)</code></p>
 <p>随后100个新float相加，他们的不确定度变为：</p>
-<p><code class="mathjax-inline language-mathjax">u_k=\sqrt{\sum_{i=1}^{100}{u_{y_i}^{2}}}...\left( 5.1.2 \right)</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">u_k=\sqrt{\sum_{i=1}^{100}{u_{y_i}^{2}}}...\left( 5.1.2 \right)</code></p>
 <p>我们通过C标准库中的float.h头文件里的常量 <code>FLT_EPSILON</code>，查得在<code>[0,2]</code>之间的float数值差距约为<code>0.0000001192</code>。令</p>
-<p><code class="mathjax-inline language-mathjax">u_{x_i}=0.0000001192,x_i=1,y_i=1</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">u_{x_i}=0.0000001192,x_i=1,y_i=1</code></p>
 <p>我们得到结果矩阵的平均不确定度为：</p>
-<p><code class="mathjax-inline language-mathjax">u_k=\sqrt{100\times 2\times 0.0000001192^2}=1.68574\times 10^{-6}</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">u_k=\sqrt{100\times 2\times 0.0000001192^2}=1.68574\times 10^{-6}</code></p>
 <p>通过这个理论计算，我们发现在运算后结果float的不确定度会扩大到小数点第6位。而如果考虑真实x1与x2取值会有不同，会使得公式5.1.1中x1和x2对yi的不确定度产生影响，从而使得不确定度发生变动。这可能使得不确定度大于或者小于$u_k$。这使得最后的不确定度在4-6位之间波动。</p>
 <p>这说明，Java在计算时考虑了不确定度的影响，在计算结果上<strong>保留了结果中的精确值</strong>，省去了不确定值。但是C没有考虑，就float值的保留规则<strong>完全保留了所有的6位</strong>。我们在C中是<strong>无法感受到不确定度扩大和精度损失扩大的影响</strong>的。</p>
 <p>同时，我们可以推导不确定度随着问题规模N和取值范围 $[l1,l2]$ 的变化公式：</p>
-<p><code class="mathjax-inline language-mathjax">u_k = \sqrt{2N} u_0 ......(5.1.3)</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">u_k = \sqrt{2N} u_0 ......(5.1.3)</code></p>
 <p>根据公式5.1.3，随着问题规模的增加，结果矩阵的不确定度会增加，而随着取值范围<code class="mathjax-inline language-mathjax">l2</code>的增大，<code class="mathjax-inline language-mathjax">u_0</code>也会随之增大。但是如果 <code class="mathjax-inline language-mathjax">l1,l2</code> 之间越接近，x1和x2对yi的不确定度产生的影响会下降，最终结果矩阵里每个数的不确定度间的差距会减小。</p>
 <p>这是我们的第一个实验，但是结果却让我出乎意料的学到了许多。虽然我们接下来要比较的主要在性能，但是不确定度的计算让我对乘法这一基本运算有了更深的认识。另外我们也得到了C和Java的第一个差别：精度保留。</p>
 <p>那么，这个精度保留所带来的开销，会不会使Java更慢呢？还是他们仅是更高的一层抽象？这可以作为一个探索方向。</p>
@@ -560,7 +560,9 @@ IDEA的Java性能分析器。考虑到本次我们对Java关心的是JVM底层�
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project2-report-matrix-multiplication/body-034-748ca06b9992.webp" alt="" /></p>
 <p>我们接下来找到并对比MatrixMultiply的部分汇编代码。可以看到，<strong>最多优化的就是代码Block4</strong>。我们可以把block4的代码copy下来进行分析：</p>
 <p>首先是直接编译，根据计组的知识我们可以知道，mov是移动,eax,edx是x86上的寄存器，dword是double word，lea是装载有效地址，fld是加载浮点数到寄存器，imul是执行有符号乘法，fmulp,faddp是浮点数的乘法和加法。黑色字体的注释是我写的。（啊，感谢计组）</p>
-<pre><code class="language-asm">Address Source Line Assembly CPU Time: Total CPU Time: Self
+
+```asm
+Address Source Line Assembly CPU Time: Total CPU Time: Self
 0x4014a5 Block 4:
 0x4014a5 mov eax, dword ptr [ebp-0x4] 2.1% 0.170s
 0x4014a8 imul eax, dword ptr [ebp+0x14] 0.2% 0.016s
@@ -600,12 +602,17 @@ IDEA的Java性能分析器。考虑到本次我们对Java关心的是JVM底层�
 0x401513 fmulp st(1), st 41.6% 3.424s  #  st = matrix[i][k] * matrix[k][j]
 0x401515 faddp st(1), st 9.2% 0.761s #  result = result + st
 0x401517 fstp dword ptr [edx], st 4.9% 0.406s
-0x401519 add dword ptr [ebp-0xc], 0x1 1.9% 0.156s</code></pre>
+0x401519 add dword ptr [ebp-0xc], 0x1 1.9% 0.156s
+```
+
+
 <p>这段代码比较长，但是其实不难理解或者猜测它的行为。结合GPT，大概是这样的：ebp是我们的基址指针，在x86架构中，通常使用基址指针来帮助访问栈上的局部变量和函数参数。随后，我们在栈上存储了我们矩阵的ijk三个循环变量，matrix1，matrix2，result的基地址。我们依靠ebp取出matrix[i][k]和matrix[k][j]，然后使用fmulp和faddp完成矩阵的乘法。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project2-report-matrix-multiplication/body-035-42e3613f23b3.webp" alt="" /></p>
 <p>这段代码从注释上可以看到，它是有冗余的，比如在得到地址ijk上前面的步骤非常的多。当然，它不失为一种好方法，毕竟这种方法算是翻译了C语言，如果在计组课上这可能会被当成一个example。</p>
 <p>我们再来看看开了<code>-O3</code>后编译器编译出的汇编代码：</p>
-<pre><code class="language-asm">Address Source Line Assembly CPU Time: Total CPU Time: Self
+
+```asm
+Address Source Line Assembly CPU Time: Total CPU Time: Self
 0x401492 Block 4:
 0x401492 fst dword ptr [ecx], st
 0x401494 mov edx, edi
@@ -621,18 +628,21 @@ IDEA的Java性能分析器。考虑到本次我们对Java关心的是JVM底层�
 0x4014aa cmp ebp, eax 1.4% 0.062s # 将 ebp 与 eax 进行比较
 0x4014ac faddp st(1), st  # 将栈顶的两个浮点数相加，并弹出栈顶的浮点数
 0x4014ae fst dword ptr [ecx], st 12.2% 0.555s # 将栈顶的浮点数存储到地址为 ecx 的内存中
-0x4014b0 jnz 0x4014a0 &lt;Block 5&gt; 2.0% 0.091s # 如果比较结果非零，则跳转到 Block 5，否则继续执行下一条指令，这里应该是比较的是k和size
+0x4014b0 jnz 0x4014a0 <Block 5> 2.0% 0.091s # 如果比较结果非零，则跳转到 Block 5，否则继续执行下一条指令，这里应该是比较的是k和size
 
 0x4014b2 Block 6:
 0x4014b2 fstp st(0), st
 0x4014b4 add ecx, 0x4  # ecx是地址，地址+=1，应该是i，代表matrix1的i行
 0x4014b7 add edi, 0x4  # edi的地址+=1应该是j，代表matrix2的j行
 0x4014ba cmp ecx, dword ptr [esp]
-0x4014bd jnz 0x401492 &lt;Block 4&gt; # 回到block4</code></pre>
+0x4014bd jnz 0x401492 <Block 4> # 回到block4
+```
+
+
 <p>这段代码就没有那么直白，但是通过仔细分析我发现，-O3确实是在ijk循环上面下了功夫，<strong>直接把原本栈上的ijk，SIZE变量直接存储在CPU的寄存器上</strong>，减少了我们的I/O</p>
 <p>读写次数，同时，add ecx 0x4这个操作也简化了地址的效率。这样，不仅是我们的总指令数IC（Instructions Count）减少了，因为我们简化了取地址和指针的汇编程序。而且，我们的平均CPI（Clock cycles per instruction）也减少了，因为我们向栈内存上的访问次数减少了。</p>
 <p>根据计组里的CPU性能估算公式，对于一个程序，它的运行时间跟IC，CPI和时钟频率挂钩。在CPU时钟频率不变的情况下，IC的下降，不用执行那么多程序，那我们的程序运行时间也就下降了。</p>
-<p><code class="mathjax-inline language-mathjax">CPU\ Time\ =\ Instruction\ Count\left( IC \right) \ \times \ Cycles\ per\ Instruction\left( CPI \right) \ \times \ Clock\ Period\left( T_c \right)</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">CPU\ Time\ =\ Instruction\ Count\left( IC \right) \ \times \ Cycles\ per\ Instruction\left( CPI \right) \ \times \ Clock\ Period\left( T_c \right)</code></p>
 <p>这里一个有趣的问题是，CPI会下降吗？
 我做实验2时，我认为既然开了O3，指令执行的时间应该也变短了，那CPI应该会下降。但是，当我在做实验4时我发现，<strong>真实情况是IC下降，CPI上升了</strong>，不过由于-O3指令的优化，所以总时钟周期数下降了，才导致了整个CPU Time下降了。我在这里做了一个错误的猜测）</p>
 <p>我们可以根据教科书上的图片来看看CPI是否提升，以及编译器优化的效果。</p>
@@ -833,7 +843,7 @@ Backend的Core Bound里CPU的端口瓶颈下降了，从21.3%到18.4%。</p>
 <p>这样我们就计算出A x B的值了。通过上面的计算过程，我们得到算法的时间递归式：
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project2-report-matrix-multiplication/body-093-a4a6a3366b6b.webp" alt="" /></p>
 <p>进而我们就可以得到我们的算法时间复杂度:</p>
-<p><code class="mathjax-inline language-mathjax">T\left( n \right) =\varTheta \left( n^{\log 7} \right)</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">T\left( n \right) =\varTheta \left( n^{\log 7} \right)</code></p>
 <p>我们把n的三次方和 <code class="mathjax-inline language-mathjax">log7</code> 画图，还是能明显看到两者的区别。
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project2-report-matrix-multiplication/body-094-3add201a7163.webp" alt="" />
 可以看出，Strassen算法确实在一定程度上降低了时间复杂度和运算时间，但是，每次矩阵运算都需要<strong>大量的内存</strong>用于临时存储P和S矩阵，当问题规模N很大时是非常致命的，这导致同样的集群我们可能算不了更大的矩阵。同时Strassen算法增加了多步加法来换取乘法步骤的减少，这让<strong>算法的常数</strong>增加，在运用中实际使得算法要在N大到一定程度时才有优势。可是综合来看，在算法有优势时集群没优势，会让这个算法的地位变得有点尴尬。但是，它确实对矩阵计算进行了加速，对于今天的图像处理等操作有着非常重要的意义。</p>

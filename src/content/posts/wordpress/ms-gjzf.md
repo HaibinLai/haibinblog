@@ -61,7 +61,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 <a href="https://news.cnblogs.com/n/509554/">https://news.cnblogs.com/n/509554/</a></p>
 <h2>第4章 两人合作</h2>
 <p>讨论了代码规范、审查、反馈。</p>
-<pre><code>using namespace std;
+
+```text
+using namespace std;
 
 int main(){
 
@@ -72,7 +74,10 @@ arr[2] = 2;
 
 int b[4] = {4,3,2,3};
 
-}</code></pre>
+}
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-07/ms-gjzf/body-017-29036e050ea9.webp" alt="image.png" /></p>
 <p>我个人认为反馈真的很重要。尤其是如何汇报负面的事件，这个点简直是生存技能。比如汇报为什么会这样，接下来怎么做。最可怕的点是，如果出现了负面事件，然后你还没有搞明白为什么会这样。这是最糟糕的。那此时会怎么办？</p>
 <p>如果对方做了糟糕的事情，怎么评价？</p>

@@ -25,52 +25,72 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <p>In this assignment, we need to use Spark to analyze the Parking dataset.</p>
 <h2>Preparing</h2>
 <p>Install <code>pysark</code> and <code>java</code></p>
-<pre><code class="language-bash">pip install pyspark
+
+```bash
+pip install pyspark
 sudo apt-get update
 sudo apt-get install openjdk-17-jdk
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-export PATH=$JAVA_HOME/bin:$PATH</code></pre>
+export PATH=$JAVA_HOME/bin:$PATH
+```
+
+
 <p>Init Spark:</p>
-<pre><code class="language-python">from pyspark.sql import SparkSession
+
+```python
+from pyspark.sql import SparkSession
 import os
 
 # java env
-os.environ[&quot;JAVA_HOME&quot;] = &quot;/usr/lib/jvm/java-17-openjdk-amd64&quot;
+os.environ["JAVA_HOME"] = "/usr/lib/jvm/java-17-openjdk-amd64"
 
-spark = SparkSession.builder.appName(&quot;A3&quot;).getOrCreate()
-print(spark)</code></pre>
+spark = SparkSession.builder.appName("A3").getOrCreate()
+print(spark)
+```
+
+
 <h2>Sava as CSV:</h2>
-<pre><code class="language-python">import shutil
+
+```python
+import shutil
 import os
 
 def save_as_single_csv(df, output_filename):
-    tmp_dir = output_filename + &quot;_tmp&quot;
+    tmp_dir = output_filename + "_tmp"
 
     # 1. Coalesce to 1 partition → ensures only 1 part file
-    df.coalesce(1).write.csv(tmp_dir, header=True, mode=&quot;overwrite&quot;)
+    df.coalesce(1).write.csv(tmp_dir, header=True, mode="overwrite")
     # 2. Find generated part file
     part_file = None
     for f in os.listdir(tmp_dir):
-        if f.startswith(&quot;part-&quot;) and f.endswith(&quot;.csv&quot;):
+        if f.startswith("part-") and f.endswith(".csv"):
             part_file = f
             break
     # 3. Move and rename to desired output filename
     shutil.move(os.path.join(tmp_dir, part_file), output_filename)
     # 4. Delete temp directory
-    shutil.rmtree(tmp_dir)</code></pre>
+    shutil.rmtree(tmp_dir)
+```
+
+
 <p>PySpark calls used:</p>
 <ul>
 <li><code>coalesce(1).write.csv(&quot;r2.csv&quot;, header=True, mode=&quot;overwrite&quot;)</code><br />
 to output a single CSV file.</li>
 </ul>
 <h2>Task1: berthagesfor number in each section</h2>
-<pre><code class="language-python">from pyspark.sql import SparkSession
+
+```python
+from pyspark.sql import SparkSession
 from pyspark.sql.functions import countDistinct
 
-df = spark.read.csv(&quot;parking_data_sz.csv&quot;, header=True)
+df = spark.read.csv("parking_data_sz.csv", header=True)
 # Task 1
-r1 = df.groupBy(&quot;section&quot;) \
-       .agg(countDistinct(&quot;berthage&quot;).alias(&quot;count&quot;))</code></pre>
+r1 = df.groupBy("section") \
+       .agg(countDistinct("berthage").alias("count"))
+```
+
+
 <p>To compute the number of unique berthages in each section, I loaded the CSV into a Spark DataFrame and applied a <code>groupBy(&quot;section&quot;)</code> followed by <code>countDistinct(&quot;berthage&quot;)</code>. This efficiently aggregates the dataset in parallel and ensures that duplicated berthagesfor entries are not counted.</p>
 <p>PySpark calls used:</p>
 <ul>
@@ -84,13 +104,18 @@ to count unique berth IDs per section.</li>
 to rename the aggregated column to <code>count</code>.</li>
 </ul>
 <h2>Task2: berthagesfor in each section</h2>
-<pre><code class="language-python">from pyspark.sql import SparkSession
+
+```python
+from pyspark.sql import SparkSession
 from pyspark.sql.functions import col
 
-df = spark.read.csv(&quot;parking_data_sz.csv&quot;, header=True)
+df = spark.read.csv("parking_data_sz.csv", header=True)
 
 # Task 2
-r2 = df.select(&quot;berthage&quot;, &quot;section&quot;).distinct()</code></pre>
+r2 = df.select("berthage", "section").distinct()
+```
+
+
 <p>To list all unique berthage–section pairs, I selected the <code>berthage</code> and <code>section</code> columns from the DataFrame and applied <code>distinct()</code>. This removes duplicate rows in the raw data and produces a clean mapping showing which berthages belong to which sections.</p>
 <p><strong>PySpark calls used:</strong></p>
 <ul>
@@ -100,20 +125,25 @@ to project only the relevant columns    </li>
 to remove duplicate <code>(berthage, section)</code> pairs.</li>
 </ul>
 <h2>Task3: Average parking time for each section</h2>
-<pre><code class="language-python">from pyspark.sql.functions import unix_timestamp, avg
+
+```python
+from pyspark.sql.functions import unix_timestamp, avg
 
 # Filter invalid rows
-df_valid = df.filter(unix_timestamp(&quot;out_time&quot;) &gt; unix_timestamp(&quot;in_time&quot;))
+df_valid = df.filter(unix_timestamp("out_time") > unix_timestamp("in_time"))
 
 # Compute parking time in seconds
 df_time = df_valid.withColumn(
-    &quot;parking_seconds&quot;,
-    unix_timestamp(&quot;out_time&quot;) - unix_timestamp(&quot;in_time&quot;)
+    "parking_seconds",
+    unix_timestamp("out_time") - unix_timestamp("in_time")
 )
 
 # Task 3: avg parking time per section
-r3 = df_time.groupBy(&quot;section&quot;) \
-            .agg(avg(&quot;parking_seconds&quot;).cast(&quot;int&quot;).alias(&quot;avg_parking_time&quot;))</code></pre>
+r3 = df_time.groupBy("section") \
+            .agg(avg("parking_seconds").cast("int").alias("avg_parking_time"))
+```
+
+
 <p>To compute the average parking duration for each section, I first use <code>filter</code> filtered out records where the <code>out_time</code> is earlier than the <code>in_time</code>. </p>
 <p>Then, I calculated each vehicle’s parking time by subtracting the corresponding timestamps. </p>
 <p>After adding this duration as a new column, I grouped the data by section and applied <code>avg()</code> to obtain the mean parking time in seconds for each section.</p>
@@ -129,11 +159,16 @@ to compute per-record parking duration.</li>
 to compute integer average parking time per section.</li>
 </ul>
 <h2>Task4: Average parking time for each berthage in descending order</h2>
-<pre><code class="language-python"># Task 4: avg parking time per berthage
-r4 = df_time.groupBy(&quot;berthage&quot;) \
-            .agg(avg(&quot;parking_seconds&quot;).cast(&quot;int&quot;).alias(&quot;avg_parking_time&quot;)) \
-            .orderBy(col(&quot;avg_parking_time&quot;).desc())
-</code></pre>
+
+```python
+# Task 4: avg parking time per berthage
+r4 = df_time.groupBy("berthage") \
+            .agg(avg("parking_seconds").cast("int").alias("avg_parking_time")) \
+            .orderBy(col("avg_parking_time").desc())
+
+```
+
+
 <p>To compute the average parking time for each berthage, I grouped the preprocessed DataFrame by <code>berthage</code> and applied <code>avg()</code> on the computed parking duration column. The resulting averages were then sorted in descending order by <code>avg_parking_time</code> to highlight berthages with the longest typical parking times.</p>
 <p><strong>PySpark calls used.</strong></p>
 <ul>
@@ -146,76 +181,81 @@ to sort in descending order of average duration.</li>
 </ul>
 <h2>Task5: Average berthages usage of each section</h2>
 <p>For each section, output the total number of berthages in use and the percentage of in-use berthages in that section, in a one-hour interval (e.g. during 09:00:00-10:00:00). “In use” means there is at least one vehicle parked in that berthage in that interval for ANY duration. The time intervals should begin at the start of the first hour that appears in the dataset (for example, if the first entry is at 12:23, the first interval should start from 12:00). The output file should have the columns start_time, end_time, section, count and percentage. The percentage value should be rounded to one decimal place (e.g. 67.8%). The data format of start_time and end_time should match the one in the original dataset “YYYY-MM-DD HH:MM:SS”.</p>
-<pre><code class="language-python">from pyspark.sql import SparkSession
+
+```python
+from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
     to_timestamp, unix_timestamp, date_trunc, sequence, explode,
     countDistinct, count, col, expr, round, concat, lit, date_format
 )
 
 # 1. Filter invalid rows
-df_ts = df.withColumn(&quot;in_ts&quot;,  to_timestamp(&quot;in_time&quot;)) \
-          .withColumn(&quot;out_ts&quot;, to_timestamp(&quot;out_time&quot;))
+df_ts = df.withColumn("in_ts",  to_timestamp("in_time")) \
+          .withColumn("out_ts", to_timestamp("out_time"))
 
-df_valid = df_ts.filter(col(&quot;out_ts&quot;) &gt; col(&quot;in_ts&quot;))
+df_valid = df_ts.filter(col("out_ts") > col("in_ts"))
 
 # 2. preprocess time, construct all full hour_start covered by [in_ts, out_ts)
 #    To avoid counting the hour that is exactly the out_ts, use out_ts - 1 SECOND
-df_valid = df_valid.withColumn(&quot;out_adj&quot;, expr(&quot;out_ts - INTERVAL 1 SECOND&quot;))
+df_valid = df_valid.withColumn("out_adj", expr("out_ts - INTERVAL 1 SECOND"))
 
-# Each record&#039;s first and last hour_start (truncated to hour)
-df_valid = df_valid.withColumn(&quot;start_hour&quot;, date_trunc(&quot;hour&quot;, col(&quot;in_ts&quot;))) \
-                   .withColumn(&quot;end_hour&quot;,   date_trunc(&quot;hour&quot;, col(&quot;out_adj&quot;)))
+# Each record's first and last hour_start (truncated to hour)
+df_valid = df_valid.withColumn("start_hour", date_trunc("hour", col("in_ts"))) \
+                   .withColumn("end_hour",   date_trunc("hour", col("out_adj")))
 
 # Generate array of hour_start timestamps covered by [start_hour, end_hour]
 df_valid = df_valid.withColumn(
-    &quot;hour_start_array&quot;,
-    sequence(col(&quot;start_hour&quot;), col(&quot;end_hour&quot;), expr(&quot;INTERVAL 1 HOUR&quot;))
+    "hour_start_array",
+    sequence(col("start_hour"), col("end_hour"), expr("INTERVAL 1 HOUR"))
 )
 
 # Expand into multiple rows: each row is a (section, berthage, hour_start)
 df_expanded = df_valid.select(
-    &quot;section&quot;,
-    &quot;berthage&quot;,
-    explode(col(&quot;hour_start_array&quot;)).alias(&quot;hour_start&quot;)
+    "section",
+    "berthage",
+    explode(col("hour_start_array")).alias("hour_start")
 )
 
 # 3. Calculate total berthage count for each section (global, not time-specific)
-section_total = df.select(&quot;section&quot;, &quot;berthage&quot;) \
+section_total = df.select("section", "berthage") \
                   .distinct() \
-                  .groupBy(&quot;section&quot;) \
-                  .agg(count(&quot;berthage&quot;).alias(&quot;total_berthages&quot;))
+                  .groupBy("section") \
+                  .agg(count("berthage").alias("total_berthages"))
 
-# 4. Calculate the number of &quot;in use&quot; berthages (distinct) for each (section, hour_start)
-in_use = df_expanded.groupBy(&quot;section&quot;, &quot;hour_start&quot;) \
-                    .agg(countDistinct(&quot;berthage&quot;).alias(&quot;count&quot;))
+# 4. Calculate the number of "in use" berthages (distinct) for each (section, hour_start)
+in_use = df_expanded.groupBy("section", "hour_start") \
+                    .agg(countDistinct("berthage").alias("count"))
 
 # 5. Calculate percentage + add start_time / end_time fields
-r5 = in_use.join(section_total, on=&quot;section&quot;, how=&quot;left&quot;)
+r5 = in_use.join(section_total, on="section", how="left")
 
 r5 = r5.withColumn(
-        &quot;percentage_num&quot;,
-        round(col(&quot;count&quot;) * 100.0 / col(&quot;total_berthages&quot;), 1)
+        "percentage_num",
+        round(col("count") * 100.0 / col("total_berthages"), 1)
     ) \
     .withColumn(
-        &quot;percentage&quot;,
-        concat(col(&quot;percentage_num&quot;).cast(&quot;string&quot;), lit(&quot;%&quot;))
+        "percentage",
+        concat(col("percentage_num").cast("string"), lit("%"))
     ) \
     .withColumn(
-        &quot;start_time&quot;,
-        date_format(col(&quot;hour_start&quot;), &quot;yyyy-MM-dd HH:mm:ss&quot;)
+        "start_time",
+        date_format(col("hour_start"), "yyyy-MM-dd HH:mm:ss")
     ) \
     .withColumn(
-        &quot;end_time&quot;,
-        date_format(expr(&quot;hour_start + INTERVAL 1 HOUR&quot;), &quot;yyyy-MM-dd HH:mm:ss&quot;)
+        "end_time",
+        date_format(expr("hour_start + INTERVAL 1 HOUR"), "yyyy-MM-dd HH:mm:ss")
     ) \
     .select(
-        &quot;start_time&quot;,
-        &quot;end_time&quot;,
-        &quot;section&quot;,
-        &quot;count&quot;,
-        &quot;percentage&quot;
+        "start_time",
+        "end_time",
+        "section",
+        "count",
+        "percentage"
     ) \
-    .orderBy(&quot;start_time&quot;, &quot;section&quot;)</code></pre>
+    .orderBy("start_time", "section")
+```
+
+
 <p>To compute the hourly berthage usage for each section, I first preprocessed the dataset by converting the <code>in_time</code> and <code>out_time</code> fields into timestamp columns and filtering out invalid rows where the departure time is earlier than the arrival time. </p>
 <p>Because the task requires determining whether a berthage is “in use” during any portion of a given hour, I expanded each parking interval into the list of hour-aligned timestamps it overlaps. Specifically, for every record, I truncated both the entry and adjusted exit times to the nearest hour and generated a sequence of hourly boundaries between them. Exploding this sequence allowed each vehicle to contribute one row per hour in which it was present.</p>
 <p>Next, I counted the number of distinct berthages in use for every <code>(section, hour_start)</code> pair. In parallel, I computed the total number of berthages in each section by taking the distinct <code>(section, berthage)</code> combinations in the dataset. Joining these results enabled calculation of the usage percentage per hour as the ratio of occupied berthages to total berthages in that section, rounded to one decimal place as required.</p>
@@ -277,22 +317,24 @@ We got Shenzhen bookstore 深圳书城 and several big stores here.
 <p>Around February 5th, 2018—the period of the Chinese New Year—the usage across all sections drops sharply and remains low for several days. This corresponds to the nationwide travel season when many people return to their hometowns, resulting in significantly reduced parking demand throughout the city.</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc3-introduction-to-spark/body-009-883f7e8222ea.webp" alt="image.png|600" /></p>
 <p>The drawing code (not completed):</p>
-<pre><code class="language-python"># 1. Read data
-df = pd.read_csv(&quot;r5.csv&quot;)
-df[&quot;percentage&quot;] = df[&quot;percentage&quot;].str.replace(&quot;%&quot;, &quot;&quot;).astype(float)
-df[&quot;start_time&quot;] = pd.to_datetime(df[&quot;start_time&quot;])
+
+```python
+# 1. Read data
+df = pd.read_csv("r5.csv")
+df["percentage"] = df["percentage"].str.replace("%", "").astype(float)
+df["start_time"] = pd.to_datetime(df["start_time"])
 
 # 2. Select the top 3 most frequent sections
 top_sections = (
-    df[&quot;section&quot;]
+    df["section"]
     .value_counts()
     .head(3)
     .index
     .tolist()
 )
 
-df_sel = df[df[&quot;section&quot;].isin(top_sections)]
-df_sel = df_sel.sort_values([&quot;section&quot;, &quot;start_time&quot;])
+df_sel = df[df["section"].isin(top_sections)]
+df_sel = df_sel.sort_values(["section", "start_time"])
 
 # 3. Plot three subplots
 fig, axes = plt.subplots(nrows=3, ncols=1, figsize=(16, 12), sharex=True)
@@ -303,41 +345,46 @@ else:
     axes = [axes]
 
 for ax, sec in zip(axes, top_sections):
-    sub = df_sel[df_sel[&quot;section&quot;] == sec]
+    sub = df_sel[df_sel["section"] == sec]
 
-    ax.plot(sub[&quot;start_time&quot;], sub[&quot;percentage&quot;], linewidth=1)
-    ax.fill_between(sub[&quot;start_time&quot;], sub[&quot;percentage&quot;], alpha=0.3)
+    ax.plot(sub["start_time"], sub["percentage"], linewidth=1)
+    ax.fill_between(sub["start_time"], sub["percentage"], alpha=0.3)
 
-    ax.set_ylabel(&quot;Usage (%)&quot;)
-    ax.set_title(f&quot;Section: {sec}&quot;)
-    ax.grid(True, linestyle=&quot;--&quot;, alpha=0.4)
+    ax.set_ylabel("Usage (%)")
+    ax.set_title(f"Section: {sec}")
+    ax.grid(True, linestyle="--", alpha=0.4)
 
-axes[-1].set_xlabel(&quot;Time&quot;)
+axes[-1].set_xlabel("Time")
 
-plt.show()</code></pre>
-<pre><code class="language-python">import pandas as pd
+plt.show()
+```
+
+
+
+```python
+import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
 import matplotlib.font_manager as fm
 import matplotlib.dates as mdates
 
 # -------- 字体设置 --------
-font_path = &quot;/home/haibin/distributed_system/assignment3/static/NotoSansSC-Regular.ttf&quot;
+font_path = "/home/haibin/distributed_system/assignment3/static/NotoSansSC-Regular.ttf"
 fm.fontManager.addfont(font_path)
-plt.rcParams[&quot;font.family&quot;] = &quot;Noto Sans SC&quot;
-plt.rcParams[&quot;axes.unicode_minus&quot;] = False
+plt.rcParams["font.family"] = "Noto Sans SC"
+plt.rcParams["axes.unicode_minus"] = False
 # --------------------------
 
 # 1. Load data
-df = pd.read_csv(&quot;r5.csv&quot;)
-df[&quot;percentage&quot;] = df[&quot;percentage&quot;].str.replace(&quot;%&quot;, &quot;&quot;).astype(float)
-df[&quot;start_time&quot;] = pd.to_datetime(df[&quot;start_time&quot;])
+df = pd.read_csv("r5.csv")
+df["percentage"] = df["percentage"].str.replace("%", "").astype(float)
+df["start_time"] = pd.to_datetime(df["start_time"])
 
 number = 5
 
 # 2. 选择 12 月最常出现的 3 个 section
 top_sections = (
-    df[&quot;section&quot;]
+    df["section"]
     .value_counts()
     .head(number)
     .index
@@ -346,12 +393,12 @@ top_sections = (
 
 # 3. 只保留 2018-12 的数据
 df_dec = df[
-    (df[&quot;start_time&quot;] &gt;= &quot;2018-12-01&quot;) &amp;
-    (df[&quot;start_time&quot;] &lt;  &quot;2018-12-21&quot;)
+    (df["start_time"] >= "2018-12-01") &
+    (df["start_time"] <  "2018-12-21")
 ]
 
-df_sel = df_dec[df_dec[&quot;section&quot;].isin(top_sections)]
-df_sel = df_sel.sort_values([&quot;section&quot;, &quot;start_time&quot;])
+df_sel = df_dec[df_dec["section"].isin(top_sections)]
+df_sel = df_sel.sort_values(["section", "start_time"])
 
 # 4. 创建子图
 fig, axes = plt.subplots(nrows=number, ncols=1, figsize=(24, number * 4), sharex=True)
@@ -363,41 +410,44 @@ else:
 
 # ====== 预先算好每天的 0:00 和 12:00 ======
 # 所有日期（按天归一化）
-all_days = pd.date_range(&quot;2018-12-01&quot;, &quot;2018-12-21&quot;, freq=&quot;D&quot;)
+all_days = pd.date_range("2018-12-01", "2018-12-21", freq="D")
 midnights = all_days                # 每天 00:00
 noons = all_days + pd.Timedelta(hours=12)  # 每天 12:00
 # ======================================
 
 for ax, sec in zip(axes, top_sections):
-    sub = df_sel[df_sel[&quot;section&quot;] == sec]
+    sub = df_sel[df_sel["section"] == sec]
 
     # 曲线 + 面积
-    ax.plot(sub[&quot;start_time&quot;], sub[&quot;percentage&quot;], linewidth=1)
-    ax.fill_between(sub[&quot;start_time&quot;], sub[&quot;percentage&quot;], alpha=0.3)
+    ax.plot(sub["start_time"], sub["percentage"], linewidth=1)
+    ax.fill_between(sub["start_time"], sub["percentage"], alpha=0.3)
 
     # 画每天 0:00 的竖线（虚线），用来分隔日期
     for t in midnights:
-        ax.axvline(t, linestyle=&quot;--&quot;, alpha=0.2)
+        ax.axvline(t, linestyle="--", alpha=0.2)
 
     # 画每天 12:00 的竖线（点划线）
     for t in noons:
-        ax.axvline(t, linestyle=&quot;:&quot;, alpha=0.2)
+        ax.axvline(t, linestyle=":", alpha=0.2)
 
-    ax.set_ylabel(&quot;Usage (%)&quot;)
-    ax.set_title(f&quot;Section: {sec} — 2018年12月&quot;)
-    ax.grid(True, linestyle=&quot;--&quot;, alpha=0.4)
+    ax.set_ylabel("Usage (%)")
+    ax.set_title(f"Section: {sec} — 2018年12月")
+    ax.grid(True, linestyle="--", alpha=0.4)
 
 # X 轴：日期 + 星期几，比如 12-01\nSat
 locator = mdates.DayLocator(interval=1)  # 每天一个刻度
-formatter = mdates.DateFormatter(&quot;%m-%d\n%a&quot;)  # 月-日 + 星期（Mon/Tue/...）
+formatter = mdates.DateFormatter("%m-%d\n%a")  # 月-日 + 星期（Mon/Tue/...）
 
 for ax in axes:
     ax.xaxis.set_major_locator(locator)
     ax.xaxis.set_major_formatter(formatter)
 
-axes[-1].set_xlabel(&quot;Time&quot;)
+axes[-1].set_xlabel("Time")
 
-fig.suptitle(f&quot;Parking Usage Percentage in December 2018 (Top {number} Sections)&quot;, fontsize=18)
+fig.suptitle(f"Parking Usage Percentage in December 2018 (Top {number} Sections)", fontsize=18)
 plt.tight_layout(rect=[0, 0.03, 1, 0.95])
 plt.show()
-</code></pre>
+
+```
+
+

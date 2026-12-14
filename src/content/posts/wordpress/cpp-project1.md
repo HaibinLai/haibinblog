@@ -216,7 +216,9 @@ C 写简单的算法。了解精确计算、科学计算以及大整数乘法的
 <p><strong>表2.4 相关库配置</strong></p>
 <p>这几个额外安装的库只是作为学习使用，当然也可以作为计算器的一个插件。具体安装都比较简单：</p>
 <p>在Linux中安装GMP库可以使用如下命令（测试计算器性能用，可有可无）：</p>
-<pre><code class="language-bash">wget https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz
+
+```bash
+wget https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz
 
 tar -xvzf gmp-6.3.0.tar.xz
 
@@ -226,9 +228,14 @@ cd gmp-6.3.0
 
 make                # 编译
 make check          # 检验
-sudo make install   # 安装  </code></pre>
+sudo make install   # 安装  
+```
+
+
 <p>在Linux中安装Sodium库：</p>
-<pre><code class="language-bash">wget https://download.libsodium.org/libsodium/releases/libsodium-1.0.18.tar.gz
+
+```bash
+wget https://download.libsodium.org/libsodium/releases/libsodium-1.0.18.tar.gz
 
 tar -xvzf libsodium-1.0.18.tar.gz
 
@@ -238,9 +245,14 @@ cd libsodium-1.0.18
 
 make                # 编译
 make check          # 检验
-sudo make install   # 安装  </code></pre>
+sudo make install   # 安装  
+```
+
+
 <p>在Linux中安装PBC库（仅作为学习）：</p>
-<pre><code class="language-bash">wget https://crypto.stanford.edu/pbc/files/pbc-0.5.14.tar.gz
+
+```bash
+wget https://crypto.stanford.edu/pbc/files/pbc-0.5.14.tar.gz
 
 tar -xvzf pbc-0.5.14.tar.gz
 
@@ -254,14 +266,22 @@ sudo make install   # 安装
 cd /etc/ld.so.conf.d
 sudo vi libpbc.conf # 编译好pbc库后，加入libpbc.so.1的路径
 
-cd /etc/ld.so.conf.d &amp;&amp; vim libpbc.conf  # 将 /usr/local/lib 输入到libpbc.conf文件中
-sudo ldconfig # 更新cache</code></pre>
+cd /etc/ld.so.conf.d && vim libpbc.conf  # 将 /usr/local/lib 输入到libpbc.conf文件中
+sudo ldconfig # 更新cache
+```
+
+
 <!--more-->
 <p>遇到库无法安装的问题，可能是缺少相应的软件，尝试检查g++, m4, flex等软件。</p>
 <h3>2.2 编译配置</h3>
 <p>注意：由于我是在Linux上进行开发和编译，虽然后来成功移植到我的Windows电脑上，如果编译出现问题，可能的原因是我的计算器中使用的函数在Windows MinGW上可能不是标准C库的一部分。</p>
 <p><strong>计算器标准版编译：</strong></p>
-<pre><code class="language-bash">gcc src/haibin_calculator.c -lm -o haibinCalculator -fopenmp -lgmp</code></pre>
+
+```bash
+gcc src/haibin_calculator.c -lm -o haibinCalculator -fopenmp -lgmp
+```
+
+
 <p>全部使用了我自己写的功能，可以做到普通加减乘除，大整数加减法和乘法，指数运算。lm表示使用数学库，进行开根号等运算。</p>
 <p><strong>更多编译选项：</strong></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-08/cpp-project1/body-003-c8d4bddcbeb2.webp" alt="db237209f44e1195e25f8c349136ee0.png" /></p>

@@ -65,13 +65,20 @@ use a vector clock</p>
 </li>
 </ul>
 <h3>1) 创建主题（命令行）</h3>
-<pre><code class="language-bash">kafka-topics.sh --create \
+
+```bash
+kafka-topics.sh --create \
   --bootstrap-server localhost:9092 \
   --topic totord-demo \
   --partitions 1 \
-  --replication-factor 3</code></pre>
+  --replication-factor 3
+```
+
+
 <h3>2) 生产者（全序广播）</h3>
-<pre><code class="language-java">// File: ToProducer.java
+
+```java
+// File: ToProducer.java
 import org.apache.kafka.clients.producer.*;
 import org.apache.kafka.common.serialization.StringSerializer;
 import java.util.Properties;
@@ -80,38 +87,43 @@ import java.util.Scanner;
 public class ToProducer {
   public static void main(String[] args) {
     Properties p = new Properties();
-    p.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, &quot;localhost:9092&quot;);
+    p.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
     p.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
     p.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
 
-    // 全序 &amp; 可靠性关键参数
-    p.put(ProducerConfig.ACKS_CONFIG, &quot;all&quot;);
-    p.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, &quot;true&quot;);
+    // 全序 & 可靠性关键参数
+    p.put(ProducerConfig.ACKS_CONFIG, "all");
+    p.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true");
     p.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 1); // 保序
     p.put(ProducerConfig.RETRIES_CONFIG, Integer.toString(Integer.MAX_VALUE));
     // 事务：保证“只读到已提交的消息”
-    p.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, &quot;totord-producer-1&quot;);
+    p.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, "totord-producer-1");
 
-    try (KafkaProducer&lt;String,String&gt; producer = new KafkaProducer&lt;&gt;(p);
+    try (KafkaProducer<String,String> producer = new KafkaProducer<>(p);
          Scanner scanner = new Scanner(System.in)) {
       producer.initTransactions();
-      System.out.println(&quot;Type lines to multicast (Ctrl-D/Ctrl-Z to end)…&quot;);
+      System.out.println("Type lines to multicast (Ctrl-D/Ctrl-Z to end)…");
       while (scanner.hasNextLine()) {
         String line = scanner.nextLine();
         producer.beginTransaction();
         // 单分区主题：不需要 key 也全序；若要做“每发送方可追踪”，可用 key=senderId
-        ProducerRecord&lt;String,String&gt; rec = new ProducerRecord&lt;&gt;(&quot;totord-demo&quot;, null, line);
+        ProducerRecord<String,String> rec = new ProducerRecord<>("totord-demo", null, line);
         producer.send(rec).get(); // 阻塞拿到结果，进一步保证局部程序顺序
         producer.commitTransaction();
-        System.out.println(&quot;Sent: &quot; + line);
+        System.out.println("Sent: " + line);
       }
     } catch (Exception e) {
       e.printStackTrace();
     }
   }
-}</code></pre>
+}
+```
+
+
 <h3>3) 消费者（每个副本都看到相同顺序）</h3>
-<pre><code class="language-java">// File: ToConsumer.java
+
+```java
+// File: ToConsumer.java
 import org.apache.kafka.clients.consumer.*;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -121,46 +133,54 @@ import java.util.*;
 public class ToConsumer {
   public static void main(String[] args) {
     // 每个副本用不同 group.id（或传参），以“多播”效果：所有副本都能消费到全部消息
-    String group = args.length &gt; 0 ? args[0] : &quot;totord-replica-&quot; + UUID.randomUUID();
+    String group = args.length > 0 ? args[0] : "totord-replica-" + UUID.randomUUID();
 
     Properties c = new Properties();
-    c.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, &quot;localhost:9092&quot;);
+    c.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
     c.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
     c.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
     c.put(ConsumerConfig.GROUP_ID_CONFIG, group);
 
     // 只读取已提交的事务消息，避免“脏读”
-    c.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, &quot;read_committed&quot;);
+    c.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
 
     // 手动提交，交付后再提交，贴近“交付 = 可见”的模型
-    c.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, &quot;false&quot;);
+    c.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, "false");
     // 避免重平衡造成并发处理混乱（小样例中也可忽略）
-    c.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, &quot;earliest&quot;);
+    c.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
 
-    try (KafkaConsumer&lt;String,String&gt; consumer = new KafkaConsumer&lt;&gt;(c)) {
-      consumer.subscribe(Collections.singletonList(&quot;totord-demo&quot;));
-      System.out.println(&quot;Replica group: &quot; + group + &quot; started.&quot;);
+    try (KafkaConsumer<String,String> consumer = new KafkaConsumer<>(c)) {
+      consumer.subscribe(Collections.singletonList("totord-demo"));
+      System.out.println("Replica group: " + group + " started.");
       while (true) {
-        ConsumerRecords&lt;String,String&gt; records = consumer.poll(Duration.ofMillis(500));
-        for (ConsumerRecord&lt;String,String&gt; r : records) {
+        ConsumerRecords<String,String> records = consumer.poll(Duration.ofMillis(500));
+        for (ConsumerRecord<String,String> r : records) {
           // Kafka 对“同一分区”的消息天然按 offset 顺序回放
-          System.out.printf(&quot;Delivered (p=%d, off=%d): %s%n&quot;, r.partition(), r.offset(), r.value());
+          System.out.printf("Delivered (p=%d, off=%d): %s%n", r.partition(), r.offset(), r.value());
           // 在这里做你的“应用交付”
         }
         consumer.commitSync();
       }
     }
   }
-}</code></pre>
+}
+```
+
+
 <p>运行：</p>
-<pre><code class="language-bash"># 终端1（生产者）
-javac ToProducer.java &amp;&amp; java ToProducer
+
+```bash
+# 终端1（生产者）
+javac ToProducer.java && java ToProducer
 
 # 终端2（副本1）
-javac ToConsumer.java &amp;&amp; java ToConsumer replica-A
+javac ToConsumer.java && java ToConsumer replica-A
 
 # 终端3（副本2）
-java ToConsumer replica-B</code></pre>
+java ToConsumer replica-B
+```
+
+
 <p>你会看到 <strong>replica-A</strong> 和 <strong>replica-B</strong> 的输出顺序完全一致（因为单分区）。</p>
 <hr />
 <h2>常见问答</h2>

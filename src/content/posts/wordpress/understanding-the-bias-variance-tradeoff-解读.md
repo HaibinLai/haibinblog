@@ -51,9 +51,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-
 <code class="mathjax-inline language-mathjax">Y = f(X) + \epsilon</code></p>
 <p>其中，<code class="mathjax-inline language-mathjax">\epsilon</code> 满足正态分布<code class="mathjax-inline language-mathjax">N(0,\sigma_E)</code></p>
 <p>我们在评估中使用以下函数作为损失函数：</p>
-<p><code class="mathjax-inline language-mathjax">Err(x) = E[(Y-\hat f(x))^2]</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">Err(x) = E[(Y-\hat f(x))^2]</code></p>
 <p>This error may then be decomposed into bias and variance components:</p>
-<p><code class="mathjax-inline language-mathjax">Err(x) = (E[\hat f(x)]-f(x))^2 + E[(\hat f(x) - E[\hat f(x)])^2] + \epsilon_e ^ 2</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="mathjax-inline language-mathjax">Err(x) = (E[\hat f(x)]-f(x))^2 + E[(\hat f(x) - E[\hat f(x)])^2] + \epsilon_e ^ 2</code></p>
 <p>which is:
 <code class="katex-inline">Bias^2+Variance+Irreducible Error</code></p>
 <p>That third term, irreducible error, is the noise term in the true relationship that cannot fundamentally be reduced by any model. Given the true model and infinite data to calibrate it, we should be able to reduce both the bias and variance terms to 0. However, in a world with imperfect models and finite data, there is a tradeoff between minimizing the bias and minimizing the variance.</p>
@@ -72,7 +72,7 @@ Hypothetical party registration. Plotted on religiousness (y-axis) versus wealth
 <p>我们在这里观察到的是，<strong>k 越大，方差越小，偏差越大。而减少 k 则会增加方差，减少偏差。</strong> 看看不同数据集在低 k 时的预测结果有多大差异。但是，如果我们将 k 增加太多，那么我们就不再遵循真正的边界线，我们就会观察到高偏差。这就是偏差-方差权衡的本质。</p>
 <h3>Loss Estimation</h3>
 <p>方差项是不可还原误差和 k 的函数，随着 k 的增加，方差误差稳步下降。偏差项是模型空间粗糙程度的函数。空间越粗糙，偏差项增加的速度就越快，因为更远的邻居会被纳入估计值。</p>
-<p><code class="katex-inline">Err(x) = (f(x) - \frac{1}{k}\sum_{i=1}^k{f\left( x_i \right)})^2 + \frac{\sigma_{\epsilon}^2}{k} +\sigma_{\epsilon}^2</code></p>
+<p style="overflow-x: auto; padding-block: .45em;"><code class="katex-inline">Err(x) = (f(x) - \frac{1}{k}\sum_{i=1}^k{f\left( x_i \right)})^2 + \frac{\sigma_{\epsilon}^2}{k} +\sigma_{\epsilon}^2</code></p>
 <h2>Managing Bias and Variance</h2>
 <p>How do we do?</p>
 <h4>与本能作斗争</h4>

@@ -59,7 +59,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 <p>Intro: <a href="https://wzbxpy.github.io/LLM-System-and-Engineering/Project-ANNS-and-LLM/ANNS_Introduction.pdf">https://wzbxpy.github.io/LLM-System-and-Engineering/Project-ANNS-and-LLM/ANNS_Introduction.pdf</a></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/in-depth-analysis-retroinfer-a-vector-storage-approach-for-scalable-long-context-llm-inference/body-005-36134f54d85f.webp" alt="image.png" />
 传统ANNS workload：</p>
-<pre><code class="language-txt">coarse cluster
+
+```text
+coarse cluster
   ↓
 进几个 cluster
   ↓
@@ -67,7 +69,10 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
   ↓
 一个一个算 q·v
   ↓
-top-k select</code></pre>
+top-k select
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-01/in-depth-analysis-retroinfer-a-vector-storage-approach-for-scalable-long-context-llm-inference/body-006-d36de18469c6.webp" alt="image.png" /></p>
 <blockquote>
 <p>The central research question we address is how to achieve both high accuracy and efficiency in long-context inference. We believe that approximate nearest neighbor search (ANNS) techniques offer a promising path.</p>
@@ -117,11 +122,16 @@ Wave Index：<strong>直接把整个 cluster 的向量都拿来算 attention</st
 <blockquote>
 <p>Since the clusters are highly coherent, this design also improves the accuracy of attention computation by potentially including more tokens that are also important.</p>
 </blockquote>
-<pre><code class="language-txt">选 cluster
+
+```text
+选 cluster
   ↓
 整个 cluster 搬过来
   ↓
-直接做 attention</code></pre>
+直接做 attention
+```
+
+
 <blockquote>
 <p>However, the goal of classic ANNS is to retrieve the top-k vectors by selecting candidates from clusters and performing pairwise comparisons to the vectors for further ranking, which is costly on GPU. In contrast, wave index retrieves all vectors from the critical clusters and incorporates them directly into the attention computation, avoiding the selection cost. </p>
 </blockquote>
@@ -296,20 +306,30 @@ Wave Index：直接把整个 cluster 的所有向量都拿来算 attention，</p
 <h3>Constrain Prefilling Latency</h3>
 <p>大概就是流水的去做Prefill</p>
 <p>不流水做法：</p>
-<pre><code class="language-txt">GPU: 算 QKV
+
+```text
+GPU: 算 QKV
 CPU: 等
 GPU: 做 clustering
 CPU: 再建 mapping table
 GPU: 等
-CPU: 再拷 KV</code></pre>
+CPU: 再拷 KV
+```
+
+
 <p>CPU-GPU pipeline:</p>
-<pre><code class="language-txt">GPU:
+
+```text
+GPU:
   - 一边算 QKV
   - 一边跑 segmented clustering
 
 CPU:
   - 一边接收 KV
-  - 一边建 mapping table / cache metadata</code></pre>
+  - 一边建 mapping table / cache metadata
+```
+
+
 <blockquote>
 <p>We carefully constrain prefilling latency by fully utilizing GPU–CPU parallelism. After obtaining the Q, K, and V during prefilling, RetroInfer asynchronously offloads the KV vectors to CPU memory while the GPU performs segmented clustering. The clustering results are then sent to the CPU, allowing the wave buffer to construct its data structures, including the mapping table and metadata for cache replacement. With this parallelism, only segmented clustering remains on the critical path of the prefilling phase, and its latency is negligible (less than 5%, as shown in §5).</p>
 </blockquote>

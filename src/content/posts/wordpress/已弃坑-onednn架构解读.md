@@ -41,90 +41,107 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <a href="https://pytorch.ac.cn/blog/accelerating-inference/">在 x86-64 机器上使用 oneDNN Graph 加速推理 | PyTorch - PyTorch 深度学习库</a></p>
 <h2>编译搭建</h2>
 <p>参照<a href="https://uxlfoundation.github.io/oneDNN/dev_guide_build.html">Build from Source — oneDNN v3.9.0 documentation</a></p>
-<pre><code class="language-bash">git clone https://github.com/uxlfoundation/oneDNN.git
+
+```bash
+git clone https://github.com/uxlfoundation/oneDNN.git
 cd oneDNN
-cd build &amp;&amp; cmake ..
-cmake --build .</code></pre>
+cd build && cmake ..
+cmake --build .
+```
+
+
 <p>在编译后你可以在 <code>oneDNN/build/examples</code> 里找到对应的可执行文件。</p>
 <h2>start from example</h2>
 <p><a href="https://github.com/uxlfoundation/oneDNN/blob/main/examples/tutorials/matmul/cpu_sgemm_and_matmul.cpp">oneDNN/examples/tutorials/matmul/cpu_sgemm_and_matmul.cpp at main · uxlfoundation/oneDNN</a></p>
 <p>对应的可执行文件在 <code>oneDNN/build/examples</code> 底下的 <code>cpu-tutorials-matmul-sgemm-and-matmul-cpp</code></p>
 <p>intel的文本是又臭又长，还找不到下手的点。我们还是一样，从例子开始。
 我们从sgemm开始学习。</p>
-<pre><code class="language-CPP">void init_vector(std::vector&lt;float&gt; &amp;v) {
-    std::mt19937 gen;
-    std::uniform_real_distribution&lt;float&gt; u(-1, 1);
 
-    for (auto &amp;e : v)
+```cpp
+void init_vector(std::vector<float> &v) {
+    std::mt19937 gen;
+    std::uniform_real_distribution<float> u(-1, 1);
+
+    for (auto &e : v)
         e = u(gen);
 }
 
 void sgemm_and_matmul_with_params(char transA, char transB, int64_t M,
         int64_t N, int64_t K, float alpha, float beta) {
     if (beta != fixed_beta)
-        throw std::logic_error(&quot;Run-time beta is not yet supported.&quot;);
+        throw std::logic_error("Run-time beta is not yet supported.");
 
     // Allocate and initialize matrices
-    std::vector&lt;float&gt; A(M * K);
+    std::vector<float> A(M * K);
     init_vector(A); // 初始化矩阵A
 
-    std::vector&lt;float&gt; B(K * N);
+    std::vector<float> B(K * N);
     init_vector(B); // 初始化矩阵B
 
-    std::vector&lt;float&gt; C_sgemm(M * N);
+    std::vector<float> C_sgemm(M * N);
     init_vector(C_sgemm); // 初始化矩阵C
 
-    std::vector&lt;float&gt; C_dynamic_matmul = C_sgemm;
+    std::vector<float> C_dynamic_matmul = C_sgemm;
 
     // Prepare leading dimensions
-    int64_t lda = tolower(transA) == &#039;n&#039; ? K : M;
-    int64_t ldb = tolower(transB) == &#039;n&#039; ? N : K;
+    int64_t lda = tolower(transA) == 'n' ? K : M;
+    int64_t ldb = tolower(transB) == 'n' ? N : K;
     int64_t ldc = N;
 
     // 1. Execute sgemm
-    for (int run = 0; run &lt; number_of_runs; ++run)
+    for (int run = 0; run < number_of_runs; ++run)
         dnnl_sgemm(transA, transB, M, N, K, alpha, A.data(), lda, B.data(), ldb,
                 beta, C_sgemm.data(), ldc);
 
     // 2.a Create dynamic MatMul
     auto dynamic_matmul = dynamic_matmul_create();
     // 2.b Execute
-    for (int run = 0; run &lt; number_of_runs; ++run)
+    for (int run = 0; run < number_of_runs; ++run)
         dynamic_matmul_execute(dynamic_matmul, transA, transB, M, N, K, alpha,
                 A.data(), lda, B.data(), ldb, beta, C_dynamic_matmul.data(),
                 ldc);
 
     int rc = 0;
     rc |= compare_vectors(
-            C_sgemm, C_dynamic_matmul, K, &quot;Compare SGEMM vs dynamic MatMul&quot;);
-    if (rc) throw std::logic_error(&quot;The resulting matrices diverged too much.&quot;);
+            C_sgemm, C_dynamic_matmul, K, "Compare SGEMM vs dynamic MatMul");
+    if (rc) throw std::logic_error("The resulting matrices diverged too much.");
 }
 
 void sgemm_and_matmul() {
-    sgemm_and_matmul_with_params(&#039;N&#039;, &#039;T&#039;, 10, 20, 30, 1.1f, fixed_beta);
+    sgemm_and_matmul_with_params('N', 'T', 10, 20, 30, 1.1f, fixed_beta);
 }
 
 int main(int argc, char **argv) {
     return handle_example_errors({engine::kind::cpu}, sgemm_and_matmul);
-}</code></pre>
+}
+```
+
+
 <p>我们先看 <code>dnnl_sgemm(transA, transB, M, N, K, alpha, A.data(), lda, B.data(), ldb, beta, C_sgemm.data(), ldc);</code>
 <a href="https://github.com/uxlfoundation/oneDNN/blob/9136964f8cc9e9c8a3ef4e3d38eee1baff68ccc4/src/common/gemm.cpp#L97">oneDNN/src/common/gemm.cpp at 9136964f8cc9e9c8a3ef4e3d38eee1baff68ccc4 · uxlfoundation/oneDNN</a></p>
-<pre><code class="language-CPP">dnnl_status_t dnnl_sgemm(char transa, char transb, dim_t M, dim_t N, dim_t K,
+
+```cpp
+dnnl_status_t dnnl_sgemm(char transa, char transb, dim_t M, dim_t N, dim_t K,
         float alpha, const float *A, dim_t lda, const float *B, const dim_t ldb,
         float beta, float *C, dim_t ldc) {
 #if DNNL_CPU_RUNTIME != DNNL_RUNTIME_NONE
     status_t status = dnnl_success;
-    MAYBE_VERBOSE(status, &quot;f32&quot;, &quot;f32&quot;, &quot;f32&quot;,
-            MAYBE_RUN_STACK_CHECKER(dnnl_sgemm, cpu::extended_sgemm, &amp;transb,
-                    &amp;transa, &amp;N, &amp;M, &amp;K, &amp;alpha, B, &amp;ldb, A, &amp;lda, &amp;beta, C,
-                    &amp;ldc, nullptr, false));
+    MAYBE_VERBOSE(status, "f32", "f32", "f32",
+            MAYBE_RUN_STACK_CHECKER(dnnl_sgemm, cpu::extended_sgemm, &transb,
+                    &transa, &N, &M, &K, &alpha, B, &ldb, A, &lda, &beta, C,
+                    &ldc, nullptr, false));
     return status;
 #else
     return dnnl::impl::status::unimplemented;
 #endif
-}</code></pre>
+}
+```
+
+
 <p>它会调用 <code>cpu::extended_sgemm</code>，在 <a href="https://github.com/uxlfoundation/oneDNN/blob/9136964f8cc9e9c8a3ef4e3d38eee1baff68ccc4/src/cpu/gemm/gemm.cpp#L107">oneDNN/src/cpu/gemm/gemm.cpp at 9136964f8cc9e9c8a3ef4e3d38eee1baff68ccc4 · uxlfoundation/oneDNN</a></p>
-<pre><code class="language-CPP">dnnl_status_t extended_sgemm(const char *transa, const char *transb,
+
+```cpp
+dnnl_status_t extended_sgemm(const char *transa, const char *transb,
         const dim_t *M, const dim_t *N, const dim_t *K, const float *alpha,
         const float *A, const dim_t *lda, const float *B, const dim_t *ldb,
         const float *beta, float *C, const dim_t *ldc, const float *bias,
@@ -134,10 +151,10 @@ int main(int argc, char **argv) {
     if (status != dnnl_success) return status;
 
 #ifdef USE_CBLAS
-    if (!force_jit_nocopy_gemm &amp;&amp; utils::one_of(*transa, &#039;n&#039;, &#039;N&#039;, &#039;t&#039;, &#039;T&#039;)
-            &amp;&amp; utils::one_of(*transb, &#039;n&#039;, &#039;N&#039;, &#039;t&#039;, &#039;T&#039;)) {
-        bool trA = *transa == &#039;t&#039; || *transa == &#039;T&#039;;
-        bool trB = *transb == &#039;t&#039; || *transb == &#039;T&#039;;
+    if (!force_jit_nocopy_gemm && utils::one_of(*transa, 'n', 'N', 't', 'T')
+            && utils::one_of(*transb, 'n', 'N', 't', 'T')) {
+        bool trA = *transa == 't' || *transa == 'T';
+        bool trB = *transb == 't' || *transb == 'T';
         CBLAS_TRANSPOSE Cblas_trA = trA ? CblasTrans : CblasNoTrans;
         CBLAS_TRANSPOSE Cblas_trB = trB ? CblasTrans : CblasNoTrans;
         cblas_sgemm(CblasColMajor, Cblas_trA, Cblas_trB, *M, *N, *K, *alpha, A,
@@ -145,7 +162,7 @@ int main(int argc, char **argv) {
         if (bias) {
             // Add bias if necessary (bias is applied to columns of C)
             dim_t incx = 1, incy = 1;
-            parallel_nd(*N, [&amp;](dim_t n) {
+            parallel_nd(*N, [&](dim_t n) {
                 dim_t offset = n * (*ldc);
                 cblas_saxpy(*M, 1.0, bias, incx, C + offset, incy);
             });
@@ -155,30 +172,40 @@ int main(int argc, char **argv) {
     }
 #endif
 
-#if DNNL_X64 &amp;&amp; !__BUILD_GEMM_NONE
+#if DNNL_X64 && !__BUILD_GEMM_NONE
     if (mayiuse(sse41)) {
         float *dummy_ao = nullptr;
         float *dummy_bo = nullptr;
-        auto status = gemm_driver(transa, transb, bias ? &quot;C&quot; : nullptr, M, N, K,
+        auto status = gemm_driver(transa, transb, bias ? "C" : nullptr, M, N, K,
                 alpha, A, lda, dummy_ao, B, ldb, dummy_bo, beta, C, ldc, bias,
                 force_jit_nocopy_gemm);
         if (status != status::unimplemented) return status;
     }
 #endif
 
-    return ref_gemm&lt;float&gt;(
+    return ref_gemm<float>(
             transa, transb, M, N, K, alpha, A, lda, B, ldb, beta, C, ldc, bias);
-}</code></pre>
+}
+```
+
+
 <p>怎么在用cblas .......</p>
 <p>那我们对比的呢：</p>
-<pre><code class="language-CPP">    // 2.a Create dynamic MatMul
+
+```cpp
+    // 2.a Create dynamic MatMul
     auto dynamic_matmul = dynamic_matmul_create();
     // 2.b Execute
-    for (int run = 0; run &lt; number_of_runs; ++run)
+    for (int run = 0; run < number_of_runs; ++run)
         dynamic_matmul_execute(dynamic_matmul, transA, transB, M, N, K, alpha,
                 A.data(), lda, B.data(), ldb, beta, C_dynamic_matmul.data(),
-                ldc);</code></pre>
-<pre><code class="language-CPP">// Create a _dynamic_ MatMul primitive that can work with arbitrary shapes
+                ldc);
+```
+
+
+
+```cpp
+// Create a _dynamic_ MatMul primitive that can work with arbitrary shapes
 // and alpha parameters.
 // Warning: current limitation is that beta parameter should be known in
 // advance (use fixed_beta).
@@ -215,18 +242,18 @@ matmul dynamic_matmul_create() {
 // Execute a _dynamic_ MatMul primitive created earlier. All the parameters are
 // passed at a run-time (except for beta which has to be specified at the
 // primitive creation time due to the current limitation).
-void dynamic_matmul_execute(matmul &amp;matmul_p, char transA, char transB,
+void dynamic_matmul_execute(matmul &matmul_p, char transA, char transB,
         int64_t M, int64_t N, int64_t K, float alpha, const float *A,
         int64_t lda, const float *B, int64_t ldb, float beta, float *C,
         int64_t ldc) {
     using dims = memory::dims;
 
     if (beta != fixed_beta)
-        throw std::logic_error(&quot;Run-time beta is not yet supported.&quot;);
+        throw std::logic_error("Run-time beta is not yet supported.");
 
     // Translate transA and transB
-    dims a_strides = tolower(transA) == &#039;n&#039; ? dims {lda, 1} : dims {1, lda};
-    dims b_strides = tolower(transB) == &#039;n&#039; ? dims {ldb, 1} : dims {1, ldb};
+    dims a_strides = tolower(transA) == 'n' ? dims {lda, 1} : dims {1, lda};
+    dims b_strides = tolower(transB) == 'n' ? dims {ldb, 1} : dims {1, ldb};
 
     // Wrap raw pointers into oneDNN memories (with proper shapes)
     memory A_m({{M, K}, memory::data_type::f32, a_strides}, eng(), (void *)A);
@@ -234,7 +261,7 @@ void dynamic_matmul_execute(matmul &amp;matmul_p, char transA, char transB,
     memory C_m({{M, N}, memory::data_type::f32, {ldc, 1}}, eng(), (void *)C);
 
     // Prepare oneDNN memory for alpha
-    memory alpha_m({{1}, memory::data_type::f32, {1}}, eng(), &amp;alpha);
+    memory alpha_m({{1}, memory::data_type::f32, {1}}, eng(), &alpha);
 
     // Execute the MatMul primitive
     stream s(eng());
@@ -243,7 +270,10 @@ void dynamic_matmul_execute(matmul &amp;matmul_p, char transA, char transB,
                     {DNNL_ARG_ATTR_SCALES | DNNL_ARG_WEIGHTS, alpha_m}});
     s.wait();
 }
-</code></pre>
+
+```
+
+
 <table>
 <thead>
 <tr>
@@ -300,7 +330,9 @@ void dynamic_matmul_execute(matmul &amp;matmul_p, char transA, char transB,
 <blockquote>
 <p><strong>修正 int8 点积时带来的零点偏移（zero-point offset）误差</strong>，尤其是量化 B 矩阵为 <code>int8</code>，而 A 矩阵乘以 B 后结果要校正偏置时。</p>
 </blockquote>
-<pre><code class="language-CPP">namespace dnnl {
+
+```cpp
+namespace dnnl {
 namespace impl {
 namespace cpu {
 namespace ppc64 {
@@ -312,9 +344,9 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
         int const *co, int flipB_flag) {
 
     int m_cap, n_cap, k_cap;
-    m_cap = (m + 3) &amp; (~3);
-    n_cap = (n + 3) &amp; (~3);
-    k_cap = (k + 3) &amp; (~3);
+    m_cap = (m + 3) & (~3);
+    n_cap = (n + 3) & (~3);
+    k_cap = (k + 3) & (~3);
 
     if ((*ao != 0) || (*bo != 0)) {
         short *Ashort, *AP, *APraw;
@@ -328,15 +360,15 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             free(Bshort);
             return dnnl_out_of_memory;
         }
-        for (int i = 0; i &lt; a_size; ++i)
+        for (int i = 0; i < a_size; ++i)
             Ashort[i] = ((short)A[i]) - (short)*ao;
         if (flipB_flag) {
             const int8_t *Bflip = (const int8_t *)B;
             const int8_t *bo_flip = (const int8_t *)bo;
-            for (int i = 0; i &lt; b_size; ++i)
+            for (int i = 0; i < b_size; ++i)
                 Bshort[i] = ((short)(Bflip[i])) - (short)*bo_flip;
         } else {
-            for (int i = 0; i &lt; b_size; ++i)
+            for (int i = 0; i < b_size; ++i)
                 Bshort[i] = ((short)B[i]) - (short)*bo;
         }
         APraw = (short *)malloc((m_cap * k_cap + 15) * sizeof(short), 4096);
@@ -348,8 +380,8 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             free(BPraw);
             return dnnl_out_of_memory;
         }
-        AP = (short *)((((unsigned long)APraw) + 15) &amp; (~15));
-        BP = (short *)((((unsigned long)BPraw) + 15) &amp; (~15));
+        AP = (short *)((((unsigned long)APraw) + 15) & (~15));
+        BP = (short *)((((unsigned long)BPraw) + 15) & (~15));
         if (ATflag)
             pack_N16_16bit(k, m, Ashort, lda, AP);
         else
@@ -373,8 +405,8 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             free(BPraw);
             return dnnl_out_of_memory;
         }
-        AP = (int8_t *)((((unsigned long)APraw) + 3) &amp; (~3));
-        BP = (uint8_t *)((((unsigned long)BPraw) + 3) &amp; (~3));
+        AP = (int8_t *)((((unsigned long)APraw) + 3) & (~3));
+        BP = (uint8_t *)((((unsigned long)BPraw) + 3) & (~3));
         if (ATflag)
             pack_N16_8bit(k, m, A, lda, AP);
         else
@@ -388,7 +420,7 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
                 free(Bflip);
                 return dnnl_out_of_memory;
             }
-            for (int i = 0; i &lt; b_size; ++i)
+            for (int i = 0; i < b_size; ++i)
                 Bflip[i] = B[i] ^ 0x80;
             if (BTflag)
                 pack_T8_8bit(k, n, Bflip, ldb, BP);
@@ -410,35 +442,35 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
                 free(comparray);
                 return dnnl_out_of_memory;
             }
-            for (int i = 0; i &lt; m; ++i)
+            for (int i = 0; i < m; ++i)
                 comparray[i] = 0;
             if (ATflag) {
-                for (int i = 0; i &lt; m; ++i) {
+                for (int i = 0; i < m; ++i) {
                     int ca = 0;
-                    const int8_t *at = &amp;A[lda * i];
-                    for (int j = 0; j &lt; k; ++j) {
+                    const int8_t *at = &A[lda * i];
+                    for (int j = 0; j < k; ++j) {
                         ca += (int)*at++;
                     }
                     comparray[i] = ca;
                 }
             } else {
-                for (int j = 0; j &lt; k; ++j) {
+                for (int j = 0; j < k; ++j) {
                     int *ca = comparray;
-                    const int8_t *at = &amp;A[lda * j];
-                    for (int i = 0; i &lt; m; ++i) {
+                    const int8_t *at = &A[lda * j];
+                    for (int i = 0; i < m; ++i) {
                         *ca++ += (int)*at++;
                     }
                 }
             }
-            for (int i = 0; i &lt; m; ++i) {
-                comparray[i] = cpu::q10n::out_round&lt;int32_t&gt;(
-                        cpu::q10n::saturate&lt;int32_t&gt;(
+            for (int i = 0; i < m; ++i) {
+                comparray[i] = cpu::q10n::out_round<int32_t>(
+                        cpu::q10n::saturate<int32_t>(
                                 ((double)comparray[i]) * alpha * -128.0));
             }
-            for (int j = 0; j &lt; n; ++j) {
+            for (int j = 0; j < n; ++j) {
                 int *ca = comparray;
-                int *ct = &amp;C[ldc * j];
-                for (int i = 0; i &lt; m; ++i) {
+                int *ct = &C[ldc * j];
+                for (int i = 0; i < m; ++i) {
                     *ct++ += *ca++;
                 }
             }
@@ -447,17 +479,17 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
         free(APraw);
         free(BPraw);
     }
-    if (*offsetc == &#039;F&#039; || *offsetc == &#039;f&#039;)
-        for (int i = 0; i &lt; n; ++i)
-            for (int j = 0; j &lt; m; ++j)
+    if (*offsetc == 'F' || *offsetc == 'f')
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < m; ++j)
                 C[ldc * i + j] += co[0];
-    if (*offsetc == &#039;R&#039; || *offsetc == &#039;r&#039;)
-        for (int i = 0; i &lt; n; ++i)
-            for (int j = 0; j &lt; m; ++j)
+    if (*offsetc == 'R' || *offsetc == 'r')
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < m; ++j)
                 C[ldc * i + j] += co[i];
-    if (*offsetc == &#039;C&#039; || *offsetc == &#039;c&#039;)
-        for (int i = 0; i &lt; n; ++i)
-            for (int j = 0; j &lt; m; ++j)
+    if (*offsetc == 'C' || *offsetc == 'c')
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < m; ++j)
                 C[ldc * i + j] += co[j];
 
     return dnnl_success;
@@ -466,7 +498,10 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
 } // namespace ppc64
 } // namespace cpu
 } // namespace impl
-} // namespace dnnl</code></pre>
+} // namespace dnnl
+```
+
+
 <p>gemm_kernel_8bit</p>
 <table>
 <thead>
@@ -555,14 +590,16 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
 </table>
 <h3>超级kernel</h3>
 <p><a href="https://github.com/uxlfoundation/oneDNN/blob/main/src/cpu/ppc64/ppc64_gemm_s8x8s32.hpp#L2244">oneDNN/src/cpu/ppc64/ppc64_gemm_s8x8s32.hpp at main · uxlfoundation/oneDNN</a></p>
-<pre><code class="language-CPP">void gemm_kernel_8bit(dim_t m, dim_t n, dim_t k, float alpha, int8_t *A,
+
+```cpp
+void gemm_kernel_8bit(dim_t m, dim_t n, dim_t k, float alpha, int8_t *A,
         uint8_t *B, int32_t *C, float beta, dim_t ldc) {
     int32_t i;
-    int32_t m_cap = (m + 3) &amp; ~3;
-    int32_t n_cap = (n + 3) &amp; ~3;
-    int32_t k_cap = (k + 3) &amp; ~3;
+    int32_t m_cap = (m + 3) & ~3;
+    int32_t n_cap = (n + 3) & ~3;
+    int32_t k_cap = (k + 3) & ~3;
     int32_t m_skip;
-    int32_t n_skip = (n &amp; 8) != (n_cap &amp; 8);
+    int32_t n_skip = (n & 8) != (n_cap & 8);
     int32_t fastpath;
     v4si_t result[4], result_i[4], result_t[4];
     vec_t swizA = {0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23};
@@ -571,22 +608,22 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
     vec_t swizC = {0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23};
     vec_t swizD
             = {8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31};
-    fastpath = ((alpha == 1.0) &amp;&amp; (beta == 0.0));
+    fastpath = ((alpha == 1.0) && (beta == 0.0));
 
     /* Loop for multiples of 8 */
-    i = n_cap &gt;&gt; 3;
+    i = n_cap >> 3;
     while (i) {
         int32_t j;
         int32_t *CO;
         int8_t *AO;
         CO = C;
-        C += ldc &lt;&lt; 3;
+        C += ldc << 3;
         AO = A;
         PREFETCH1(A, 128);
         PREFETCH1(A, 256);
-        /* Loop for m &gt;= 16. */
-        j = m_cap &gt;&gt; 4;
-        m_skip = (m &gt;&gt; 4) != (m_cap &gt;&gt; 4);
+        /* Loop for m >= 16. */
+        j = m_cap >> 4;
+        m_skip = (m >> 4) != (m_cap >> 4);
         while (j) {
             uint8_t *BO = B;
             v4si_t *rowC;
@@ -595,159 +632,159 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             int32_t l;
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[0], rowB[1]);
-                MMA(&amp;acc2, rowA[1], rowB[0]);
-                MMA(&amp;acc3, rowA[1], rowB[1]);
-                MMA(&amp;acc4, rowA[2], rowB[0]);
-                MMA(&amp;acc5, rowA[2], rowB[1]);
-                MMA(&amp;acc6, rowA[3], rowB[0]);
-                MMA(&amp;acc7, rowA[3], rowB[1]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[0], rowB[1]);
+                MMA(&acc2, rowA[1], rowB[0]);
+                MMA(&acc3, rowA[1], rowB[1]);
+                MMA(&acc4, rowA[2], rowB[0]);
+                MMA(&acc5, rowA[2], rowB[1]);
+                MMA(&acc6, rowA[3], rowB[0]);
+                MMA(&acc7, rowA[3], rowB[1]);
                 rowA += 4;
                 rowB += 2;
             }
 
             if (fastpath) {
-                SAVE_ACC_ABSC(&amp;acc0, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND_ABSC(&amp;acc1, 0);
+                SAVE_ACC_ABSC(&acc0, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND_ABSC(&acc1, 0);
                 } else {
-                    SAVE_ACC1_ABSC(&amp;acc1, 0);
+                    SAVE_ACC1_ABSC(&acc1, 0);
                 }
                 CO += 4;
-                SAVE_ACC_ABSC(&amp;acc2, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND_ABSC(&amp;acc3, 0);
+                SAVE_ACC_ABSC(&acc2, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND_ABSC(&acc3, 0);
                 } else {
-                    SAVE_ACC1_ABSC(&amp;acc3, 0);
+                    SAVE_ACC1_ABSC(&acc3, 0);
                 }
                 CO += 4;
-                SAVE_ACC_ABSC(&amp;acc4, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND_ABSC(&amp;acc5, 0);
+                SAVE_ACC_ABSC(&acc4, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND_ABSC(&acc5, 0);
                 } else {
-                    SAVE_ACC1_ABSC(&amp;acc5, 0);
+                    SAVE_ACC1_ABSC(&acc5, 0);
                 }
                 CO += 4;
-                if (((j == 1) &amp;&amp; m_skip) || ((i == 1) &amp;&amp; n_skip)) {
-                    if ((j == 1) &amp;&amp; m_skip) {
+                if (((j == 1) && m_skip) || ((i == 1) && n_skip)) {
+                    if ((j == 1) && m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc6);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc6);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc7);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc7);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = result_t[0][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = result_t[1][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = result_t[2][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = result_t[3][ii];
                     } else {
-                        SAVE_ACC_ABSC(&amp;acc6, 0);
-                        SAVE_ACC1_COND_ABSC(&amp;acc7, 0);
+                        SAVE_ACC_ABSC(&acc6, 0);
+                        SAVE_ACC1_COND_ABSC(&acc7, 0);
                     }
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc6, 0);
-                    SAVE_ACC1_ABSC(&amp;acc7, 0);
+                    SAVE_ACC_ABSC(&acc6, 0);
+                    SAVE_ACC1_ABSC(&acc7, 0);
                 }
             } else {
-                SAVE_ACC(&amp;acc0, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND(&amp;acc1, 0);
+                SAVE_ACC(&acc0, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND(&acc1, 0);
                 } else {
-                    SAVE_ACC1(&amp;acc1, 0);
+                    SAVE_ACC1(&acc1, 0);
                 }
                 CO += 4;
-                SAVE_ACC(&amp;acc2, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND(&amp;acc3, 0);
+                SAVE_ACC(&acc2, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND(&acc3, 0);
                 } else {
-                    SAVE_ACC1(&amp;acc3, 0);
+                    SAVE_ACC1(&acc3, 0);
                 }
                 CO += 4;
-                SAVE_ACC(&amp;acc4, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND(&amp;acc5, 0);
+                SAVE_ACC(&acc4, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND(&acc5, 0);
                 } else {
-                    SAVE_ACC1(&amp;acc5, 0);
+                    SAVE_ACC1(&acc5, 0);
                 }
                 CO += 4;
-                if (((j == 1) &amp;&amp; m_skip) || ((i == 1) &amp;&amp; n_skip)) {
-                    if ((j == 1) &amp;&amp; m_skip) {
+                if (((j == 1) && m_skip) || ((i == 1) && n_skip)) {
+                    if ((j == 1) && m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc6);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc6);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = beta * CO[0 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = beta * CO[1 * ldc + ii]
                                     + alpha * result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = beta * CO[2 * ldc + ii]
                                     + alpha * result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = beta * CO[3 * ldc + ii]
                                     + alpha * result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc7);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc7);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = beta * CO[4 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = beta * CO[5 * ldc + ii]
                                         + alpha * result_t[1][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = beta * CO[6 * ldc + ii]
                                         + alpha * result_t[2][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = beta * CO[7 * ldc + ii]
                                         + alpha * result_t[3][ii];
                     } else {
-                        SAVE_ACC(&amp;acc6, 0);
-                        SAVE_ACC1_COND(&amp;acc7, 0);
+                        SAVE_ACC(&acc6, 0);
+                        SAVE_ACC1_COND(&acc7, 0);
                     }
                 } else {
-                    SAVE_ACC(&amp;acc6, 0);
-                    SAVE_ACC1(&amp;acc7, 0);
+                    SAVE_ACC(&acc6, 0);
+                    SAVE_ACC1(&acc7, 0);
                 }
             }
             CO += 4;
-            AO += (k_cap &lt;&lt; 4);
-            BO += (k_cap &lt;&lt; 3);
+            AO += (k_cap << 4);
+            BO += (k_cap << 3);
             --j;
         }
 
         if (m_skip) goto endloop8;
 
-        m_skip = (m &amp; 8) != (m_cap &amp; 8);
+        m_skip = (m & 8) != (m_cap & 8);
 
-        if (m_cap &amp; 8) {
+        if (m_cap & 8) {
             uint8_t *BO = B;
             v4si_t *rowC;
             __vector_quad acc0, acc1, acc2, acc3;
@@ -755,264 +792,264 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
             int32_t l;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[0], rowB[1]);
-                MMA(&amp;acc2, rowA[1], rowB[0]);
-                MMA(&amp;acc3, rowA[1], rowB[1]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[0], rowB[1]);
+                MMA(&acc2, rowA[1], rowB[0]);
+                MMA(&acc3, rowA[1], rowB[1]);
                 rowA += 2;
                 rowB += 2;
             }
 
             if (fastpath) {
-                SAVE_ACC_ABSC(&amp;acc0, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND_ABSC(&amp;acc1, 0);
+                SAVE_ACC_ABSC(&acc0, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND_ABSC(&acc1, 0);
                 } else {
-                    SAVE_ACC1_ABSC(&amp;acc1, 0);
+                    SAVE_ACC1_ABSC(&acc1, 0);
                 }
                 CO += 4;
-                if (m_skip || ((i == 1) &amp; n_skip)) {
+                if (m_skip || ((i == 1) & n_skip)) {
                     if (m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc2);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc2);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc3);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc3);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = result_t[0][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = result_t[1][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = result_t[2][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = result_t[3][ii];
                     } else {
-                        SAVE_ACC_ABSC(&amp;acc2, 0);
-                        SAVE_ACC1_COND_ABSC(&amp;acc3, 0);
+                        SAVE_ACC_ABSC(&acc2, 0);
+                        SAVE_ACC1_COND_ABSC(&acc3, 0);
                     }
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc2, 0);
-                    SAVE_ACC1_ABSC(&amp;acc3, 0);
+                    SAVE_ACC_ABSC(&acc2, 0);
+                    SAVE_ACC1_ABSC(&acc3, 0);
                 }
             } else {
-                SAVE_ACC(&amp;acc0, 0);
-                if ((i == 1) &amp;&amp; n_skip) {
-                    SAVE_ACC1_COND(&amp;acc1, 0);
+                SAVE_ACC(&acc0, 0);
+                if ((i == 1) && n_skip) {
+                    SAVE_ACC1_COND(&acc1, 0);
                 } else {
-                    SAVE_ACC1(&amp;acc1, 0);
+                    SAVE_ACC1(&acc1, 0);
                 }
                 CO += 4;
-                if (m_skip || ((i == 1) &amp; n_skip)) {
+                if (m_skip || ((i == 1) & n_skip)) {
                     if (m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc2);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc2);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = beta * CO[0 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = beta * CO[1 * ldc + ii]
                                     + alpha * result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = beta * CO[2 * ldc + ii]
                                     + alpha * result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = beta * CO[3 * ldc + ii]
                                     + alpha * result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc3);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc3);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = beta * CO[4 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = beta * CO[5 * ldc + ii]
                                         + alpha * result_t[1][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = beta * CO[6 * ldc + ii]
                                         + alpha * result_t[2][ii];
-                        if ((i &gt; 1) || (!n_skip) || (n_cap &amp; 4)
-                                || (n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((i > 1) || (!n_skip) || (n_cap & 4)
+                                || (n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = beta * CO[7 * ldc + ii]
                                         + alpha * result_t[3][ii];
                     } else {
-                        SAVE_ACC(&amp;acc2, 0);
-                        SAVE_ACC1_COND(&amp;acc3, 0);
+                        SAVE_ACC(&acc2, 0);
+                        SAVE_ACC1_COND(&acc3, 0);
                     }
                 } else {
-                    SAVE_ACC(&amp;acc2, 0);
-                    SAVE_ACC1(&amp;acc3, 0);
+                    SAVE_ACC(&acc2, 0);
+                    SAVE_ACC1(&acc3, 0);
                 }
             }
             CO += 4;
-            AO += (k_cap &lt;&lt; 3);
-            BO += (k_cap &lt;&lt; 3);
+            AO += (k_cap << 3);
+            BO += (k_cap << 3);
         }
 
         if (m_skip) goto endloop8;
 
-        m_skip = (m &amp; 4) != (m_cap &amp; 4);
+        m_skip = (m & 4) != (m_cap & 4);
 
-        if (m_cap &amp; 4) {
+        if (m_cap & 4) {
             uint8_t *BO = B;
             v4si_t *rowC;
             __vector_quad acc0, acc1;
-            __builtin_mma_xxsetaccz(&amp;acc0);
-            __builtin_mma_xxsetaccz(&amp;acc1);
+            __builtin_mma_xxsetaccz(&acc0);
+            __builtin_mma_xxsetaccz(&acc1);
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
             int32_t l = 0;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[0], rowB[1]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[0], rowB[1]);
                 rowA += 1;
                 rowB += 2;
             }
 
             if (fastpath) {
-                if (m_skip || ((i == 1) &amp; n_skip)) {
+                if (m_skip || ((i == 1) & n_skip)) {
                     if (m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc0);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc0);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc1);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc1);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = result_t[0][ii];
-                        if ((i == 1) &amp; n_skip) {
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 3)
-                                for (ii = 0; ii &lt; count; ++ii)
+                        if ((i == 1) & n_skip) {
+                            if ((n_cap & 4) || (n_cap - n) < 3)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[5 * ldc + ii] = result_t[1][ii];
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 2)
-                                for (ii = 0; ii &lt; count; ++ii)
+                            if ((n_cap & 4) || (n_cap - n) < 2)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[6 * ldc + ii] = result_t[2][ii];
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 1)
-                                for (ii = 0; ii &lt; count; ++ii)
+                            if ((n_cap & 4) || (n_cap - n) < 1)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[7 * ldc + ii] = result_t[3][ii];
                         } else {
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = result_t[1][ii];
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = result_t[2][ii];
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = result_t[3][ii];
                         }
                     } else {
-                        SAVE_ACC_ABSC(&amp;acc0, 0);
-                        SAVE_ACC1_COND_ABSC(&amp;acc1, 0);
+                        SAVE_ACC_ABSC(&acc0, 0);
+                        SAVE_ACC1_COND_ABSC(&acc1, 0);
                     }
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc0, 0);
-                    SAVE_ACC1_ABSC(&amp;acc1, 0);
+                    SAVE_ACC_ABSC(&acc0, 0);
+                    SAVE_ACC1_ABSC(&acc1, 0);
                 }
             } else {
-                if (m_skip || ((i == 1) &amp; n_skip)) {
+                if (m_skip || ((i == 1) & n_skip)) {
                     if (m_skip) {
                         int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc0);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc0);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + ii]
                                 = beta * CO[0 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = beta * CO[1 * ldc + ii]
                                     + alpha * result_t[1][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = beta * CO[2 * ldc + ii]
                                     + alpha * result_t[2][ii];
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = beta * CO[3 * ldc + ii]
                                     + alpha * result_t[3][ii];
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc1);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc1);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[4 * ldc + ii]
                                 = beta * CO[4 * ldc + ii]
                                 + alpha * result_t[0][ii];
-                        if ((i == 1) &amp; n_skip) {
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 3)
-                                for (ii = 0; ii &lt; count; ++ii)
+                        if ((i == 1) & n_skip) {
+                            if ((n_cap & 4) || (n_cap - n) < 3)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[5 * ldc + ii] = beta * CO[5 * ldc + ii]
                                             + alpha * result_t[1][ii];
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 2)
-                                for (ii = 0; ii &lt; count; ++ii)
+                            if ((n_cap & 4) || (n_cap - n) < 2)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[6 * ldc + ii] = beta * CO[6 * ldc + ii]
                                             + alpha * result_t[2][ii];
-                            if ((n_cap &amp; 4) || (n_cap - n) &lt; 1)
-                                for (ii = 0; ii &lt; count; ++ii)
+                            if ((n_cap & 4) || (n_cap - n) < 1)
+                                for (ii = 0; ii < count; ++ii)
                                     CO[7 * ldc + ii] = beta * CO[7 * ldc + ii]
                                             + alpha * result_t[3][ii];
                         } else {
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[5 * ldc + ii] = beta * CO[5 * ldc + ii]
                                         + alpha * result_t[1][ii];
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[6 * ldc + ii] = beta * CO[6 * ldc + ii]
                                         + alpha * result_t[2][ii];
-                            for (ii = 0; ii &lt; count; ++ii)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[7 * ldc + ii] = beta * CO[7 * ldc + ii]
                                         + alpha * result_t[3][ii];
                         }
                     } else {
-                        SAVE_ACC(&amp;acc0, 0);
-                        SAVE_ACC1_COND(&amp;acc1, 0);
+                        SAVE_ACC(&acc0, 0);
+                        SAVE_ACC1_COND(&acc1, 0);
                     }
                 } else {
-                    SAVE_ACC(&amp;acc0, 0);
-                    SAVE_ACC1(&amp;acc1, 0);
+                    SAVE_ACC(&acc0, 0);
+                    SAVE_ACC1(&acc1, 0);
                 }
             }
             CO += 4;
-            AO += (k_cap &lt;&lt; 2);
-            BO += (k_cap &lt;&lt; 3);
+            AO += (k_cap << 2);
+            BO += (k_cap << 3);
         }
 
     endloop8:
-        B += k_cap &lt;&lt; 3;
+        B += k_cap << 3;
         i -= 1;
     }
 
-    if (n_cap &amp; 4) {
+    if (n_cap & 4) {
         int32_t j;
         int32_t *CO;
         int8_t *AO;
         CO = C;
-        C += ldc &lt;&lt; 2;
+        C += ldc << 2;
         AO = A;
         int32_t n_skip = (n != n_cap);
-        /* Loop for m &gt;= 32. */
-        m_skip = (m &gt;&gt; 5) != (m_cap &gt;&gt; 5);
-        for (j = 0; j &lt; (m_cap &gt;&gt; 5); j++) {
+        /* Loop for m >= 32. */
+        m_skip = (m >> 5) != (m_cap >> 5);
+        for (j = 0; j < (m_cap >> 5); j++) {
             uint8_t *BO = B;
             int8_t *A1 = AO + (16 * k_cap);
             v4si_t *rowC;
@@ -1022,15 +1059,15 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             vec_t *rowA1 = (vec_t *)A1;
             vec_t *rowB = (vec_t *)BO;
             int32_t l;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[1], rowB[0]);
-                MMA(&amp;acc2, rowA[2], rowB[0]);
-                MMA(&amp;acc3, rowA[3], rowB[0]);
-                MMA(&amp;acc4, rowA1[0], rowB[0]);
-                MMA(&amp;acc5, rowA1[1], rowB[0]);
-                MMA(&amp;acc6, rowA1[2], rowB[0]);
-                MMA(&amp;acc7, rowA1[3], rowB[0]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[1], rowB[0]);
+                MMA(&acc2, rowA[2], rowB[0]);
+                MMA(&acc3, rowA[3], rowB[0]);
+                MMA(&acc4, rowA1[0], rowB[0]);
+                MMA(&acc5, rowA1[1], rowB[0]);
+                MMA(&acc6, rowA1[2], rowB[0]);
+                MMA(&acc7, rowA1[3], rowB[0]);
                 rowA += 4;
                 rowA1 += 4;
                 rowB += 1;
@@ -1038,107 +1075,107 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
 
             if (fastpath) {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND_ABSC(&amp;acc0, 0);
-                    SAVE_ACC_COND_ABSC(&amp;acc1, 4);
-                    SAVE_ACC_COND_ABSC(&amp;acc2, 8);
-                    SAVE_ACC_COND_ABSC(&amp;acc3, 12);
-                    SAVE_ACC_COND_ABSC(&amp;acc4, 16);
-                    SAVE_ACC_COND_ABSC(&amp;acc5, 20);
-                    SAVE_ACC_COND_ABSC(&amp;acc6, 24);
-                    if ((j == (m_cap &gt;&gt; 5) - 1) &amp;&amp; m_skip) {
+                    SAVE_ACC_COND_ABSC(&acc0, 0);
+                    SAVE_ACC_COND_ABSC(&acc1, 4);
+                    SAVE_ACC_COND_ABSC(&acc2, 8);
+                    SAVE_ACC_COND_ABSC(&acc3, 12);
+                    SAVE_ACC_COND_ABSC(&acc4, 16);
+                    SAVE_ACC_COND_ABSC(&acc5, 20);
+                    SAVE_ACC_COND_ABSC(&acc6, 24);
+                    if ((j == (m_cap >> 5) - 1) && m_skip) {
                         int32_t ii;
                         int32_t count = 4 - (m_cap - m);
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc7);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc7);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + 28 + ii]
                                 = result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 28 + ii] = result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 28 + ii] = result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 28 + ii] = result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND_ABSC(&amp;acc7, 28);
+                        SAVE_ACC_COND_ABSC(&acc7, 28);
                     }
                     CO += 32;
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc0, 0);
-                    SAVE_ACC_ABSC(&amp;acc1, 4);
+                    SAVE_ACC_ABSC(&acc0, 0);
+                    SAVE_ACC_ABSC(&acc1, 4);
                     CO += 8;
-                    SAVE_ACC_ABSC(&amp;acc2, 0);
-                    SAVE_ACC_ABSC(&amp;acc3, 4);
+                    SAVE_ACC_ABSC(&acc2, 0);
+                    SAVE_ACC_ABSC(&acc3, 4);
                     CO += 8;
-                    SAVE_ACC_ABSC(&amp;acc4, 0);
-                    SAVE_ACC_ABSC(&amp;acc5, 4);
+                    SAVE_ACC_ABSC(&acc4, 0);
+                    SAVE_ACC_ABSC(&acc5, 4);
                     CO += 8;
-                    SAVE_ACC_ABSC(&amp;acc6, 0);
-                    SAVE_ACC_ABSC(&amp;acc7, 4);
+                    SAVE_ACC_ABSC(&acc6, 0);
+                    SAVE_ACC_ABSC(&acc7, 4);
                     CO += 8;
                 }
             } else {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND(&amp;acc0, 0);
-                    SAVE_ACC_COND(&amp;acc1, 4);
-                    SAVE_ACC_COND(&amp;acc2, 8);
-                    SAVE_ACC_COND(&amp;acc3, 12);
-                    SAVE_ACC_COND(&amp;acc4, 16);
-                    SAVE_ACC_COND(&amp;acc5, 20);
-                    SAVE_ACC_COND(&amp;acc6, 24);
-                    if ((j == (m_cap &gt;&gt; 5) - 1) &amp;&amp; m_skip) {
+                    SAVE_ACC_COND(&acc0, 0);
+                    SAVE_ACC_COND(&acc1, 4);
+                    SAVE_ACC_COND(&acc2, 8);
+                    SAVE_ACC_COND(&acc3, 12);
+                    SAVE_ACC_COND(&acc4, 16);
+                    SAVE_ACC_COND(&acc5, 20);
+                    SAVE_ACC_COND(&acc6, 24);
+                    if ((j == (m_cap >> 5) - 1) && m_skip) {
                         int32_t ii;
                         int32_t count = 4 - (m_cap - m);
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc7);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc7);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + 28 + ii]
                                 = beta * CO[0 * ldc + 28 + ii]
                                 + alpha * result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 28 + ii]
                                         = beta * CO[1 * ldc + 28 + ii]
                                         + alpha * result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 28 + ii]
                                         = beta * CO[2 * ldc + 28 + ii]
                                         + alpha * result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 28 + ii]
                                         = beta * CO[3 * ldc + 28 + ii]
                                         + alpha * result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND(&amp;acc7, 28);
+                        SAVE_ACC_COND(&acc7, 28);
                     }
                     CO += 32;
                 } else {
-                    SAVE_ACC(&amp;acc0, 0);
-                    SAVE_ACC(&amp;acc1, 4);
+                    SAVE_ACC(&acc0, 0);
+                    SAVE_ACC(&acc1, 4);
                     CO += 8;
-                    SAVE_ACC(&amp;acc2, 0);
-                    SAVE_ACC(&amp;acc3, 4);
+                    SAVE_ACC(&acc2, 0);
+                    SAVE_ACC(&acc3, 4);
                     CO += 8;
-                    SAVE_ACC(&amp;acc4, 0);
-                    SAVE_ACC(&amp;acc5, 4);
+                    SAVE_ACC(&acc4, 0);
+                    SAVE_ACC(&acc5, 4);
                     CO += 8;
-                    SAVE_ACC(&amp;acc6, 0);
-                    SAVE_ACC(&amp;acc7, 4);
+                    SAVE_ACC(&acc6, 0);
+                    SAVE_ACC(&acc7, 4);
                     CO += 8;
                 }
             }
-            AO += k_cap &lt;&lt; 5;
-            BO += k_cap &lt;&lt; 2;
+            AO += k_cap << 5;
+            BO += k_cap << 2;
         }
 
         if (m_skip) goto endloop4;
 
-        m_skip = (m &amp; 16) != (m_cap &amp; 16);
+        m_skip = (m & 16) != (m_cap & 16);
 
-        if (m_cap &amp; 16) {
+        if (m_cap & 16) {
             uint8_t *BO = B;
             v4si_t *rowC;
             __vector_quad acc0, acc1, acc2, acc3;
@@ -1146,190 +1183,190 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
             int32_t l;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[1], rowB[0]);
-                MMA(&amp;acc2, rowA[2], rowB[0]);
-                MMA(&amp;acc3, rowA[3], rowB[0]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[1], rowB[0]);
+                MMA(&acc2, rowA[2], rowB[0]);
+                MMA(&acc3, rowA[3], rowB[0]);
                 rowA += 4;
                 rowB += 1;
             }
 
             if (fastpath) {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND_ABSC(&amp;acc0, 0);
-                    SAVE_ACC_COND_ABSC(&amp;acc1, 4);
-                    SAVE_ACC_COND_ABSC(&amp;acc2, 8);
+                    SAVE_ACC_COND_ABSC(&acc0, 0);
+                    SAVE_ACC_COND_ABSC(&acc1, 4);
+                    SAVE_ACC_COND_ABSC(&acc2, 8);
                     if (m_skip) {
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc3);
+                        __builtin_mma_disassemble_acc((void *)result, &acc3);
                         SWIZZLE_4x4 int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[0 * ldc + 12 + ii] = result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 12 + ii] = result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 12 + ii] = result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 12 + ii] = result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND_ABSC(&amp;acc3, 12);
+                        SAVE_ACC_COND_ABSC(&acc3, 12);
                     }
                     CO += 16;
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc0, 0);
-                    SAVE_ACC_ABSC(&amp;acc1, 4);
+                    SAVE_ACC_ABSC(&acc0, 0);
+                    SAVE_ACC_ABSC(&acc1, 4);
                     CO += 8;
-                    SAVE_ACC_ABSC(&amp;acc2, 0);
-                    SAVE_ACC_ABSC(&amp;acc3, 4);
+                    SAVE_ACC_ABSC(&acc2, 0);
+                    SAVE_ACC_ABSC(&acc3, 4);
                     CO += 8;
                 }
             } else {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND(&amp;acc0, 0);
-                    SAVE_ACC_COND(&amp;acc1, 4);
-                    SAVE_ACC_COND(&amp;acc2, 8);
+                    SAVE_ACC_COND(&acc0, 0);
+                    SAVE_ACC_COND(&acc1, 4);
+                    SAVE_ACC_COND(&acc2, 8);
                     if (m_skip) {
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc3);
+                        __builtin_mma_disassemble_acc((void *)result, &acc3);
                         SWIZZLE_4x4 int32_t count = 4 - (m_cap - m);
                         int32_t ii;
-                        for (ii = 0; ii &lt; count; ++ii)
+                        for (ii = 0; ii < count; ++ii)
                             CO[0 * ldc + 12 + ii] = beta * CO[0 * ldc + 12 + ii]
                                     + alpha * result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 12 + ii]
                                         = beta * CO[1 * ldc + 12 + ii]
                                         + alpha * result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 12 + ii]
                                         = beta * CO[2 * ldc + 12 + ii]
                                         + alpha * result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 12 + ii]
                                         = beta * CO[3 * ldc + 12 + ii]
                                         + alpha * result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND(&amp;acc3, 12);
+                        SAVE_ACC_COND(&acc3, 12);
                     }
                     CO += 16;
                 } else {
-                    SAVE_ACC(&amp;acc0, 0);
-                    SAVE_ACC(&amp;acc1, 4);
+                    SAVE_ACC(&acc0, 0);
+                    SAVE_ACC(&acc1, 4);
                     CO += 8;
-                    SAVE_ACC(&amp;acc2, 0);
-                    SAVE_ACC(&amp;acc3, 4);
+                    SAVE_ACC(&acc2, 0);
+                    SAVE_ACC(&acc3, 4);
                     CO += 8;
                 }
             }
-            AO += k_cap &lt;&lt; 4;
-            BO += k_cap &lt;&lt; 2;
+            AO += k_cap << 4;
+            BO += k_cap << 2;
         }
 
         if (m_skip) goto endloop4;
 
-        m_skip = (m &amp; 8) != (m_cap &amp; 8);
+        m_skip = (m & 8) != (m_cap & 8);
 
-        if (m_cap &amp; 8) {
+        if (m_cap & 8) {
             uint8_t *BO = B;
             v4si_t *rowC;
             __vector_quad acc0, acc1;
-            __builtin_mma_xxsetaccz(&amp;acc0);
-            __builtin_mma_xxsetaccz(&amp;acc1);
+            __builtin_mma_xxsetaccz(&acc0);
+            __builtin_mma_xxsetaccz(&acc1);
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
             int32_t l;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
-                MMA(&amp;acc1, rowA[1], rowB[0]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
+                MMA(&acc1, rowA[1], rowB[0]);
                 rowA += 2;
                 rowB += 1;
             }
 
             if (fastpath) {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND_ABSC(&amp;acc0, 0);
+                    SAVE_ACC_COND_ABSC(&acc0, 0);
                     if (m_skip) {
                         int32_t ii;
                         int32_t count = 4 - (m_cap - m);
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc1);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc1);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + 4 + ii]
                                 = result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 4 + ii] = result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 4 + ii] = result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 4 + ii] = result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND_ABSC(&amp;acc1, 4);
+                        SAVE_ACC_COND_ABSC(&acc1, 4);
                     }
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc0, 0);
-                    SAVE_ACC_ABSC(&amp;acc1, 4);
+                    SAVE_ACC_ABSC(&acc0, 0);
+                    SAVE_ACC_ABSC(&acc1, 4);
                 }
             } else {
                 if (m_skip || n_skip) {
-                    SAVE_ACC_COND(&amp;acc0, 0);
+                    SAVE_ACC_COND(&acc0, 0);
                     if (m_skip) {
                         int32_t ii;
                         int32_t count = 4 - (m_cap - m);
-                        __builtin_mma_disassemble_acc((void *)result, &amp;acc1);
-                        SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii)
+                        __builtin_mma_disassemble_acc((void *)result, &acc1);
+                        SWIZZLE_4x4 for (ii = 0; ii < count; ++ii)
                                 CO[0 * ldc + 4 + ii]
                                 = beta * CO[0 * ldc + 4 + ii]
                                 + alpha * result_t[0][ii];
-                        if ((n_cap - n) &lt; 3)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 3)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[1 * ldc + 4 + ii]
                                         = beta * CO[1 * ldc + 4 + ii]
                                         + alpha * result_t[1][ii];
-                        if ((n_cap - n) &lt; 2)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 2)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[2 * ldc + 4 + ii]
                                         = beta * CO[2 * ldc + 4 + ii]
                                         + alpha * result_t[2][ii];
-                        if ((n_cap - n) &lt; 1)
-                            for (ii = 0; ii &lt; count; ++ii)
+                        if ((n_cap - n) < 1)
+                            for (ii = 0; ii < count; ++ii)
                                 CO[3 * ldc + 4 + ii]
                                         = beta * CO[3 * ldc + 4 + ii]
                                         + alpha * result_t[3][ii];
                     } else {
-                        SAVE_ACC_COND(&amp;acc1, 4);
+                        SAVE_ACC_COND(&acc1, 4);
                     }
                 } else {
-                    SAVE_ACC(&amp;acc0, 0);
-                    SAVE_ACC(&amp;acc1, 4);
+                    SAVE_ACC(&acc0, 0);
+                    SAVE_ACC(&acc1, 4);
                 }
             }
             CO += 8;
-            AO += k_cap &lt;&lt; 3;
-            BO += k_cap &lt;&lt; 2;
+            AO += k_cap << 3;
+            BO += k_cap << 2;
         }
 
         if (m_skip) goto endloop4;
 
-        m_skip = (m &amp; 4) != (m_cap &amp; 4);
+        m_skip = (m & 4) != (m_cap & 4);
 
-        if (m_cap &amp; 4) {
+        if (m_cap & 4) {
             uint8_t *BO = B;
             v4si_t *rowC;
             __vector_quad acc0;
-            __builtin_mma_xxsetaccz(&amp;acc0);
+            __builtin_mma_xxsetaccz(&acc0);
             int32_t l;
             vec_t *rowA = (vec_t *)AO;
             vec_t *rowB = (vec_t *)BO;
-            for (l = 0; l &lt; k_cap / 4; l++) {
-                MMA(&amp;acc0, rowA[0], rowB[0]);
+            for (l = 0; l < k_cap / 4; l++) {
+                MMA(&acc0, rowA[0], rowB[0]);
                 rowA += 1;
                 rowB += 1;
             }
@@ -1338,54 +1375,57 @@ dnnl_status_t cblas_gemm_s8x8s32_ppc64(int ATflag, int BTflag,
                 if (m_skip || n_skip) {
                     int32_t count = 4 - (m_cap - m);
                     int32_t ii;
-                    __builtin_mma_disassemble_acc((void *)result, &amp;acc0);
-                    SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii) CO[0 * ldc + ii]
+                    __builtin_mma_disassemble_acc((void *)result, &acc0);
+                    SWIZZLE_4x4 for (ii = 0; ii < count; ++ii) CO[0 * ldc + ii]
                             = result_t[0][ii];
-                    if ((n_cap - n) &lt; 3)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 3)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = result_t[1][ii];
-                    if ((n_cap - n) &lt; 2)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 2)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = result_t[2][ii];
-                    if ((n_cap - n) &lt; 1)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 1)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = result_t[3][ii];
                 } else {
-                    SAVE_ACC_ABSC(&amp;acc0, 0);
+                    SAVE_ACC_ABSC(&acc0, 0);
                 }
             } else {
                 if (m_skip || n_skip) {
                     int32_t count = 4 - (m_cap - m);
                     int32_t ii;
-                    __builtin_mma_disassemble_acc((void *)result, &amp;acc0);
-                    SWIZZLE_4x4 for (ii = 0; ii &lt; count; ++ii) CO[0 * ldc + ii]
+                    __builtin_mma_disassemble_acc((void *)result, &acc0);
+                    SWIZZLE_4x4 for (ii = 0; ii < count; ++ii) CO[0 * ldc + ii]
                             = beta * CO[0 * ldc + ii] + alpha * result_t[0][ii];
-                    if ((n_cap - n) &lt; 3)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 3)
+                        for (ii = 0; ii < count; ++ii)
                             CO[1 * ldc + ii] = beta * CO[1 * ldc + ii]
                                     + alpha * result_t[1][ii];
-                    if ((n_cap - n) &lt; 2)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 2)
+                        for (ii = 0; ii < count; ++ii)
                             CO[2 * ldc + ii] = beta * CO[2 * ldc + ii]
                                     + alpha * result_t[2][ii];
-                    if ((n_cap - n) &lt; 1)
-                        for (ii = 0; ii &lt; count; ++ii)
+                    if ((n_cap - n) < 1)
+                        for (ii = 0; ii < count; ++ii)
                             CO[3 * ldc + ii] = beta * CO[3 * ldc + ii]
                                     + alpha * result_t[3][ii];
                 } else {
-                    SAVE_ACC(&amp;acc0, 0);
+                    SAVE_ACC(&acc0, 0);
                 }
             }
             CO += 4;
-            AO += k_cap &lt;&lt; 2;
-            BO += k_cap &lt;&lt; 2;
+            AO += k_cap << 2;
+            BO += k_cap << 2;
         }
 
     endloop4:
-        B += k_cap &lt;&lt; 2;
+        B += k_cap << 2;
     }
     return;
-}</code></pre>
+}
+```
+
+
 <p><strong>这kernel，写的也太带派了</strong></p>
 <table>
 <thead>

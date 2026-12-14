@@ -101,7 +101,9 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 </blockquote>
 <p>现在让我们通过编译若干小型纯汇编程序并实际运行，来探究中断的工作机制（至少在我的 Skylake i7-6700HQ 处理器上）。所有测试源码均已开源至相关git代码库，方便读者复现实验或编写新测试。选择汇编语言是因为我们需要精确控制每条指令，且测试程序均短小精悍。无论如何，当讨论&quot;哪些指令会被中断&quot;时，我们终究绕不开汇编层面的分析。</p>
 <p>首先，我们来看一段没有任何特殊指令的汇编代码，它只是一系列常规指令<code>mov</code>（这里我使用<code>mov</code>指令是为了避免产生任何依赖链。与大多数既读取又写入第一个操作数的x86整数指令不同，<code>mov</code>指令的目标操作数是只写的）。其核心部分的源码如下：</p>
-<pre><code class="language-cpp">.loop:
+
+```cpp
+.loop:
 
 %rep 10
     mov  eax, 1
@@ -115,17 +117,22 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 %endrep
 
     dec rcx
-    jne .loop</code></pre>
+    jne .loop
+```
+
+
 <p>这里展示了完整循环结构，其中<code>%rep 10</code>指令会将包含的代码块按指定次数展开重复。但后续内容中，我可能只展示内部核心代码块，请理解这些代码块都通过<code>%rep</code>进行了若干次展开（以降低循环开销的影响），并封装在约100万次的循环中，<strong>从而获得足够数量的采样点</strong>。如需查看精确代码，请随时参考代码仓库 <a href="https://github.com/travisdowns/interrupt-test/blob/master/indep-mov.asm">https://github.com/travisdowns/interrupt-test/blob/master/indep-mov.asm</a> 。</p>
 <p>这段代码就是循环执行8个常数赋值到寄存器的操作，每次循环重复10次。实测该代码的IPC（每周期指令数）达到预期值4 （通常我会直接说明&quot;这段代码如此执行&quot;或&quot;瓶颈在于此&quot;，而不作进一步解释，因为这些示例通常简单明了，瓶颈显而易见。尽管不会每次都提及，但我已通过性能分析工具（通常是<code>perf stat</code>）验证过这些示例的表现符合预期，比如确认了IPC或每次迭代的周期数等指标）。</p>
 <h3>中断测试</h3>
 <p>接下来进入研究的关键部分。我们使用<code>perf record -e task-clock ./indep-mov</code> 命令运行该二进制文件，该命令会定期中断进程并记录指令指针（IP）。随后通过<code>perf report</code>分析被中断的位置（我使用的完整命令类似于<code>perf annotate -Mintel --stdio --no-source --stdio-color --show-nr-samples</code>。若要进行交互式分析，只需去掉<code>--stdio</code>参数即可启用文本用户界面），输出结果如下（以下将省略头部信息，仅展示采样点）：</p>
-<pre><code class="language-cpp"> Samples |  Source code &amp; Disassembly of indep-mov for task-clock (1769 samples, percent: local period)
+
+```cpp
+ Samples |  Source code & Disassembly of indep-mov for task-clock (1769 samples, percent: local period)
 -----------------------------------------------------------------------------------------------------------
          :
          :            Disassembly of section .text:
          :
-         :            00000000004000ae &lt;_start.loop&gt;:
+         :            00000000004000ae <_start.loop>:
          :            _start.loop():
          :            indep-mov.asm:15
       16 :   4000ae:       mov    eax,0x1
@@ -147,20 +154,28 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
       26 :   400106:       mov    eax,0x1
       18 :   40010b:       mov    ebx,0x2
       29 :   400110:       mov    edi,0x3
-      19 :   400115:       mov    edx,0x4</code></pre>
+      19 :   400115:       mov    edx,0x4
+```
+
+
 <p><strong>第一列显示的是每条指令所接收到的中断次数。具体来说，这个数字反映了该指令在中断发生后被记录为&quot;即将执行的下一条指令&quot;的次数。</strong></p>
 <p>无需进行深入的统计分析，<strong>我们在这里并未观察到明显的规律性模式。</strong> 所有指令都获得了被中断采样的机会。虽然某些列的数值相对较高，但若重复进行测量，这些高数值列的出现位置并不具有必然的重复性。</p>
 <p>我们可以尝试采用完全相同的测试方法，但这次使用如下所示的加法指令<code>add</code>：</p>
 <p>源码：
 <a href="https://github.com/travisdowns/interrupt-test/blob/master/indep-add.asm">https://github.com/travisdowns/interrupt-test/blob/master/indep-add.asm</a></p>
-<pre><code class="language-cpp">    add  eax, 1
+
+```cpp
+    add  eax, 1
     add  ebx, 2
     add  edi, 3
     add  edx, 4
     add  r8d, 5
     add  r9d, 6
     add r10d, 7
-    add r11d, 8</code></pre>
+    add r11d, 8
+```
+
+
 <p>我们预期其执行行为会与<code>mov</code>指令的情况相似：<strong>虽然这里确实存在依赖链，但由于我们为每个目标寄存器设置了8条独立的依赖链，且每条链仅包含单周期指令</strong>，因此实际影响应该微乎其微。事实上，实验结果与上一个测试基本一致，这里就不再重复展示（您可以通过<code>indep-add</code>测试自行验证）。</p>
 <blockquote>
 <p>分析：到这里我们发现，在仅有没有依赖链或者单条依赖链的指令情况下，我们的中断处理似乎都是均匀地分布在每条指令上。</p>
@@ -168,13 +183,20 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 <p>现在让我们继续探索更有趣的情况。这次我们仍然全部使用<code>add</code>指令，<strong>但其中两条指令将相互依赖，而另外两条保持独立。</strong> 这样一来，这两条相互依赖的指令所形成的依赖链长度（2个周期）将是其他独立指令依赖链（各1个周期）的两倍。具体代码如下：</p>
 <p>源码：
 <a href="https://github.com/travisdowns/interrupt-test/blob/master/add-2-1-1.asm">https://github.com/travisdowns/interrupt-test/blob/master/add-2-1-1.asm</a></p>
-<pre><code class="language-cpp">    add  rax, 1 ; 2-cycle chain
+
+```cpp
+    add  rax, 1 ; 2-cycle chain
     add  rax, 2 ; 2-cycle chain
     add  rsi, 3
-    add  rdi, 4</code></pre>
+    add  rdi, 4
+```
+
+
 <p>此处的<code>rax</code>依赖链将限制上述重复代码块的吞吐量为每2周期完成1次迭代——实际测量的IPC值确实为2（4条指令 ÷ 2周期 = 2 IPC）。</p>
 <p>中断分布情况如下所示：</p>
-<pre><code class="language-cpp">       0 :   4000ae:       add    rax,0x1
+
+```cpp
+       0 :   4000ae:       add    rax,0x1
       82 :   4000b2:       add    rax,0x2
      112 :   4000b6:       add    rsi,0x3
        0 :   4000ba:       add    rdi,0x4
@@ -186,7 +208,10 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
       44 :   4000d2:       add    rax,0x2
      107 :   4000d6:       add    rsi,0x3
 
-(pattern repeats...)</code></pre>
+(pattern repeats...)
+```
+
+
 <blockquote>
 <p>为了防止你忘记：第一列显示的是每条指令所接收到的中断次数</p>
 </blockquote>
@@ -201,7 +226,9 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 <p>现在我们来观察一条加载指令后跟10条<code>nop</code>的情况：</p>
 <p>源码
 <a href="https://github.com/travisdowns/interrupt-test/blob/master/load-nop10.asm">https://github.com/travisdowns/interrupt-test/blob/master/load-nop10.asm</a></p>
-<pre><code class="language-cpp">.loop:
+
+```cpp
+.loop:
 
 %rep 10
     mov  rax, [rax]
@@ -209,9 +236,14 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 %endrep
 
     dec rcx
-    jne .loop</code></pre>
+    jne .loop
+```
+
+
 <p>结果：</p>
-<pre><code class="language-cpp">       0 :   4000ba:       mov    rax,QWORD PTR [rax]
+
+```cpp
+       0 :   4000ba:       mov    rax,QWORD PTR [rax]
       33 :   4000bd:       nop
        0 :   4000be:       nop
        0 :   4000bf:       nop
@@ -254,7 +286,10 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
        0 :   4000ea:       nop
        0 :   4000eb:       nop
       24 :   4000ec:       nop
-       0 :   4000ed:       nop</code></pre>
+       0 :   4000ed:       nop
+```
+
+
 <blockquote>
 <p>为了防止你忘记：第一列显示的是每条指令所接收到的中断次数</p>
 <p>观察：采样点（左侧数字大于0的行）清晰地集中在三个特定位置，形成了一个固定的模式：</p>
@@ -266,21 +301,26 @@ CPU 收到中断信号 → 标记 pending → 等到当前指令退休后 → �
 </ol>
 </blockquote>
 <p>被选中的指令不仅包括长延迟的<code>mov</code>依赖链指令，还涵盖了其后10条<code>nop</code>中的两条特定指令：分别位于<code>mov</code>指令后第4和第8条的位置。这里我们可以观察到<strong>提交吞吐量</strong>的影响：虽然<code>mov</code>链是唯一影响执行延迟的因素，但这款Skylake CPU每个周期（每线程）最多只能提交4条指令。因此当<code>mov</code>指令最终提交时，需要经过两个周期（每次提交4条指令）才能处理到下一个<code>mov</code> <code>nop</code> <code>mov</code> <code>mov</code> <code>mov</code> <code>nop</code> <code>mov</code>指令。</p>
-<pre><code class="language-cpp">;                            retire cycle
+
+```cpp
+;                            retire cycle
 mov    rax,QWORD PTR [rax] ; 0 (execution limited)
 nop                        ; 0
 nop                        ; 0
 nop                        ; 0
-nop                        ; 1 &lt;-- selected nop
+nop                        ; 1 <-- selected nop
 nop                        ; 1
 nop                        ; 1
 nop                        ; 1
-nop                        ; 2 &lt;-- selected nop
+nop                        ; 2 <-- selected nop
 nop                        ; 2
 nop                        ; 2
 mov    rax,QWORD PTR [rax] ; 4 (execution limited)
 nop                        ; 4
-nop                        ; 4</code></pre>
+nop                        ; 4
+```
+
+
 <p>在此例中，<code>mov</code>指令的退休属于&quot;<strong>执行受限</strong>&quot;（execution limited）——即其退休周期完全取决于执行完成时间，与退休引擎本身的处理细节无关。相反，其他<code>nop</code>指令的退休则受退休机制行为（retirement behavior）支配：它们早已&quot;准备就绪&quot;，却因按序退休指针被尚未执行完毕的<code>mov</code>指令阻塞而无法退休。</p>
 <blockquote>
 <p><strong>Execution limited</strong>
@@ -316,7 +356,9 @@ C.4 在第2个退休周期，同理，新的“最老”指令变成了第9条 
 即使关键路径上只有一条慢指令，但由于CPU的退休单元像一条<strong>宽度固定的传送带</strong>（每周期4条），慢指令后面堆积的快速指令必须分批退休。这种<strong>分批退休的节奏</strong>，就创造了多个不同的时间窗口。在每个窗口期内，都有一条不同的指令会成为“最老的未退休指令”，从而成为中断捕获的目标。</p>
 <p>我与GPT的共同分析：让我们就考虑第一行，如下</p>
 </blockquote>
-<pre><code class="language-cpp">      0 :   4000ba:       mov    rax,QWORD PTR [rax]  ; 【长延迟指令】
+
+```cpp
+      0 :   4000ba:       mov    rax,QWORD PTR [rax]  ; 【长延迟指令】
      33 :   4000bd:       nop                         ; 【位置 A】采样点 1
       0 :   4000be:       nop
       0 :   4000bf:       nop
@@ -327,7 +369,10 @@ C.4 在第2个退休周期，同理，新的“最老”指令变成了第9条 
       0 :   4000c4:       nop
      22 :   4000c5:       nop                         ; 【位置 C】采样点 3
       0 :   4000c6:       nop
-      0 :   4000c7:       mov    rax,QWORD PTR [rax]  ; 下一个代码块开始</code></pre>
+      0 :   4000c7:       mov    rax,QWORD PTR [rax]  ; 下一个代码块开始
+```
+
+
 <blockquote>
 <p><strong>这个分布是如何形成的？</strong></p>
 <ol>
@@ -356,7 +401,9 @@ C.4 在第2个退休周期，同理，新的“最老”指令变成了第9条 
 </blockquote>
 <h3>验证猜想</h3>
 <p>由刚刚到理论，我们由此可以构建一个示例，其中处于关键路径上的指令永远不会被选中：</p>
-<pre><code class="language-cpp">%rep 10
+
+```cpp
+%rep 10
     mov  rax, [rax]
     nop
     nop
@@ -364,9 +411,14 @@ C.4 在第2个退休周期，同理，新的“最老”指令变成了第9条 
     nop
     nop
     add  rax, 0
-%endrep</code></pre>
+%endrep
+```
+
+
 <p>结果：</p>
-<pre><code class="language-cpp">       0 :   4000ba:       mov    rax,QWORD PTR [rax]
+
+```cpp
+       0 :   4000ba:       mov    rax,QWORD PTR [rax]
       94 :   4000bd:       nop
        0 :   4000be:       nop
        0 :   4000bf:       nop
@@ -379,28 +431,36 @@ C.4 在第2个退休周期，同理，新的“最老”指令变成了第9条 
        0 :   4000cb:       nop
        0 :   4000cc:       nop
       18 :   4000cd:       nop
-       0 :   4000ce:       add    rax,0x0</code></pre>
+       0 :   4000ce:       add    rax,0x0
+```
+
+
 <p>这条<code>add</code>指令位于关键路径上：它将代码块的执行时间从4个周期延长到了6个周期，然而它却从未被选中。其退休模式呈现如下规律：</p>
-<pre><code class="language-cpp">                     ;  /- scheduled
+
+```cpp
+                     ;  /- scheduled
                      ; |  /- ready
                      ; |  |  /- complete
                      ; |  |  |  /- retired
-    mov  rax, [rax]  ; 0  0  5  5 &lt;-- selected
-    nop              ; 0  0  0  5 &lt;-- sample
+    mov  rax, [rax]  ; 0  0  5  5 <-- selected
+    nop              ; 0  0  0  5 <-- sample
     nop              ; 0  0  0  5
     nop              ; 0  0  0  5
-    nop              ; 1  1  1  6 &lt;-- selected
-    nop              ; 1  1  1  6 &lt;-- sampled
+    nop              ; 1  1  1  6 <-- selected
+    nop              ; 1  1  1  6 <-- sampled
     add  rax, 0      ; 1  5  6  6
-    mov  rax, [rax]  ; 1  6 11 11 &lt;-- selected
-    nop              ; 2  2  2 11 &lt;-- sampled
+    mov  rax, [rax]  ; 1  6 11 11 <-- selected
+    nop              ; 2  2  2 11 <-- sampled
     nop              ; 2  2  2 11
     nop              ; 2  2  2 11
-    nop              ; 2  2  2 12 &lt;-- selected
-    nop              ; 3  3  3 12 &lt;-- sampled
+    nop              ; 2  2  2 12 <-- selected
+    nop              ; 3  3  3 12 <-- sampled
     add  rax, 0      ; 3 11 12 12
-    mov  rax, [rax]  ; 3 12 17 17 &lt;-- selected
-    nop              ; 3  3  3 17 &lt;-- sampled</code></pre>
+    mov  rax, [rax]  ; 3 12 17 17 <-- selected
+    nop              ; 3  3  3 17 <-- sampled
+```
+
+
 <p>在右侧，我为每条指令标注了几个关键的周期数值，具体说明如下：</p>
 <p><strong>调度列</strong>（scheduled column）表示指令进入调度器的周期，此时若所有依赖项均已满足即可执行。该列非常简单：我们假设不存在前端瓶颈，因此每个周期按程序顺序调度（即&quot;分配 allocate&quot;）4条指令。</p>
 <p><strong>就绪列</strong>（ready column）表示已调度指令的所有依赖项均执行完毕、可立即执行的周期。在此简化模型中，指令一旦就绪便立即开始执行。更复杂的模型还需考虑执行端口的争用情况，但本例中不存在此类争用。指令就绪时间呈乱序特征：可见许多较晚的指令反而比较早的指令（如mov/add）更早就绪。该列数值取以下两者的最大值：当前指令的调度周期，以及所有前驱指令输出作为当前指令输入时的完成周期。</p>
@@ -424,7 +484,9 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
 <p>我们可以稍微调整<code>add</code>指令的位置，使其与<code>mov</code>指令落入同一个4指令退休窗口，如下所示：</p>
 <p>源码：
 <a href="https://github.com/travisdowns/interrupt-test/blob/master/load-add3.asm">https://github.com/travisdowns/interrupt-test/blob/master/load-add3.asm</a></p>
-<pre><code class="language-cpp">%rep 10
+
+```cpp
+%rep 10
     mov  rax, [rax]
     nop
     nop
@@ -432,9 +494,14 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
     nop
     nop
     nop
-%endrep</code></pre>
+%endrep
+```
+
+
 <p>我们只是将<code>add</code>指令的位置略微上移了几行。指令总数保持不变，该代码块的执行周期仍为6个周期，与上个示例完全相同。然而现在<code>add</code>指令却总是被选中：</p>
-<pre><code class="language-cpp">      21 :   4000ba:       mov    rax,QWORD PTR [rax]
+
+```cpp
+      21 :   4000ba:       mov    rax,QWORD PTR [rax]
       54 :   4000bd:       nop
        0 :   4000be:       nop
        0 :   4000bf:       add    rax,0x0
@@ -452,33 +519,46 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
       91 :   4000d5:       nop
        0 :   4000d6:       nop
        0 :   4000d7:       add    rax,0x0
-      13 :   4000db:       nop</code></pre>
+      13 :   4000db:       nop
+```
+
+
 <p>这是该版本的周期分析与退休模式示意图：</p>
-<pre><code class="language-cpp">                     ;  /- scheduled
+
+```cpp
+                     ;  /- scheduled
                      ; |  /- ready
                      ; |  |  /- complete
                      ; |  |  |  /- retired
-    mov  rax, [rax]  ; 0  0  5  5 &lt;-- selected
-    nop              ; 0  0  0  5 &lt;-- sample
+    mov  rax, [rax]  ; 0  0  5  5 <-- selected
+    nop              ; 0  0  0  5 <-- sample
     nop              ; 0  0  0  5
-    add  rax, 0      ; 0  5  6  6 &lt;-- selected
-    nop              ; 1  1  1  6 &lt;-- sampled
+    add  rax, 0      ; 0  5  6  6 <-- selected
+    nop              ; 1  1  1  6 <-- sampled
     nop              ; 1  1  1  6
     nop              ; 1  1  1  6
-    mov  rax, [rax]  ; 1  6 11 11 &lt;-- selected
-    nop              ; 2  2  2 11 &lt;-- sampled
+    mov  rax, [rax]  ; 1  6 11 11 <-- selected
+    nop              ; 2  2  2 11 <-- sampled
     nop              ; 2  2  2 11
-    add  rax, 0      ; 2 11 12 12 &lt;-- selected
-    nop              ; 2  2  2 12 &lt;-- sampled
+    add  rax, 0      ; 2 11 12 12 <-- selected
+    nop              ; 2  2  2 12 <-- sampled
     nop              ; 3  3  3 12
     nop              ; 3  3  3 12
-    mov  rax, [rax]  ; 3 12 17 17 &lt;-- selected
-    nop              ; 3  3  3 17 &lt;-- sampled</code></pre>
+    mov  rax, [rax]  ; 3 12 17 17 <-- selected
+    nop              ; 3  3  3 17 <-- sampled
+```
+
+
 <p>现在或许是个合适的时机指出，我们不仅关注采样点是否出现，更在意其<strong>实际采样频次</strong>。在此例中，与<code>mov</code>指令相关的采样数量远高于<code>add</code>指令。实际上，<code>mov</code>与<code>add</code>的采样比例约为4.9:1（基于完整结果计算）。这个数值几乎完全对应了<code>mov</code>指令5周期延迟与<code>add</code>指令1周期延迟的比例——这意味着<code>mov</code>指令担任最老未退休指令的时长是<code>add</code>指令的5倍。由此可见，在此类场景下采样计数具有重要参考价值。</p>
 <p>回到周期示意图，我们知道被选中的指令对应着退休周期发生跃增的位置。在此基础上还需认识到：<strong>跃增的幅度决定了它们的被选权重</strong>。以<code>mov</code>指令为例，其权重为5（比如退休周期从6跃增至11，意味着它持续担任最老未退休指令长达5个周期），而<code>nop</code>指令的权重则为1。</p>
 <p>这种方法使得我们能够<strong>实地测量</strong>各种指令的延迟周期，只要准确掌握了退休机制的行为特征。例如，通过测量以下代码块（运行时rdx值为零）即可实现：</p>
-<pre><code class="language-cpp">    mov  rax, [rax]
-    mov  rax, [rax + rdx]</code></pre>
+
+```cpp
+    mov  rax, [rax]
+    mov  rax, [rax + rdx]
+```
+
+
 <p>实验结果显示，第一行与第二行指令的采样数量呈现出4:5的比例分布：这准确反映了第二条加载指令因复杂地址计算需要5周期延迟，而第一条加载指令仅需4个时钟周期的事实。</p>
 <h3>Branch 分支指令测试</h3>
 <p>那么分支指令的情况如何呢？我发现分支指令并无特殊之处：无论分支是否被采纳，它们似乎都能正常完成退休流程，并符合上文所述的模式。在此我不再展示具体实验结果，但您若有兴趣可以自行运行分支测试进行验证。</p>
@@ -488,11 +568,18 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
 <p>那么原子操作的情况如何？这里的情况就变得有趣了。</p>
 <p>我将默认使用 <code>lock add QWORD [rbx], 1</code> 作为原子指令代表，不过其他原子指令的表现也大致类似。单独来看，这条指令的&quot;延迟&quot;（注意）为18个周期。现在我们将它与几条总延迟为20周期的SIMD指令并行执行。</p>
 <p>（此处的“延迟”之所以加上引号，是因为原子操作的表面延迟特性与其他大多数指令截然不同：如果你测量连续原子操作的吞吐量，会发现当这些指令形成依赖链时，性能反而比不存在依赖链时更高！原子操作的延迟无法简单套用输入到输出的传统模型，因为它们在退休时执行的特质会引发其他瓶颈。）</p>
-<pre><code class="language-cpp">    vpmulld xmm0, xmm0, xmm0 # SIMD指令，延迟约为20周期
+
+```cpp
+    vpmulld xmm0, xmm0, xmm0 # SIMD指令，延迟约为20周期
     vpmulld xmm0, xmm0, xmm0
-    lock add QWORD [rbx], 1 # 原子指令，延迟大约为18周期</code></pre>
+    lock add QWORD [rbx], 1 # 原子指令，延迟大约为18周期
+```
+
+
 <p>这个循环仍然需要20个周期来执行。也就是说，原子操作在运行时几乎没有产生额外开销：即使将其注释掉，性能表现也完全一致。<code>vpmulld</code>依赖链的长度足以掩盖原子操作的成本。现在让我们观察一下这段代码的中断分布情况：</p>
-<pre><code class="language-cpp">       0 :   4000c8:       vpmulld xmm0,xmm0,xmm0
+
+```cpp
+       0 :   4000c8:       vpmulld xmm0,xmm0,xmm0
       12 :   4000cd:       vpmulld xmm0,xmm0,xmm0
       10 :   4000d2:       lock add QWORD PTR [rbx],0x1
      244 :   4000d7:       vpmulld xmm0,xmm0,xmm0
@@ -523,7 +610,10 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
        0 :   400154:       vpmulld xmm0,xmm0,xmm0
       35 :   400159:       lock add QWORD PTR [rbx],0x1
      270 :   40015e:       dec    rcx
-       0 :   400161:       jne    4000c8 &lt;_start.loop&gt;</code></pre>
+       0 :   400161:       jne    4000c8 <_start.loop>
+```
+
+
 <p>为了方便查看，我截取了原图，它对高频的指令涂了红色：
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-10/where-do-interrupts-happen/body-002-262dc8df9a5f.webp" alt="image.png" /></p>
 <p><strong>尽管<code>lock add</code>指令对总执行时间没有影响，但它们被中断选中的概率却接近90%。</strong> 根据我们的模型，这些指令本应能在<code>vpmulld</code>循环之前提前执行，从而在成为ROB头部时立即退休。我们观察到的这种现象源于带lock前缀的指令采用<strong>退休时执行</strong>机制——这是一种特殊类型的指令，它会一直等待直到自己成为ROB头部才开始执行。</p>
@@ -536,13 +626,20 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
 </ul>
 </blockquote>
 <p>若将乘法指令数量增至4条，这一现象将更为清晰：</p>
-<pre><code class="language-cpp">    vpmulld xmm0, xmm0, xmm0
+
+```cpp
     vpmulld xmm0, xmm0, xmm0
     vpmulld xmm0, xmm0, xmm0
     vpmulld xmm0, xmm0, xmm0
-    lock add QWORD [rbx], 1</code></pre>
+    vpmulld xmm0, xmm0, xmm0
+    lock add QWORD [rbx], 1
+```
+
+
 <p>这需要40 周期来执行，而其中断的pattern如下：</p>
-<pre><code class="language-cpp">       0 :   4000c8:       vpmulld xmm0,xmm0,xmm0
+
+```cpp
+       0 :   4000c8:       vpmulld xmm0,xmm0,xmm0
       18 :   4000cd:       vpmulld xmm0,xmm0,xmm0
       49 :   4000d2:       vpmulld xmm0,xmm0,xmm0
      133 :   4000d7:       vpmulld xmm0,xmm0,xmm0
@@ -568,7 +665,10 @@ CPU的4指令/周期的退休带宽，恰好使得 <code>add</code> 总是被�
      144 :   40013b:       vpmulld xmm0,xmm0,xmm0
      154 :   400140:       lock add QWORD PTR [rbx],0x1
 
-pattern continues...</code></pre>
+pattern continues...
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-10/where-do-interrupts-happen/body-003-1e3cff8d4b2a.webp" alt="image.png" /></p>
 <p><code>lock add</code> 指令的采样数量保持相似，<strong>但 <code>vmulld</code> 指令的总采样数现已增长到与之相当的水平</strong>。实际上，我们可以利用 <code>lock add</code> 被选中的比率与已知的代码块吞吐量（40周期）来计算出该指令的退休耗时。通过几次运行，我测得约38%-40%的选中率，对应15-16周期的退休时间，仅略低于该指令在连续执行时的延迟周期。</p>
 <p>（作者注：<code>vpmulld</code>指令之间出现的不均匀分布模式，如有的是59次，有的是166次，有的是267次，是由于<code>lock add</code>指令吞噬了其后首批<code>vpmulld</code>指令的退休周期（这些指令因早已执行完毕而能够快速退休），因此只有排列在更后位置的<code>vpmulld</code>指令才能获得完整的退休时隙分配。）</p>

@@ -32,7 +32,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-
 <p><a href="https://www.haibinlaiblog.top/wp-content/uploads/2024/08/ADA-Assignment5-Haibin-Lai.docx" title="ADA Assignment5 Haibin Lai">ADA Assignment5 Haibin Lai</a>
 <a href="https://www.haibinlaiblog.top/wp-content/uploads/2024/08/ADA-Assignment5-Haibin-Lai.docx" title="ADA Assignment5 Haibin Lai">docx</a></p>
 <h2>Pseudocode for Hungarian algorithm</h2>
-<pre><code class="language-python"> def hungarian(node)
+
+```python
+ def hungarian(node)
  {
   Count =0;
    for i from 1 to n
@@ -53,7 +55,10 @@ def  dfs_findPath(node start)
 }
     //Can not find
     return false；
-}</code></pre>
+}
+```
+
+
 <h2>Core idea and critical procedures</h2>
 <p>The core idea of this algorithm is to gradually construct the maximum matching by continuously searching for augmenting paths. It’s like GS algo to get every node a match then match better like greedy.</p>
 <p>In the Hungarian algorithm, an <strong>augmenting path</strong> is a special path that starts from an unmatched vertex in the current matching and extends by alternately traversing unmatched and matched edges until reaching another unmatched vertex. The length of an augmenting path should be odd because it must begin and end with unmatched vertices.</p>

@@ -39,25 +39,32 @@ Haibin Lai
 <h3>Ans</h3>
 <h4>Segmentation</h4>
 <p>The idea of virtual memory is solved by the cooperation of OS and Hardware. However, a new problems comes out. Simply using base and bounds register will waste a lot of unused memory in program.</p>
-<pre><code class="language-txt">|-------|
+
+```text
+|-------|
 |  code |
 |       |
 | heap  |
 | free  |
 | free  |
 | stack |
-|-------|</code></pre>
+|-------|
+```
+
+
 <p>To do that, a basic idea is to give every heap, code and stack a base and bounds register, that is segement register. Segement register contains the base address, size, growth direction and protect bits. But this allocation is coarse-grained.</p>
 <p>To support multiple segement, we need a segement table to maintain all the segements' status, so that it can handle fragmentation. And for the memory that is release, we need to coalescing the free space and new release space. So how to schedule a divide plan for fast and lease segement is essential, which we can use best fit, worst fit and first fit etc. For coalescing, we have binary buddy allocator algorithm to allocate memory to program.</p>
 <h4>Paging</h4>
 <p>Another method to control memory space is to divide space into fixed length segement ---- paging.</p>
 <p>Paging has high flexibility. We can provide abstract whatever the process use address space and we don't need to consider the growth of stack and heap. To maintain pages, we need a page table to store all the address translation. </p>
 <p>Here, a virtual address contains virtual page number VPN and offset. The offset is not changed, and VPN will transform into PFN.</p>
-<pre><code>offset   = VirtualAddress &amp; OFFSET_MASK
-PhysAddr = (PFN &lt;&lt; SHIFT) | offset
+
+```text
+offset   = VirtualAddress & OFFSET_MASK
+PhysAddr = (PFN << SHIFT) | offset
 
 // Extract the VPN from the virtual address
-VPN = (VirtualAddress &amp; VPN_MASK) &gt;&gt; SHIFT
+VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 
 // Form the address of the page-table entry (PTE)
 PTEAddr = PTBR + (VPN * sizeof(PTE))
@@ -72,9 +79,12 @@ else if (CanAccess(PTE.ProtectBits) == False)
     RaiseException(PROTECTION_FAULT)
 else
     // Access is OK: form physical address and fetch it
-    offset = VirtualAddress &amp; OFFSET_MASK
-    PhysAddr = (PTE.PFN &lt;&lt; PFN_SHIFT) | offset
-    Register = AccessMemory(PhysAddr)</code></pre>
+    offset = VirtualAddress & OFFSET_MASK
+    PhysAddr = (PTE.PFN << PFN_SHIFT) | offset
+    Register = AccessMemory(PhysAddr)
+```
+
+
 <h3>Summary Table</h3>
 <table>
 <thead>
@@ -184,11 +194,16 @@ Page index: b'10 0110 0110 (binary)
 Page offset: b'0110 1010 1011 (binary) = 1707</p>
 <h2>Q5</h2>
 <p>Please use the <code>buddy_system_allocator</code> crate to do allocation and deallocation, here are the recommended initialization, and corresponding alloc and dealloc functions:</p>
-<pre><code class="language-Rust">let mut allocator: buddy_system_allocator::FrameAllocator&lt;32&gt; = buddy_system_allocator::FrameAllocator::new();
+
+```rust
+let mut allocator: buddy_system_allocator::FrameAllocator<32> = buddy_system_allocator::FrameAllocator::new();
 allocator.add_frame(0, 64);
 
 let base = allocator.alloc(4).unwrap();
-allocator.dealloc(base, 4);</code></pre>
+allocator.dealloc(base, 4);
+```
+
+
 <p>Steps: </p>
 <ol>
 <li>allocate 4 frames </li>
@@ -198,10 +213,15 @@ allocator.dealloc(base, 4);</code></pre>
 <li>allocate 2 <strong>frames</strong></li>
 </ol>
 <p>Output the starting and ending addresses of the frames allocated in steps 1, 2, 4, and 5, and take a screenshot. Please provide detailed explanations for each allocation. Output template</p>
-<pre><code class="language-txt">[Step 1 allocation] start: {}, end: {}.
+
+```text
+[Step 1 allocation] start: {}, end: {}.
 [Step 2 allocation] start: {}, end: {}.
 [Step 4 allocation] start: {}, end: {}.
-[Step 5 allocation] start: {}, end: {}.</code></pre>
+[Step 5 allocation] start: {}, end: {}.
+```
+
+
 <h3>Ans</h3>
 <p>Ref: OSTEP 17<a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-freespace.pdf">single.dvi</a></p>
 <p>In such a system, free memory is first conceptually thought of as one
@@ -210,10 +230,15 @@ free space recursively divides free space by two until a block that is big
 enough to accommodate the request is found (and a further split into two
 would result in a space that is toosmall). At this point, the requested
 block is returned to the user.</p>
-<pre><code class="language-txt">[Step 1 allocation] start: 0, end: 4.
+
+```text
+[Step 1 allocation] start: 0, end: 4.
 [Step 2 allocation] start: 4, end: 8.
 [Step 4 allocation] start: 8, end: 16.
-[Step 5 allocation] start: 4, end: 6.</code></pre>
+[Step 5 allocation] start: 4, end: 6.
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-12/operating-system-assignment-4/body-006-634be33755a4.webp" alt="" /></p>
 <p>allocation 1:
 <code>[Step 1 allocation] start: 0, end: 4. </code>

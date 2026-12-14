@@ -93,40 +93,60 @@ graph TD
 
 <h3>2.1 硬件探针：终态投递与停机协议</h3>
 <p>为了让自动化脚本能知道 Verilog 什么时候跑完代码，我们在汇编器的编译流末尾强行注入了一段“停机封印”（Epilogue）：</p>
-<pre><code class="language-python"># 工具链 asm.py 中的尾流生成
+
+```python
+# 工具链 asm.py 中的尾流生成
 def append_epilogue(a: Asm):
     a.li(1, 0xCAFEBABE)     # 将黄金魔数推入 x1
     a.add(31, 1, 0)         # 将魔数倾倒进 x31
-    a.label(&quot;__halt&quot;)
-    a.j(&quot;__halt&quot;)           # 永死循环挂起流水线</code></pre>
+    a.label("__halt")
+    a.j("__halt")           # 永死循环挂起流水线
+```
+
+
 <p>在 Testbench 中，只要硬件嗅探到 <code>x31</code> 写入了 <code>0xCAFEBABE</code>，立刻停机并转储物理寄存器状态：</p>
-<pre><code class="language-verilog">always @(posedge clk) begin
+
+```verilog
+always @(posedge clk) begin
     // 监听写回段，侦测停机魔数
-    if (rst_n &amp;&amp; dbg_wb_we &amp;&amp; dbg_wb_rd == 5&#039;d31 &amp;&amp; dbg_wb_data == 32&#039;hCAFEBABE) begin
-        $display(&quot;[TB] PASS: x31 = 0xCAFEBABE detected&quot;);
+    if (rst_n && dbg_wb_we && dbg_wb_rd == 5'd31 && dbg_wb_data == 32'hCAFEBABE) begin
+        $display("[TB] PASS: x31 = 0xCAFEBABE detected");
         dump_arch_registers(); // 全息状态转储
         $finish;
     end
-end</code></pre>
+end
+```
+
+
 <h3>2.2 约束随机生成器 (CRV) 的混沌攻击</h3>
 <p>人脑写不出所有引发瘫痪的代码。我们在 <code>gen_rv32_tests.py</code> 中写了一套具有内存边界约束的随机代码生成引擎，疯狂生产包含了 <code>JALR</code>, <code>BEQ</code>, 重型算术以及位移操作的乱码程序堆。
 这些长短不一的代码会生成千奇百怪的 Bubble 和 Hazard，如果 RTL 处理错了一根前递线（Forwarding），最后 Dump 出来的 <code>x1 ~ x30</code> 必定与 ISS 有出入！</p>
 <hr />
 <h2>3. 微架构全息监测仪：Profile Counters</h2>
 <p>为了回答“为什么 IPC 上不去”这个灵魂拷问，我们的 Testbench 被打满了非侵入式的“侧信道探针（Snoop Hooks）”，它们默默趴在主流水线上，对每个周期的动作进行物理归因（Attribution Profiling）：</p>
-<pre><code class="language-verilog">// Testbench 中的窥探计数器，不污染硬件本身的布线
+
+```verilog
+// Testbench 中的窥探计数器，不污染硬件本身的布线
 reg [31:0] cnt_stall_load_use;
 reg [31:0] cnt_flush_branch;
 
 always @(posedge clk) begin
-    if (dut.id2_stall_load_use) cnt_stall_load_use &lt;= cnt_stall_load_use + 1;
-    if (dut.flush_pred_miss)    cnt_flush_branch   &lt;= cnt_flush_branch + 1;
-end</code></pre>
+    if (dut.id2_stall_load_use) cnt_stall_load_use <= cnt_stall_load_use + 1;
+    if (dut.flush_pred_miss)    cnt_flush_branch   <= cnt_flush_branch + 1;
+end
+```
+
+
 <p>在每次测试跑完时，不仅给出 PASS/FAIL，还会生成一份类似硅片 B超图的诊断报告：</p>
-<pre><code class="language-text">[TB] Retired=9929 Cycles=18767
+
+```text
+[TB] Retired=9929 Cycles=18767
 [TB] stalls: load_use=1204 flush_br=230 flush_jump=50
 [TB] I$ miss_rate=0.0012 D$ miss_rate=0.108
-[TB] pair_blk: novalid1=10 unsafe0=0 notalu=120 raw=4500 waw=0 xcycwaw=309</code></pre>
+[TB] pair_blk: novalid1=10 unsafe0=0 notalu=120 raw=4500 waw=0 xcycwaw=309
+```
+
+
 <p>这份精确到周期的脉搏图，成为了引导我们实施 2-Way 组相联 Cache、引入 TAGE 预测器、开发双发旁路网络的最核心物理证据。</p>
 <hr />
 <h2>4. 微架构 IPC 决战：In-Order 双发 vs 乱序引擎 (OoO)</h2>

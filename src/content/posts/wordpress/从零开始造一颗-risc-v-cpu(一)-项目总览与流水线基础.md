@@ -93,7 +93,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 <p>这种模式下，<strong>agent 的代码产出速度非常快</strong>（几分钟内可以完成一个完整 feature），但<strong>架构决策的质量仍然取决于人类的判断</strong>——比如选择 Tomasulo 而非 Scoreboard、RS 深度设为 8 而非 4、TAGE 用 2 级而非 3 级，这些 tradeoff 需要对体系结构有理解才能做好。</p>
 <hr />
 <h2>项目整体结构</h2>
-<pre><code>cpu20/
+
+```text
+cpu20/
 ├── rtl/
 │   ├── core/         # CPU 核心逻辑
 │   │   ├── cpu_top.v     # 顶层流水线（1,436 行）
@@ -115,7 +117,10 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 │   ├── asm.py            # 汇编器（支持 label、putchar）
 │   ├── gen_benchmarks.py # Benchmark 生成
 │   └── run_benchmarks.py # 自动化运行与统计
-└── docs/</code></pre>
+└── docs/
+```
+
+
 <p>整个项目使用 <strong>Icarus Verilog</strong> 仿真，<strong>Python</strong> 生成测试用例和收集性能数据，开发全程在 macOS 上完成。所有代码由 AI agent 在 VS Code 中通过 GitHub Copilot agent mode 编写和调试。</p>
 <hr />
 <h2>选择 RV32I</h2>
@@ -126,23 +131,33 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-
 <li><strong>正交设计</strong>：opcode 字段对齐规整，非常适合硬件实现</li>
 </ul>
 <p>RV32I 的指令格式一共 6 种（R/I/S/B/U/J），每条指令固定 32 位宽。这对流水线的 decode 阶段非常友好——不需要像 x86 那样处理变长指令。</p>
-<pre><code>R-type:  [funct7 | rs2 | rs1 | funct3 | rd | opcode]
+
+```text
+R-type:  [funct7 | rs2 | rs1 | funct3 | rd | opcode]
 I-type:  [    imm[11:0]  | rs1 | funct3 | rd | opcode]
 S-type:  [imm[11:5]| rs2 | rs1 | funct3 | imm[4:0] | opcode]
 B-type:  [imm bits | rs2 | rs1 | funct3 | imm bits | opcode]
 U-type:  [        imm[31:12]          | rd | opcode]
-J-type:  [        imm bits            | rd | opcode]</code></pre>
+J-type:  [        imm bits            | rd | opcode]
+```
+
+
 <p>在 <code>defines.v</code> 中，所有 opcode 都被定义为宏常量：</p>
-<pre><code class="language-verilog">`define OP_LUI     7&#039;b0110111
-`define OP_AUIPC   7&#039;b0010111
-`define OP_JAL     7&#039;b1101111
-`define OP_JALR    7&#039;b1100111
-`define OP_BRANCH  7&#039;b1100011
-`define OP_LOAD    7&#039;b0000011
-`define OP_STORE   7&#039;b0100011
-`define OP_IMM     7&#039;b0010011
-`define OP_REG     7&#039;b0110011
-`define OP_SYSTEM  7&#039;b1110011</code></pre>
+
+```verilog
+`define OP_LUI     7'b0110111
+`define OP_AUIPC   7'b0010111
+`define OP_JAL     7'b1101111
+`define OP_JALR    7'b1100111
+`define OP_BRANCH  7'b1100011
+`define OP_LOAD    7'b0000011
+`define OP_STORE   7'b0100011
+`define OP_IMM     7'b0010011
+`define OP_REG     7'b0110011
+`define OP_SYSTEM  7'b1110011
+```
+
+
 <hr />
 <h2>8 级流水线</h2>
 <p>经典教科书上的 RISC 流水线是 5 级（IF → ID → EX → MEM → WB）。</p>
@@ -202,9 +217,14 @@ J-type:  [        imm bits            | rd | opcode]</code></pre>
 </li>
 </ol>
 <h3>8 级流水线全景</h3>
-<pre><code>                         ┌─ slot0: EX1 → EX2 → AGU → MEM → WB
+
+```text
+                         ┌─ slot0: EX1 → EX2 → AGU → MEM → WB
  IF → ID1 → ID2(decode) ┤
-                         └─ slot1: EX1b → WB (1-cycle shortcut)</code></pre>
+                         └─ slot1: EX1b → WB (1-cycle shortcut)
+```
+
+
 <ul>
 <li><strong>IF</strong>：PC 生成 + I-Cache 读取 + 分支预测查询</li>
 <li><strong>ID1</strong>：指令推入 IFQ，BPU 结果跟随指令一起入队</li>
@@ -220,8 +240,13 @@ J-type:  [        imm bits            | rd | opcode]</code></pre>
 <p>流水线的性能优势来自指令重叠执行，但这也引入了三类冒险（hazard）：</p>
 <h3>1. 数据冒险（Data Hazard）</h3>
 <p>最常见的是 <strong>RAW（Read After Write）</strong> 冒险：后面的指令需要读取前面指令尚未写回的结果。</p>
-<pre><code>ADD  x1, x2, x3    # 写 x1
-SUB  x4, x1, x5    # 读 x1 —— 此时 ADD 还在 EX 阶段，x1 尚未更新</code></pre>
+
+```text
+ADD  x1, x2, x3    # 写 x1
+SUB  x4, x1, x5    # 读 x1 —— 此时 ADD 还在 EX 阶段，x1 尚未更新
+```
+
+
 <h4>前递（Forwarding）</h4>
 <p>解决方案是<strong>前递网络</strong>（<code>forwarding.v</code>）：直接把 EX/AGU/MEM 阶段计算好的结果旁路回 ID 阶段使用的操作数，无需等到 WB 写回。</p>
 <p>我们的前递网络有 <strong>4 级优先级</strong>，对 rs1 和 rs2 分别独立选择：</p>
@@ -256,30 +281,45 @@ SUB  x4, x1, x5    # 读 x1 —— 此时 ADD 还在 EX 阶段，x1 尚未更新
 </tr>
 </tbody>
 </table>
-<pre><code class="language-verilog">// forwarding.v 中的优先级逻辑（rs1 为例）
-if (ex_mem_reg_write &amp;&amp; ex_mem_rd == id_rs1)
-    fwd_a = 2&#039;b01;      // 从 EX 前递
-else if (ex2_agu_reg_write &amp;&amp; ex2_agu_rd == id_rs1)
-    fwd_a = 2&#039;b10;      // 从 AGU 前递
-else if (agu_mem_reg_write &amp;&amp; agu_mem_rd == id_rs1)
-    fwd_a = 2&#039;b11;      // 从 MEM 前递
+
+```verilog
+// forwarding.v 中的优先级逻辑（rs1 为例）
+if (ex_mem_reg_write && ex_mem_rd == id_rs1)
+    fwd_a = 2'b01;      // 从 EX 前递
+else if (ex2_agu_reg_write && ex2_agu_rd == id_rs1)
+    fwd_a = 2'b10;      // 从 AGU 前递
+else if (agu_mem_reg_write && agu_mem_rd == id_rs1)
+    fwd_a = 2'b11;      // 从 MEM 前递
 else
-    fwd_a = 2&#039;b00;      // 无前递，使用寄存器值</code></pre>
+    fwd_a = 2'b00;      // 无前递，使用寄存器值
+```
+
+
 <h4>Load-Use Stall</h4>
 <p>有一种情况前递也解决不了：<strong>load-use 冒险</strong>。Load 指令的数据要到 MEM 阶段才能从 D-Cache 读出，但紧随其后的指令在 EX 阶段就需要用到这个值——差了一个周期，无法前递。</p>
-<pre><code>LW   x1, 0(x2)     # MEM 阶段才拿到 x1 的值
-ADD  x3, x1, x4    # EX 阶段就需要 x1 —— 必须 stall 1 拍</code></pre>
+
+```text
+LW   x1, 0(x2)     # MEM 阶段才拿到 x1 的值
+ADD  x3, x1, x4    # EX 阶段就需要 x1 —— 必须 stall 1 拍
+```
+
+
 <p><code>hazard.v</code> 检测这种情况并插入一个 bubble：</p>
-<pre><code class="language-verilog">// 两级 load-use 检测
+
+```verilog
+// 两级 load-use 检测
 wire hazard_id_ex  = id_ex_mem_read
-                   &amp;&amp; ((id_use_rs1 &amp;&amp; id_ex_rd == id_rs1)
-                    || (id_use_rs2 &amp;&amp; id_ex_rd == id_rs2));
+                   && ((id_use_rs1 && id_ex_rd == id_rs1)
+                    || (id_use_rs2 && id_ex_rd == id_rs2));
 
 wire hazard_ex_agu = ex_agu_mem_read
-                   &amp;&amp; ((id_use_rs1 &amp;&amp; ex_agu_rd == id_rs1)
-                    || (id_use_rs2 &amp;&amp; ex_agu_rd == id_rs2));
+                   && ((id_use_rs1 && ex_agu_rd == id_rs1)
+                    || (id_use_rs2 && ex_agu_rd == id_rs2));
 
-assign stall = hazard_id_ex || hazard_ex_agu;</code></pre>
+assign stall = hazard_id_ex || hazard_ex_agu;
+```
+
+
 <p>注意 <code>id_use_rs1</code> / <code>id_use_rs2</code> 信号用于精确过滤——像 <code>LUI</code> 这种不使用源寄存器的指令不会触发虚假 stall。</p>
 <h3>2. 控制冒险（Control Hazard）</h3>
 <p>分支/跳转指令需要到 <strong>EX1 阶段</strong> 才能解析目标地址和方向。如果预测错误，已经进入流水线的后续指令都是无效的，需要 flush。</p>

@@ -336,7 +336,12 @@ GT1030，入门级显卡</p>
 但是我们GPU如果在warp当中，某些数据选择肯定条件，某些选择否定条件，因为我们使用的是SIMD模块进行操作，做法跟CPU完全不同。
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project5-the-beginning-of-accelerated-computing/body-029-4abb7b2f4988.webp" alt="" /></p>
 <p>在编程层面上，我们常常在核函数中写下这么一句话：</p>
-<pre><code> int tid = blockIdx.x* blockDim.x + threadIdx.x;</code></pre>
+
+```text
+ int tid = blockIdx.x* blockDim.x + threadIdx.x;
+```
+
+
 <p>但是，我们的tid其实是一种逻辑化的东西，我们认为线程都是独立连续的。但是在物理实现上，GPU内的线程是以32个线程为一组，编成一个线程束 warp。而GPU正是由这些线程束统一构成，每一个束基本上是执行命令的一个小单元。
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project5-the-beginning-of-accelerated-computing/body-030-a8627f91f47b.webp" alt="" /></p>
 <p>在早期Pascal架构中，面对if分支指令，一个warp会先跑一遍A,B，随后再跑另一边else的X，Y，所用时间是他们的总和，效果非常的铸币。为什么呢？因为一个warp只有一个PC，这个PC只会一次fetch一条指令，才导致了这个后果。</p>
@@ -354,7 +359,9 @@ GT1030，入门级显卡</p>
 <p>但是我们就比较牛。第一，面对内存问题，我们将递归变回for+栈（递归本质），同时重复利用root node的Memory而不是自己copy新的一份。第二面对分支问题，我们使用local neighborhood size来减少搜索空间，从而减少if的次数。第三面对负载问题，我们会根据subtree的具体大小来动态分配线程任务。</p>
 <p>我们用的操作是使用 fast CUDA primitives 线程束级原语来实现我们的GPU上MBE（后称GMBE）算法。&quot;线程束级原语&quot; 指的是 CUDA 中针对线程束（thread warp）级别的操作或功能。线程束是 CUDA 中最小的并行执行单元，通常包含 32 个线程。线程束级原语允许开发者直接操作线程束，以实现更细粒度的控制和优化。</p>
 <p>我们拿下面这个例子进行介绍，在一个带选择分支的语句中，我们先算出这个线程的tid（thread id），然后根据线程id进行判断。但是正如我们刚才所说，这会导致一个warp内32个线程，有16个走左边，16个走右边的情况发生。而我们希望的是，一个warp 32线程走左边，另一个warp 32线程走右边。</p>
-<pre><code class="language-CPP">__global__ void mathKernel1(float *c)
+
+```cpp
+__global__ void mathKernel1(float *c)
 {
 
 int tid = blockIdx.x* blockDim.x + threadIdx.x;
@@ -374,22 +381,32 @@ else
 
 c[tid] = a + b;
 
-}</code></pre>
+}
+```
+
+
 <p>那么我们就可以这样写我们的代码：在判断时加上warpSize，第一个线程束内的线程编号tid从0到31，tid/warpSize都等于0，那么就都执行if语句。第二个线程束内的线程编号tid从32到63，tid/warpSize都等于1，执行else语句。</p>
 <p>这样，我们的线程束内就没有了分支，提高了我们的效率。 线程束级原语的设计是目前学界感兴趣的一项研究项目。文章[7]探讨了不同的线程束级原语的设计及对效率的影响。文章[8]使用了原语来实施最小生成树算法（如右图）。文章[9]利用了原语中的Scan（类似于MPI Scan，将各个线程的结果发至一个线程），实现了GPU上的高效快速排序和稀疏矩阵乘法，并将其应用到图形浅水流体模拟上。文章[16]则是一篇古老的文章，它是最早将渲染算法用更精细的原语实现的文章。</p>
 <p>原语中有很多精细的操作。比如当warp中的线程需要执行比数据交换原语所提供的更复杂的通信或选择操作时，可以使用该<strong>syncwarp()原语来同步warp中的线程。它类似于</strong>syncthreads()原语（同步线程块中的所有线程），但粒度更细。</p>
 <p><code>void __syncwarp(unsigned mask=FULL_MASK);</code></p>
 <p><code>__syncwarp()</code> 原语使正在执行的线程等待，直到指定的所有线程mask都已执行了<code>__syncwarp()</code>（具有相同的mask），然后才恢复执行。它还提供了一个 内存屏障， 以允许线程在调用原语之前和之后通过内存进行通信。</p>
 <p>每个“同步数据交换”原语在线程束中的一组线程之间执行集合操作。例如，表2显示了其中的三个。每个线程在同一warp中从一个线程调用<code>__shfl_sync()</code>或<code> __shfl_down_sync()</code>接收数据，并且每个调用的线程都<code>__ballot_sync()</code>接收一个位掩码，该掩码表示warp中所有传递谓词参数真值的线程。</p>
-<pre><code class="language-CPP">int __shfl_sync(unsigned mask, int val, int src_line, int width=warpSize);
+
+```cpp
+int __shfl_sync(unsigned mask, int val, int src_line, int width=warpSize);
 
 int __shfl_down_sync(unsigned mask, int var, unsigned detla,
                      int width=warpSize);
 
-int __ballot_sync(unsigned mask, int predicate);</code></pre>
+int __ballot_sync(unsigned mask, int predicate);
+```
+
+
 <p>参与调用每个原语的线程集使用32位掩码指定，这是这些原语的第一个参数。必须使所有参与线程同步，以使选择操作正常工作。因此，如果这些原语尚未同步，则它们首先将同步线程。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project5-the-beginning-of-accelerated-computing/body-034-1b949b976427.webp" alt="" /></p>
-<pre><code class="language-CPP">__global__ void mathKernel2(float *c)
+
+```cpp
+__global__ void mathKernel2(float *c)
 {
 
   int tid = blockIdx.x* blockDim.x + threadIdx.x;
@@ -405,7 +422,10 @@ else
 }
 
   c[tid] = a + b;
-}</code></pre>
+}
+```
+
+
 <p>另外，我也看到可以使用下面的命令查看CUDA运行时的branch efficiency：</p>
 <p><code>nvprof _--metrics branch_efficiency ./divergence_</code></p>
 <p>这个branch efficiency是由下面这个计算公式得来的：
@@ -548,23 +568,28 @@ else
 <p>那么怎么去具体实现说想要几个Channel呢？我们仔细想想，一个人收数据，一个人发数据，其实跟我们之前学习的生产者消费者很像。我们能不能用生产者消费者确定要几个生产者消费者的算法，来确定NCCL Channel呢？</p>
 <p>博客提到，NCCL内的channel数据结果collectives，就是一个类似于生产者消费者模型里的环形队列。这个环形队列就是我们之前buffer的具体实现。当环形队列为空或为满时，生产者和消费者才会相遇。消费者不能超过生产者，生产者不能超过消费者一个圈。生产者关心的是还剩多少剩余空间，消费者关心的是现有多少数据。生产者和消费者访问下标的行为互斥的，我们需要用一个char，把它称为锁，来解决判定互斥问题。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project5-the-beginning-of-accelerated-computing/body-064-936656aac3a0.webp" alt="" /></p>
-<pre><code class="language-CPP">static ncclResult_t setupChannel(struct ncclComm* comm, int channelId, int rank, int nranks, int* ringRanks) {
 
-   TRACE(NCCL_INIT, &quot;rank %d nranks %d&quot;, rank, nranks);
+```cpp
+static ncclResult_t setupChannel(struct ncclComm* comm, int channelId, int rank, int nranks, int* ringRanks) {
+
+   TRACE(NCCL_INIT, "rank %d nranks %d", rank, nranks);
    NCCLCHECK(initChannel(comm, channelId));
-   struct ncclRing* ring = &amp;comm-&gt;channels[channelId].ring;
+   struct ncclRing* ring = &comm->channels[channelId].ring;
    _// Reorganize ranks to start with rank._
    int shift;
 
-   for (shift = 0; shift&lt;nranks; shift++) {
+   for (shift = 0; shift<nranks; shift++) {
      if (ringRanks[shift] == rank) {
        break;
      }
    }
 
-  for (int i=0; i&lt;nranks; i++) {
-     ring-&gt;userRanks[i] = ringRanks[(i+shift)%nranks];
-   }</code></pre>
+  for (int i=0; i<nranks; i++) {
+     ring->userRanks[i] = ringRanks[(i+shift)%nranks];
+   }
+```
+
+
 <p>那么在这里，生产者就是发送方SM，消费者就是接收方SM。在多GPU同时计算且它们需要数据交换和同步时，这样的NCCL通道提供了一种有效的机制来管理数据传输。面对不同的Channel，有多个不一样的生产者消费者，NCCL就会基于之前找到的机器结构，搜索出多组channel用于之后的数据通信。这些Channel会被记录到ncclTopoGraph中。</p>
 <h4>建立通讯链路</h4>
 <p>接下来是建立通讯链路的过程。博客写的很抽象，我也没学过计网，所以基于他给的总结尽量画图解释。</p>
@@ -645,7 +670,12 @@ else
 <p>可以看到，编译过程其实分两部分，一部分是主机端和普通c++一样的编译，另一部分是针对CUDA中扩展的C++程序的编译，GPU设备端的编译最终的结果文件为fatbinary文件，GPU（的驱动）通过fatbinary文件来执行GPU功能。</p>
 <p>那么为什么要有个PTX的中间层？其实和Java的想法是一样的：一次编译，到处运行。GPU到目前迭代了那么多代，如果像gcc一样只出那么几代的话，那么nvcc的底层要疯狂地写，这是非常不现实的。我们能做的就是转换成PTX，它作为一个虚拟GPU的程序集。虚拟GPU提供的这个通用的PTX指令集下，不同的硬件只要实现了，就可以运行，在此二进制指令编码是一个无关紧要的问题。</p>
 <p>因此，nvcc编译命令总是使用两种体系结构：虚拟中间体系结构，以及真实的GPU体系结构来指定要执行的目标处理器。要使这样的nvcc命令有效，真正的体系结构必须是虚拟体系结构的实现。这些虚拟框架由compute_开头，比如sm_50。</p>
-<pre><code class="language-bash">nvcc x.cu --gpu-architecture=compute_50 --gpu-code=compute_50</code></pre>
+
+```bash
+nvcc x.cu --gpu-architecture=compute_50 --gpu-code=compute_50
+```
+
+
 <p>由此可见，如果我们在写程序时始终尽可能小的用虚拟架构中的ISA，我们就能最大限度地提高运行的实际GPU。可是这样就会继续带来问题：我们的新指令假如效果更高，受到通用程序的影响，我们又不敢用新指令了。这可怎么办？</p>
 <p>在我们的老朋友即时编译（JIT）的帮助下，GPU设备有能力知道它应该用哪个PTX。</p>
 <p>通过指定虚拟代码架构而非真实 GPU，nvcc 可将 PTX 代码的组装推迟到应用程序运行时，因为此时目标 GPU 已完全确定。例如，当应用程序在 sm_50 或更高架构上启动时，下面的命令允许生成完全匹配的 GPU 二进制代码。</p>
@@ -720,7 +750,9 @@ else
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project5-the-beginning-of-accelerated-computing/body-108-756b43552e9c.webp" alt="" /></p>
 <h2>总结</h2>
 <h2>本次Project我们简单学习了一下CUDA编程，比较了几个计算参数。同时我们读了几篇文章，深入了解了几个GPU的技术，了解了GPU目前的一些研究方向。虽然时间不足，但是毋庸置疑地是将来我还会跟它打交道。这次的Project学习的东西无疑是一个好基础。</h2>
-<pre><code>主持人：对于计算机或者工程学专业的学生，你会给他们什么建议，来提高成功的机会？
+
+```text
+主持人：对于计算机或者工程学专业的学生，你会给他们什么建议，来提高成功的机会？
 
 黄仁勋：
 
@@ -733,7 +765,10 @@ else
 主持人：如果您能分享一条简短的建议给斯坦福，会是什么呢？
 
 黄仁勋：拥有一个核心信念。每天都发自内心地检视目标竭尽全力追求、持之以恒地追求。
-和您爱的人一起，携手踏上正途。这就是 NVIDIA 的故事。</code></pre>
+和您爱的人一起，携手踏上正途。这就是 NVIDIA 的故事。
+```
+
+
 <hr />
 <p><strong>Is it over?</strong></p>
 <p><strong>No, it is just beginning.</strong></p>

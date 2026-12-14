@@ -140,7 +140,9 @@ Github: <a href="https://github.com/HaibinLai/CS205-CPP-Programing-Project">htt
 <p>Turing架构是一款比较经典的GPU架构。出于学习的目的，我在这里简单介绍一下Turing架构，比如下面这个72个SM的GPU:</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-002-60c4a9f2ef32.webp" alt="94980f6a64160210519c753a85dbd475.png" /></p>
 <p>在这里，有这么几个重要的设计理念：</p>
-<pre><code> PCI Express 3.0 Host Interface
+
+```text
+ PCI Express 3.0 Host Interface
 
  GigaThread Engine
 
@@ -150,7 +152,10 @@ Raster Engine
 
 SM (Streaming Multiprocessor)
 
-L2 Cache</code></pre>
+L2 Cache
+```
+
+
 <p>PCIe3是GPU连接CPU的沟通线，它会通过链路点对点地与CPU进行全双工通信。GigaThread Engine类似于GPU的OS，但在软件层面再做一个OS，对于游戏渲染还是速度太慢了，因此这个GTE是直接用硬件写出的调度系统。如果GPU是个课题组，你可以认为GTE是课题组的<strong>大老板</strong>，它会解析PCIe3发过来的各种基金、文章，然后调度<strong>小老板</strong>图形处理簇GPC开始发文章，创建线程。小老板底下有一个<strong>延毕老博士</strong>光栅化引擎Raster Engine，这个课题难而且老板关注的不多，所以延毕了。小老板带着一群<strong>硕士生</strong>TPC纹理处理簇，每个硕士生带着两个做创新实践的<strong>本科生</strong>SM（Stream Multiprocessor，流多处理器）。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-003-5ea2143ffe0f.webp" alt="" /></p>
 <p>本科生SM就是GPU的帕鲁，他们负责执行具体的运算，SM里有很多个CUDA Core，比如整数运算Core，浮点数运算Core，张量tensor Core，Turing架构特有的光线追踪RT Core（本次Project可能很难用到它），特别函数SFU Core。他们每个都有自己的小ALU，SM会通过4个Warp Scheduler来分别调度使用他们，Dispatch会给Core们分发具体的指令与数据。</p>
@@ -327,7 +332,12 @@ L2 Cache</code></pre>
 <p>仔细观察，好像这里边OpenBLAS没有OpenMP的函数？看热力图里也没有调用。并且CPU的Spin频率非常高，看起来不像是在做纯计算，而是在通信什么的。难道此时OpenBLAS是多进程模型？
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-034-361d79ac843e.webp" alt="" /></p>
 <p>我又查询了一下，似乎是编译时的问题，我在编译时没有使用OpenMP选项：</p>
-<pre><code class="language-bash">make USE_OPENMP=1</code></pre>
+
+```bash
+make USE_OPENMP=1
+```
+
+
 <p>之后程序运行效果如下：</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-035-4ac72e700699.webp" alt="" />
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-036-85eb956abd0c.webp" alt="" /></p>
@@ -360,7 +370,9 @@ L2 Cache</code></pre>
 <p>VBROADCAST是从内存中拿出浮点数，然后给各个核计算。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-046-d9109dd28c0a.webp" alt="" /></p>
 <p>然后就是，更新循环（add），load数据，计算乘加，重复1万次。这里边有个道道，就是我们的乘加指令跟我们的load指令应该如何分配的问题，是每2次加指令然后load还是每3次加指令然后load。我们这里就可以对不同的机器、指令进行优化。</p>
-<pre><code class="language-asm">Address Source Line Assembly CPU Time: Total CPU Time: Self
+
+```asm
+Address Source Line Assembly CPU Time: Total CPU Time: Self
 0x2bd7df 0 vfmadd231ps %zmm4, %zmm7, %zmm18 0.1% 2.890s
 0x2bd7e5 0 vfmadd231ps %zmm5, %zmm7, %zmm19 0.0% 0.750s
 0x2bd7eb 0 add $0x10, %r8 0.0% 0.340s
@@ -381,7 +393,10 @@ L2 Cache</code></pre>
 0x2bd848 0 vfmadd231ps %zmm5, %zmm6, %zmm29 0.0% 0.390s
 0x2bd84e 0 vbroadcastsdq  0x8(%r15,%r12,2), %zmm7 0.0% 0.350s
 0x2bd856 0 vfmadd231ps %zmm4, %zmm7, %zmm30 0.0% 0.670s
-0x2bd85c 0 vfmadd231ps %zmm5, %zmm7, %zmm31 0.0% 0.340s</code></pre>
+0x2bd85c 0 vfmadd231ps %zmm5, %zmm7, %zmm31 0.0% 0.340s
+```
+
+
 <p>文章[4]讲述的就是在HPL的BLAS上进行优化处理。HPL上使用的是DGEMM，跟SGEMM比较类似。我们可以在后面介绍一下HPL。在他们的机型上，BLAS底层的SIMD指令中的计算-访存就是3:1。而文章[28]是中科院对国产申威处理器进行的BLAS优化，在这里他们的计算-访存指令比就是1:1。他们提到，申威处理器硬件提供两条流水线, 无数据依赖的计算与访存可同时发射, 则指令排布应尽量保证一条计算指令和一条取数指令共同出现, 使得两条流水线都占满。</p>
 <p>而两条流水线在执行命令的时候，会采用比较经典的OoO（乱序执行）的操作，因此这样的指令排布会很好地吃尽CPU（有个教程讲的挺好，虽然是关于CUDA的：<a href="https://www.bilibili.com/video/BV1kx411m7Fk/?spm_id_from=333.999.0.0&amp;vd_source=4871cfa497362c1a843af2ecff18ab7f">https://www.bilibili.com/video/BV1kx411m7Fk/?spm_id_from=333.999.0.0&amp;vd_source=4871cfa497362c1a843af2ecff18ab7f</a>）的资源，有课程[19]中进行了专门介绍（安利一下）。</p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project3-sgemm-optimization/body-047-6fab6f51092e.webp" alt="" /></p>

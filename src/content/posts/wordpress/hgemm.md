@@ -31,8 +31,13 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 复杂矩阵（行列相差极大，如 M=2048, N=8, K=2048）</p>
 <h3>API</h3>
 <p>GEMM API</p>
-<pre><code class="language-CPP">void hgemm(const float16_t* A, const float16_t* B, float* C,
-                    int M, int N, int K, int lda, int ldb, int ldc)</code></pre>
+
+```cpp
+void hgemm(const float16_t* A, const float16_t* B, float* C,
+                    int M, int N, int K, int lda, int ldb, int ldc)
+```
+
+
 <h2>测试</h2>
 <p>正确性</p>
 <p>假设检验</p>
@@ -63,10 +68,15 @@ BLAS API <a href="https://www.netlib.org/blas/blasqr.pdf">blasqr.pdf</a>
 <p>首先，CPU上FP16计算非常少</p>
 <p>似乎GNU也不支持FP16
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/hgemm/body-003-7449f5c40dce.webp" alt="" /></p>
-<pre><code class="language-CPP">fp_avx2.cpp:5:19: error: ‘_Float16’ does not name a type; did you mean ‘_Float64’?
+
+```cpp
+fp_avx2.cpp:5:19: error: ‘_Float16’ does not name a type; did you mean ‘_Float64’?
     5 | using float16_t = _Float16;
       |                   ^~~~~~~~
-      |                   _Float64</code></pre>
+      |                   _Float64
+```
+
+
 <p>思路：看看 Intel icx 编译器支不支持 / AVX指令集支不支持</p>
 <p>发现好像这方面的支持都是在AVX指令集里。</p>
 <p>查AVX FP16， 找到这么个指令手册
@@ -75,7 +85,9 @@ BLAS API <a href="https://www.netlib.org/blas/blasqr.pdf">blasqr.pdf</a>
 但，好像很多机器不能用AVX512
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/hgemm/body-004-f8e21dba887f.webp" alt="" /></p>
 <p>思路：从Pytorch 下手</p>
-<pre><code class="language-python">import torch
+
+```python
+import torch
 from transformers import pipeline
 import time
 
@@ -85,26 +97,31 @@ torch.set_num_threads(20)  # 设置为 20 个线程
 torch.manual_seed(123)
 
 # 模型 ID
-model_id = &quot;meta-llama/Llama-3.2-1B&quot;
+model_id = "meta-llama/Llama-3.2-1B"
 
 # 创建文本生成 pipeline
 pipe = pipeline(
-    &quot;text-generation&quot;,
+    "text-generation",
     model=model_id,
     torch_dtype=torch.half,  # 使用 float16
-    device_map=&quot;auto&quot;,          # 自动选择设备（CPU 或 GPU）
+    device_map="auto",          # 自动选择设备（CPU 或 GPU）
     max_new_tokens=256,         # 生成的最大 token 数
 )
 
 # 运行模型生成文本
-prompt = &quot;The key to life is&quot;
+prompt = "The key to life is"
 res = pipe(prompt)
 
 # 输出结果和耗时
-print(&quot;Generated text:&quot;, res[0][&quot;generated_text&quot;])
-</code></pre>
+print("Generated text:", res[0]["generated_text"])
+
+```
+
+
 <p>使用VTune观察使用了哪个函数：</p>
-<pre><code class="language-txt">    CPU Time: 435.732s
+
+```text
+    CPU Time: 435.732s
         Effective Time: 435.708s
         Spin Time: 0.024s
         Overhead Time: 0s
@@ -118,7 +135,7 @@ at::native::AVX2::fp16_dot_with_fp32_arith                                      
 func@0x18ad0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    libgomp-a34b3233.so.1             123.269s             28.3%
 func@0x18c30                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    libgomp-a34b3233.so.1             122.646s             28.1%
 blas_thread_server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              libscipy_openblas64_-99b71e71.so    7.560s              1.7%
-c10::function_ref&lt;void (char**, long const*, long, long)&gt;::callback_fn&lt;at::TensorIteratorBase::loop_2d_from_1d&lt;at::native::AVX2::copy_kernel(at::TensorIterator&amp;, bool)::{lambda()#1}::operator()(void) const::{lambda()#2}::operator()(void) const::{lambda()#1}::operator()(void) const::{lambda()#4}::operator()(void) const::{lambda(char**long const*, long)#1}&gt;(, signed char, at::native::AVX2::copy_kernel(at::TensorIterator&amp;, bool)::{lambda()#1}::operator()(void) const::{lambda()#2}::operator()(void) const::{lambda()#1}::operator()(void) const::{lambda()#4}::operator()(void) const::{lambda(char**long const*, long)#1} const&amp;)::{lambda(char**long const*, long, long)#1}&gt;  libtorch_cpu.so                     4.353s              1.0%
+c10::function_ref<void (char**, long const*, long, long)>::callback_fn<at::TensorIteratorBase::loop_2d_from_1d<at::native::AVX2::copy_kernel(at::TensorIterator&, bool)::{lambda()#1}::operator()(void) const::{lambda()#2}::operator()(void) const::{lambda()#1}::operator()(void) const::{lambda()#4}::operator()(void) const::{lambda(char**long const*, long)#1}>(, signed char, at::native::AVX2::copy_kernel(at::TensorIterator&, bool)::{lambda()#1}::operator()(void) const::{lambda()#2}::operator()(void) const::{lambda()#1}::operator()(void) const::{lambda()#4}::operator()(void) const::{lambda(char**long const*, long)#1} const&)::{lambda(char**long const*, long, long)#1}>  libtorch_cpu.so                     4.353s              1.0%
 [Others]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        N/A                                25.668s              5.9%
 Effective Physical Core Utilization: 6.5% (12.508 out of 192)
  | The metric value is low, which may signal a poor physical CPU cores
@@ -141,8 +158,8 @@ Effective Physical Core Utilization: 6.5% (12.508 out of 192)
      | multi-threaded applications.
      |
 Collection and Platform Info
-    Application Command Line: python3 &quot;hello_LLM.py&quot;
-    Operating System: 5.15.0-134-generic DISTRIB_ID=Ubuntu DISTRIB_RELEASE=22.04 DISTRIB_CODENAME=jammy DISTRIB_DESCRIPTION=&quot;Ubuntu 22.04.4 LTS&quot;
+    Application Command Line: python3 "hello_LLM.py"
+    Operating System: 5.15.0-134-generic DISTRIB_ID=Ubuntu DISTRIB_RELEASE=22.04 DISTRIB_CODENAME=jammy DISTRIB_DESCRIPTION="Ubuntu 22.04.4 LTS"
     Computer Name: eightsocket
     Result Size: 40.9 MB
     Collection start time: 18:28:29 12/04/2025 UTC
@@ -155,11 +172,16 @@ Collection and Platform Info
         LLC size: 34.6 MB
         Cache Allocation Technology
             Level 2 capability: not detected
-            Level 3 capability: available</code></pre>
+            Level 3 capability: available
+```
+
+
 <p><a href="https://stackoverflow.com/questions/49995594/half-precision-floating-point-arithmetic-on-intel-chips">x86 - Half-precision floating-point arithmetic on Intel chips - Stack Overflow</a></p>
 <p>AVX2 using intel icx：</p>
-<pre><code class="language-CPP">#include &lt;immintrin.h&gt; // AVX2 and F16C
-#include &lt;iostream&gt;
+
+```cpp
+#include <immintrin.h> // AVX2 and F16C
+#include <iostream>
 
 // 定义FP16类型
 using float16_t = _Float16;
@@ -170,9 +192,9 @@ int main() {
     float16_t b = 2.5f; // FP16: 2.5
 
     // 转换为FP32并加载到AVX2向量
-    __m128i a_ph = _mm_set1_epi16(*reinterpret_cast&lt;uint16_t*&gt;(&amp;a)); // FP16 as 16-bit int
-    __m128i b_ph = _mm_set1_epi16(*reinterpret_cast&lt;uint16_t*&gt;(&amp;b));
-    __m256 a_ps = _mm256_cvtph_ps(a_ph); // F16C: FP16 -&gt; FP32
+    __m128i a_ph = _mm_set1_epi16(*reinterpret_cast<uint16_t*>(&a)); // FP16 as 16-bit int
+    __m128i b_ph = _mm_set1_epi16(*reinterpret_cast<uint16_t*>(&b));
+    __m256 a_ps = _mm256_cvtph_ps(a_ph); // F16C: FP16 -> FP32
     __m256 b_ps = _mm256_cvtph_ps(b_ph);
 
     // 使用AVX2进行FP32加法
@@ -181,25 +203,35 @@ int main() {
     // 转换回FP16
     __m128i result_ph = _mm256_cvtps_ph(result_ps, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
     float16_t result;
-    *reinterpret_cast&lt;uint16_t*&gt;(&amp;result) = _mm_extract_epi16(result_ph, 0);
+    *reinterpret_cast<uint16_t*>(&result) = _mm_extract_epi16(result_ph, 0);
 
     // 输出结果（转换为float以便打印）
-    std::cout &lt;&lt; &quot;FP16: &quot; &lt;&lt; float(a) &lt;&lt; &quot; + &quot; &lt;&lt; float(b) &lt;&lt; &quot; = &quot; &lt;&lt; float(result) &lt;&lt; std::endl;
+    std::cout << "FP16: " << float(a) << " + " << float(b) << " = " << float(result) << std::endl;
 
     return 0;
-}</code></pre>
-<pre><code class="language-bash">icpx -O3 -mavx2 -mf16c fp16_add_avx2.cpp -o fp16_add_avx2
+}
+```
+
+
+
+```bash
+icpx -O3 -mavx2 -mf16c fp16_add_avx2.cpp -o fp16_add_avx2
 
  ./FP_AVX
-FP16: 1.5 + 2.5 = 4</code></pre>
+FP16: 1.5 + 2.5 = 4
+```
+
+
 <h2>Example from grok3</h2>
-<pre><code class="language-CPP">#include &lt;immintrin.h&gt; // AVX2 and F16C
-#include &lt;omp.h&gt;
-#include &lt;vector&gt;
-#include &lt;iostream&gt;
-#include &lt;random&gt;
-#include &lt;cmath&gt;
-#include &lt;chrono&gt;
+
+```cpp
+#include <immintrin.h> // AVX2 and F16C
+#include <omp.h>
+#include <vector>
+#include <iostream>
+#include <random>
+#include <cmath>
+#include <chrono>
 
 // 定义FP16类型
 using float16_t = _Float16;
@@ -208,34 +240,34 @@ using float16_t = _Float16;
 void hgemm_kernel_avx2(const float16_t* A, const float16_t* B, float* C,
                        int M, int N, int K, int lda, int ldb, int ldc,
                        int m_start, int m_end, int n_start, int n_end) {
-    for (int m = m_start; m &lt; m_end; m += 8) { // 每次处理8行
-        for (int n = n_start; n &lt; n_end; n += 8) { // 每次处理8列
+    for (int m = m_start; m < m_end; m += 8) { // 每次处理8行
+        for (int n = n_start; n < n_end; n += 8) { // 每次处理8列
             // 累加器：FP32，8x8子块
             __m256 acc[8][8];
-            for (int i = 0; i &lt; 8; ++i)
-                for (int j = 0; j &lt; 8; ++j)
+            for (int i = 0; i < 8; ++i)
+                for (int j = 0; j < 8; ++j)
                     acc[i][j] = _mm256_setzero_ps();
 
             // 沿K维度计算
-            for (int k = 0; k &lt; K; ++k) {
+            for (int k = 0; k < K; ++k) {
                 // 加载A的8个FP16值（一行）
                 __m128i a_ph[8];
-                for (int i = 0; i &lt; 8 &amp;&amp; m + i &lt; M; ++i) {
+                for (int i = 0; i < 8 && m + i < M; ++i) {
                     a_ph[i] = _mm_loadu_si128(
-                        reinterpret_cast&lt;const __m128i*&gt;(&amp;A[(m + i) * lda + k]));
+                        reinterpret_cast<const __m128i*>(&A[(m + i) * lda + k]));
                 }
 
                 // 加载B的8个FP16值（一列）
                 __m128i b_ph[8];
-                for (int j = 0; j &lt; 8 &amp;&amp; n + j &lt; N; ++j) {
+                for (int j = 0; j < 8 && n + j < N; ++j) {
                     b_ph[j] = _mm_loadu_si128(
-                        reinterpret_cast&lt;const __m128i*&gt;(&amp;B[k * ldb + n + j]));
+                        reinterpret_cast<const __m128i*>(&B[k * ldb + n + j]));
                 }
 
                 // 转换为FP32并计算
-                for (int i = 0; i &lt; 8 &amp;&amp; m + i &lt; M; ++i) {
-                    __m256 a_ps = _mm256_cvtph_ps(a_ph[i]); // FP16 -&gt; FP32
-                    for (int j = 0; j &lt; 8 &amp;&amp; n + j &lt; N; ++j) {
+                for (int i = 0; i < 8 && m + i < M; ++i) {
+                    __m256 a_ps = _mm256_cvtph_ps(a_ph[i]); // FP16 -> FP32
+                    for (int j = 0; j < 8 && n + j < N; ++j) {
                         __m256 b_ps = _mm256_cvtph_ps(b_ph[j]);
                         acc[i][j] = _mm256_fmadd_ps(a_ps, b_ps, acc[i][j]);
                     }
@@ -243,10 +275,10 @@ void hgemm_kernel_avx2(const float16_t* A, const float16_t* B, float* C,
             }
 
             // 存储结果到C
-            for (int i = 0; i &lt; 8 &amp;&amp; m + i &lt; M; ++i) {
-                for (int j = 0; j &lt; 8 &amp;&amp; n + j &lt; N; ++j) {
-                    float* acc_ptr = reinterpret_cast&lt;float*&gt;(&amp;acc[i][j]);
-                    for (int l = 0; l &lt; 8; ++l) {
+            for (int i = 0; i < 8 && m + i < M; ++i) {
+                for (int j = 0; j < 8 && n + j < N; ++j) {
+                    float* acc_ptr = reinterpret_cast<float*>(&acc[i][j]);
+                    for (int l = 0; l < 8; ++l) {
                         C[(m + i) * ldc + (n + j)] += acc_ptr[l];
                     }
                 }
@@ -260,8 +292,8 @@ void hgemm_parallel(const float16_t* A, const float16_t* B, float* C,
                     int M, int N, int K, int lda, int ldb, int ldc) {
     const int BLOCK_SIZE = 128; // 缓存友好的分块大小
 #pragma omp parallel for collapse(2) num_threads(8)
-    for (int m = 0; m &lt; M; m += BLOCK_SIZE) {
-        for (int n = 0; n &lt; N; n += BLOCK_SIZE) {
+    for (int m = 0; m < M; m += BLOCK_SIZE) {
+        for (int n = 0; n < N; n += BLOCK_SIZE) {
             int m_end = std::min(m + BLOCK_SIZE, M);
             int n_end = std::min(n + BLOCK_SIZE, N);
             hgemm_kernel_avx2(A, B, C, M, N, K, lda, ldb, ldc,
@@ -273,15 +305,15 @@ void hgemm_parallel(const float16_t* A, const float16_t* B, float* C,
 // 测试代码
 int main() {
     int M = 2560, N = 2560, K = 2560;
-    std::vector&lt;float16_t&gt; A(M * K), B(K * N);
-    std::vector&lt;float&gt; C(M * N, 0.0f);
+    std::vector<float16_t> A(M * K), B(K * N);
+    std::vector<float> C(M * N, 0.0f);
 
     // 初始化矩阵（随机值）
     std::random_device rd;
     std::mt19937 gen(rd());
-    std::uniform_real_distribution&lt;float&gt; dis(0.0f, 1.0f);
-    for (auto&amp; x : A) x = dis(gen);
-    for (auto&amp; x : B) x = dis(gen);
+    std::uniform_real_distribution<float> dis(0.0f, 1.0f);
+    for (auto& x : A) x = dis(gen);
+    for (auto& x : B) x = dis(gen);
 
     // 运行HGEMM
     auto start = std::chrono::high_resolution_clock::now();
@@ -289,24 +321,32 @@ int main() {
     auto end = std::chrono::high_resolution_clock::now();
 
     // 计算时间和TFLOPS
-    double duration = std::chrono::duration&lt;double, std::milli&gt;(end - start).count();
+    double duration = std::chrono::duration<double, std::milli>(end - start).count();
     double flops = 2.0 * M * N * K;
     double gflops = (flops / (duration / 1000.0)) / 1e9;
-    std::cout &lt;&lt; &quot;HGEMM Time: &quot; &lt;&lt; duration &lt;&lt; &quot; ms, &quot;
-            &lt;&lt; &quot;gFLOPS: &quot; &lt;&lt; gflops &lt;&lt; std::endl;
+    std::cout << "HGEMM Time: " << duration << " ms, "
+            << "gFLOPS: " << gflops << std::endl;
 
     // 验证结果（简单求和检查）
     float sum = 0.0f;
     for (float x : C) sum += x;
-    std::cout &lt;&lt; &quot;Result sum: &quot; &lt;&lt; sum &lt;&lt; std::endl;
+    std::cout << "Result sum: " << sum << std::endl;
 
     return 0;
-}</code></pre>
-<pre><code class="language-CPP">icpx -O3 -mavx2 -mf16c -qopenmp -mfma fp_GEMM.cpp -o HGEMM
+}
+```
+
+
+
+```cpp
+icpx -O3 -mavx2 -mf16c -qopenmp -mfma fp_GEMM.cpp -o HGEMM
 
 ./HGEMM
 HGEMM Time: 2170.78 ms, gFLOPS: 15.4573
-Result sum: 3.35483e+10</code></pre>
+Result sum: 3.35483e+10
+```
+
+
 <p>Benchmark:
 用pytorch的ATen API（可能调用的是OneDNN的API，要去看他们怎么做的）
 去做矩阵乘法的baseline</p>
@@ -348,11 +388,13 @@ TMA</p>
 <p>reg</p>
 <p>prefetch</p>
 <h4><strong>Nsight Compute</strong></h4>
-<pre><code class="language-CPP">#include &lt;cuda_fp16.h&gt;
-#include &lt;mma.h&gt;
-#include &lt;cuda.h&gt;
-#include &lt;cuda_runtime.h&gt;
-#include &lt;stdio.h&gt;
+
+```cpp
+#include <cuda_fp16.h>
+#include <mma.h>
+#include <cuda.h>
+#include <cuda_runtime.h>
+#include <stdio.h>
 
 using namespace nvcuda;
 
@@ -366,7 +408,7 @@ using namespace nvcuda;
     do { \
         cudaError_t err = call; \
         if (err != cudaSuccess) { \
-            fprintf(stderr, &quot;CUDA error: %s (%s:%d)\n&quot;, \
+            fprintf(stderr, "CUDA error: %s (%s:%d)\n", \
                     cudaGetErrorString(err), __FILE__, __LINE__); \
             exit(1); \
         } \
@@ -376,9 +418,9 @@ using namespace nvcuda;
 __global__ void wmma_gemm(half *A, half *B, float *C,
                          int M, int N, int K) {
     // 声明WMMA fragments
-    wmma::fragment&lt;wmma::matrix_a, 16, 16, 16, half, wmma::row_major&gt; a_frag;
-    wmma::fragment&lt;wmma::matrix_b, 16, 16, 16, half, wmma::col_major&gt; b_frag;
-    wmma::fragment&lt;wmma::accumulator, 16, 16, 16, float&gt; c_frag;
+    wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;
+    wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;
+    wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;
 
     // 初始化累加器
     wmma::fill_fragment(c_frag, 0.0f);
@@ -388,7 +430,7 @@ __global__ void wmma_gemm(half *A, half *B, float *C,
     int warpN = (blockIdx.y * blockDim.y + threadIdx.y);
 
     // 每个warp处理一个16x16的tile
-    for (int k = 0; k &lt; K; k += 16) {
+    for (int k = 0; k < K; k += 16) {
         // 加载数据到fragments
         wmma::load_matrix_sync(a_frag, A + warpM * 16 * K + k, K);
         wmma::load_matrix_sync(b_frag, B + k * N + warpN * 16, N);
@@ -404,7 +446,7 @@ __global__ void wmma_gemm(half *A, half *B, float *C,
 
 // 初始化矩阵
 void init_matrix(half *mat, int rows, int cols) {
-    for (int i = 0; i &lt; rows * cols; i++) {
+    for (int i = 0; i < rows * cols; i++) {
         mat[i] = __float2half((float)rand() / RAND_MAX);
     }
 }
@@ -425,9 +467,9 @@ int main() {
     init_matrix(h_B, MATRIX_K, MATRIX_N);
 
     // 分配设备内存
-    CUDA_CHECK(cudaMalloc(&amp;d_A, MATRIX_M * MATRIX_K * sizeof(half)));
-    CUDA_CHECK(cudaMalloc(&amp;d_B, MATRIX_K * MATRIX_N * sizeof(half)));
-    CUDA_CHECK(cudaMalloc(&amp;d_C, MATRIX_M * MATRIX_N * sizeof(float)));
+    CUDA_CHECK(cudaMalloc(&d_A, MATRIX_M * MATRIX_K * sizeof(half)));
+    CUDA_CHECK(cudaMalloc(&d_B, MATRIX_K * MATRIX_N * sizeof(half)));
+    CUDA_CHECK(cudaMalloc(&d_C, MATRIX_M * MATRIX_N * sizeof(float)));
 
     // 复制数据到设备
     CUDA_CHECK(cudaMemcpy(d_A, h_A, MATRIX_M * MATRIX_K * sizeof(half),
@@ -440,7 +482,7 @@ int main() {
     dim3 gridDim((MATRIX_M + 15) / 16, (MATRIX_N + 15) / 16);
 
     // 启动kernel
-    wmma_gemm&lt;&lt;&lt;gridDim, blockDim&gt;&gt;&gt;(d_A, d_B, d_C,
+    wmma_gemm<<<gridDim, blockDim>>>(d_A, d_B, d_C,
                                     MATRIX_M, MATRIX_N, MATRIX_K);
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaDeviceSynchronize());
@@ -455,9 +497,12 @@ int main() {
     CUDA_CHECK(cudaFree(d_B));
     CUDA_CHECK(cudaFree(d_C));
 
-    printf(&quot;HGEMM completed successfully!\n&quot;);
+    printf("HGEMM completed successfully!\n");
     return 0;
-}</code></pre>
+}
+```
+
+
 <h2>Trition</h2>
 <p><a href="https://triton-lang.org/main/getting-started/tutorials/08-grouped-gemm.html">Group GEMM — Triton documentation</a>
 <a href="https://hub.baai.ac.cn/view/42475">【Triton 教程】分组 GEMM - 智源社区</a></p>

@@ -93,13 +93,18 @@ graph TD
 
 <p><strong>预测选择逻辑 (Provider Selection)：</strong>
 TAGE 的奥义在于<strong>优先相信长历史的判断</strong>。电路通过并行的 Tag 比较，如果 T2 命中则强制采纳 T2；若未命中则降级求助 T1；若全不命中，靠底层的 T0 (Base) 保底。</p>
-<pre><code class="language-verilog">// bpu.v: 纯组合逻辑输出预测
+
+```verilog
+// bpu.v: 纯组合逻辑输出预测
 wire if_tage_pred = if_t2_present ? if_t2_pred :    // T2 具有最高话语权
                     if_t1_present ? if_t1_pred :    // T1 次之
                                    if_base_pred;    // T0 保底
 
 // 最终结合 BTB 的结果推向流水线
-assign pred_taken = btb_hit &amp;&amp; (if_hit_uncond || if_tage_pred);</code></pre>
+assign pred_taken = btb_hit && (if_hit_uncond || if_tage_pred);
+```
+
+
 <hr />
 <h2>5. TAGE 训练引擎的 Verilog 拆解</h2>
 <p>在 EX 阶段得出真实的 Taken / Not-Taken 后，硬件必须反向校准 BPU 表项。这比预测过程复杂得多。</p>
@@ -110,30 +115,40 @@ assign pred_taken = btb_hit &amp;&amp; (if_hit_uncond || if_tage_pred);</code></
 <li>反之，如果长历史预测翻车，而次优表反而对了，说明当前的长历史关联是伪关联。<strong>此时扣减 u-bit</strong>。</li>
 </ul>
 <p>当发现预测错误时，系统试图<strong>在历史更长的表中开辟新领地（Allocation）</strong>。但为了保护现有的极品条目，仅当目标位的 <code>u-bit == 0</code> 时才允许盖写。若找不到，则触发一次<strong>全表微衰减 (Global Degradation)</strong>。</p>
-<pre><code class="language-verilog">// 分配逻辑：如果 T1_u 已经被耗尽为 0，则可以被新历史霸占写入
+
+```verilog
+// 分配逻辑：如果 T1_u 已经被耗尽为 0，则可以被新历史霸占写入
 if (!upd_t1_u_zero) begin
-    t1_valid[upd_t1_idx] &lt;= 1;
-    t1_tag[upd_t1_idx]   &lt;= upd_t1_tag;
-    t1_ctr[upd_t1_idx]   &lt;= upd_taken ? 3&#039;b100 : 3&#039;b011; // 初始化弱倾向
-    t1_u[upd_t1_idx]     &lt;= 0; // 新条目 usefulness 极低，待培养
+    t1_valid[upd_t1_idx] <= 1;
+    t1_tag[upd_t1_idx]   <= upd_t1_tag;
+    t1_ctr[upd_t1_idx]   <= upd_taken ? 3'b100 : 3'b011; // 初始化弱倾向
+    t1_u[upd_t1_idx]     <= 0; // 新条目 usefulness 极低，待培养
 end else begin
     // 定期全局衰减，把那些历史久远不再生效的老爷条目排空
-    for (j = 0; j &lt; T1_SIZE; j++)
-        if (t1_u[j] != 0) t1_u[j] &lt;= t1_u[j] - 1;
-end</code></pre>
+    for (j = 0; j < T1_SIZE; j++)
+        if (t1_u[j] != 0) t1_u[j] <= t1_u[j] - 1;
+end
+```
+
+
 <p>这是一套由数字硬件实现的、极为精微的<strong>无监督强化学习模型</strong>。</p>
 <hr />
 <h2>6. 微架构上的致命陷阱：GHR Snapshot 退窗</h2>
 <p>在工程实现中，我们曾经在接入 TAGE 后发现预测率还不如极简的 Bimodal，经过极限波形追踪才排查出了深水区大坑——在更新表项时，使用了 EX 阶段实时的 GHR。</p>
 <p><strong>理论死角</strong>：当分支到达 EX 段准备更新历史时（周期 N+3），IF 段很可能已经又预抓取并吐出了两三个推测分支，悄悄篡改了当前的 GHR。如果我们用此时已经被污染的 GHR 去重建索引（Fold hash），就会像刻舟求剑一样把数据写到错位的槽位里，严重毒化整个 TAGE 网络。</p>
 <p><strong>正确解法：GHR 快照伴随式穿透（Snapshot Pipeline）</strong>。</p>
-<pre><code class="language-verilog">// 1. IF 阶段：在打出预测的瞬间，将此刻的 GHR &quot;快照&quot;封存
+
+```verilog
+// 1. IF 阶段：在打出预测的瞬间，将此刻的 GHR "快照"封存
 assign pred_ghr_o = ghr;
 
 // 2. 随指令流历经 IFQ → ID1 → Renaming → EX... (增加沿途流水寄存器的开销)
 
 // 3. EX 阶段：提取当年的纯净快照，逆推计算出它当年访问的 BPU 槽位
-wire [BHT_IDX_W-1:0] upd_bht_idx = upd_pc_idx ^ fold_bht(upd_pred_ghr);</code></pre>
+wire [BHT_IDX_W-1:0] upd_bht_idx = upd_pc_idx ^ fold_bht(upd_pred_ghr);
+```
+
+
 <p>为了这一正确的训练机制，IFQ 指令队列每一个 Entry 都必须多花 32-bit 的珍贵 SRAM 以寄存 <code>pred_ghr</code>。这是为了获取极致 IPC 必须付出的硬件代价。</p>
 <hr />
 <h2>7. 实测数据与形态学洞见</h2>

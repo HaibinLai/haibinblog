@@ -58,18 +58,20 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <h2>相应简易API代码</h2>
 <p><strong>数据处理</strong></p>
 <p>首先，对原始数据进行清洗和处理，然后将其转化为检索模型可以使用的格式，并存储在数据库中。</p>
-<pre><code class="language-python">import os
+
+```python
+import os
 from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader, UnstructuredFileLoader
 from langchain.text_splitters import RecursiveCharacterTextSplitter
 
 def load_document(file):
     name, extension = os.path.splitext(file)
 
-    if extension == &#039;.pdf&#039;:
+    if extension == '.pdf':
         loader = PyPDFLoader(file)
-    elif extension == &#039;.docx&#039;:
+    elif extension == '.docx':
         loader = Docx2txtLoader(file)
-    elif extension == &#039;.txt&#039;:
+    elif extension == '.txt':
         loader = UnstructuredFileLoader(file)
     else:
         return None
@@ -78,16 +80,21 @@ def load_document(file):
 
 def chunk_data(data, chunk_size=256, chunk_overlap=150):
 text_splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    return text_splitter.split_documents(data)</code></pre>
+    return text_splitter.split_documents(data)
+```
+
+
 <p><strong>向量化存储</strong></p>
 <p>将分块后的文本使用embedding模型持久化存储，以便后续检索。</p>
-<pre><code class="language-python">from langchain_community.embeddings import HuggingFaceBgeEmbeddings, OpenAIEmbeddings
+
+```python
+from langchain_community.embeddings import HuggingFaceBgeEmbeddings, OpenAIEmbeddings
 from langchain_community.vectorstores import Chroma, FAISS
 
 def get_embedding(embedding_name):
-    if embedding_name == &quot;bge&quot;:
+    if embedding_name == "bge":
         embedding_path = os.environ[embedding_name]
-        model_kwargs = {&#039;device&#039;: &#039;cpu&#039;}
+        model_kwargs = {'device': 'cpu'}
         return HuggingFaceBgeEmbeddings(model_name=embedding_path, model_kwargs=model_kwargs)
 
 def create_embeddings_faiss(vector_db_path, embedding_name, chunks):
@@ -96,14 +103,19 @@ def create_embeddings_faiss(vector_db_path, embedding_name, chunks):
     if not os.path.isdir(vector_db_path):
         os.mkdir(vector_db_path)
     db.save_local(folder_path=vector_db_path)
-    return db</code></pre>
+    return db
+```
+
+
 <p><strong>构建生成模型</strong></p>
 <p>定义生成模型，加载并使用它生成答案。</p>
-<pre><code class="language-python">from llama_cpp import Llama
+
+```python
+from llama_cpp import Llama
 from langchain.llms.base import LLM
 
 class QwenLLM(LLM):
-    model_name: str = &quot;Qwen_q2&quot;
+    model_name: str = "Qwen_q2"
     temperature: float = 0.1
     n_ctx: int = 2048
     max_tokens: int = 1024
@@ -112,41 +124,49 @@ def _call(self, prompt: str):
     qwen_path = os.environ[self.model_name]
     llm = Llama(model_path=qwen_path, n_ctx=self.n_ctx)
     response = llm.create_chat_completion(
-    messages=[{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个智能超级助手，请用专业的词语回答问题。&quot;},{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],
+    messages=[{"role": "system", "content": "你是一个智能超级助手，请用专业的词语回答问题。"},{"role": "user", "content": prompt}],
     temperature=self.temperature,
     max_tokens=self.max_tokens)
 
-    return response[&#039;choices&#039;][0][&#039;message&#039;][&#039;content&#039;]</code></pre>
+    return response['choices'][0]['message']['content']
+```
+
+
 <p><strong>构建应用</strong></p>
 <p>使用Streamlit构建一个简单的RAG应用。</p>
-<pre><code class="language-python">import streamlit as st
+
+```python
+import streamlit as st
 from langchain.chains import RetrievalQA
 from langchain.chat_models import ChatOpenAI
 
 def ask_and_get_answer(vector_store, q, k=3):
-    llm = ChatOpenAI(model=&#039;gpt-3.5-turbo&#039;, temperature=1)
-    retriever = vector_store.as_retriever(search_type=&#039;similarity&#039;, search_kwargs={&#039;k&#039;: k})
-    chain = RetrievalQA.from_chain_type(llm=llm, chain_type=&quot;stuff&quot;, retriever=retriever)
+    llm = ChatOpenAI(model='gpt-3.5-turbo', temperature=1)
+    retriever = vector_store.as_retriever(search_type='similarity', search_kwargs={'k': k})
+    chain = RetrievalQA.from_chain_type(llm=llm, chain_type="stuff", retriever=retriever)
     return chain.run(q)
 
-if __name__ == &quot;__main__&quot;:
-    st.subheader(&#039;LLM Question-Answering Application 🤖&#039;)
-    api_key = st.text_input(&#039;OpenAI API Key:&#039;, type=&#039;password&#039;)
+if __name__ == "__main__":
+    st.subheader('LLM Question-Answering Application 🤖')
+    api_key = st.text_input('OpenAI API Key:', type='password')
     if api_key:
-        os.environ[&#039;OPENAI_API_KEY&#039;] = api_key
-    uploaded_file = st.file_uploader(&#039;上传文件:&#039;, type=[&#039;pdf&#039;, &#039;docx&#039;, &#039;txt&#039;])
+        os.environ['OPENAI_API_KEY'] = api_key
+    uploaded_file = st.file_uploader('上传文件:', type=['pdf', 'docx', 'txt'])
     if uploaded_file:
         bytes_data = uploaded_file.read()
-        file_name = os.path.join(&#039;./&#039;, uploaded_file.name)
-        with open(file_name, &#039;wb&#039;) as f:
+        file_name = os.path.join('./', uploaded_file.name)
+        with open(file_name, 'wb') as f:
             f.write(bytes_data)
         data = load_document(file_name)
         chunks = chunk_data(data)
-            vector_store = create_embeddings_faiss(vector_db_path=&quot;./vector_db&quot;,   embedding_name=&quot;bge&quot;, chunks=chunks)
-        prompt = st.text_input(&quot;Say something&quot;)
+            vector_store = create_embeddings_faiss(vector_db_path="./vector_db",   embedding_name="bge", chunks=chunks)
+        prompt = st.text_input("Say something")
         if prompt:
             response = ask_and_get_answer(vector_store, prompt)
-        st.markdown(response)</code></pre>
+        st.markdown(response)
+```
+
+
 <h2>GraphRAG</h2>
 <p><a href="https://developer.volcengine.com/articles/7391689774756528147">手把手教你构建基于知识图谱的GraphRAG之结构化数据篇【LangChain+Neo4j】 - 文章 - 开发者社区 - 火山引擎</a></p>
 <p>知识图谱是一种基于图结构的语义网络，用于表示现实世界中的知识。知识图谱不仅包含实体和关系，还包含它们的语义信息。它通常使用图数据库来存储和管理数据，但增加了语义层次，以提供更高级的知识表示和推理能力。</p>
@@ -211,40 +231,52 @@ if __name__ == &quot;__main__&quot;:
 <h4>数据准备</h4>
 <p>为了构建一个知识图谱驱动的应用，我们需要准备两个主要部分的数据：<strong>文本数据</strong>和<strong>知识图谱数据</strong>。文本数据可以从公开的数据集中获取，例如Wikipedia、CommonCrawl等。知识图谱数据可以选择现有的知识图谱数据集，如DBpedia、Wikidata等。也可以自己构建一个小型的知识图谱。</p>
 <p>假设我们选择使用DBpedia作为知识图谱数据源，可以使用Neo4j数据库来存储和管理这些数据：</p>
-<pre><code class="language-python">from py2neo import Graph, Node, Relationship
+
+```python
+from py2neo import Graph, Node, Relationship
 
 # 连接到Neo4j数据库
-graph = Graph(&quot;bolt://localhost:7687&quot;, auth=(&quot;neo4j&quot;, &quot;password&quot;))
+graph = Graph("bolt://localhost:7687", auth=("neo4j", "password"))
 
 # 创建节点和关系
-alice = Node(&quot;Person&quot;, name=&quot;Alice&quot;)
-bob = Node(&quot;Person&quot;, name=&quot;Bob&quot;)
-knows = Relationship(alice, &quot;KNOWS&quot;, bob)
+alice = Node("Person", name="Alice")
+bob = Node("Person", name="Bob")
+knows = Relationship(alice, "KNOWS", bob)
 
 # 将节点和关系保存到图数据库
 graph.create(alice)
 graph.create(bob)
-graph.create(knows)</code></pre>
+graph.create(knows)
+```
+
+
 <h4>模型训练</h4>
 <p>接下来，我们需要训练一个GraphRAG模型。我们将使用Hugging Face的Transformers库来实现这一点。</p>
-<pre><code class="language-bash">pip install transformers</code></pre>
+
+```bash
+pip install transformers
+```
+
+
 <p>训练模型：</p>
-<pre><code class="language-python">from transformers import RagTokenizer, RagRetriever, RagSequenceForGeneration
+
+```python
+from transformers import RagTokenizer, RagRetriever, RagSequenceForGeneration
 
 # 初始化Tokenizer、Retriever和模型
-tokenizer = RagTokenizer.from_pretrained(&quot;facebook/rag-token-nq&quot;)
-retriever = RagRetriever.from_pretrained(&quot;facebook/rag-token-nq&quot;, index_name=&quot;exact&quot;, use_dummy_dataset=True)
-model = RagSequenceForGeneration.from_pretrained(&quot;facebook/rag-token-nq&quot;)
+tokenizer = RagTokenizer.from_pretrained("facebook/rag-token-nq")
+retriever = RagRetriever.from_pretrained("facebook/rag-token-nq", index_name="exact", use_dummy_dataset=True)
+model = RagSequenceForGeneration.from_pretrained("facebook/rag-token-nq")
 
 # 准备训练数据
 train_data = [
-    {&quot;context&quot;: &quot;Alice is a software engineer.&quot;, &quot;question&quot;: &quot;What does Alice do?&quot;, &quot;answer&quot;: &quot;Alice is a software engineer.&quot;},
-    {&quot;context&quot;: &quot;Bob is a data scientist.&quot;, &quot;question&quot;: &quot;What does Bob do?&quot;, &quot;answer&quot;: &quot;Bob is a data scientist.&quot;}
+    {"context": "Alice is a software engineer.", "question": "What does Alice do?", "answer": "Alice is a software engineer."},
+    {"context": "Bob is a data scientist.", "question": "What does Bob do?", "answer": "Bob is a data scientist."}
 ]
 
 # 将数据转换为模型输入格式
-train_encodings = tokenizer([d[&quot;context&quot;] for d in train_data], [d[&quot;question&quot;] for d in train_data], truncation=True, padding=True)
-train_labels = tokenizer([d[&quot;answer&quot;] for d in train_data], truncation=True, padding=True).input_ids
+train_encodings = tokenizer([d["context"] for d in train_data], [d["question"] for d in train_data], truncation=True, padding=True)
+train_labels = tokenizer([d["answer"] for d in train_data], truncation=True, padding=True).input_ids
 
 # 训练模型
 model.train()
@@ -254,38 +286,51 @@ for epoch in range(5):
     loss.backward()
     optimizer.step()
     optimizer.zero_grad()
-    print(f&quot;Epoch {epoch + 1}, Loss: {loss.item()}&quot;)</code></pre>
+    print(f"Epoch {epoch + 1}, Loss: {loss.item()}")
+```
+
+
 <h4>应用部署</h4>
 <p>训练完成后，我们可以将模型部署到一个简单的Web应用中，以便用户进行交互。</p>
 <p>创建Flask应用：</p>
-<pre><code class="language-python">from flask import Flask, request, jsonify
+
+```python
+from flask import Flask, request, jsonify
 from transformers import RagTokenizer, RagSequenceForGeneration
 
 app = Flask(__name__)
 
 # 加载预训练模型
-tokenizer = RagTokenizer.from_pretrained(&quot;facebook/rag-token-nq&quot;)
-model = RagSequenceForGeneration.from_pretrained(&quot;facebook/rag-token-nq&quot;)
+tokenizer = RagTokenizer.from_pretrained("facebook/rag-token-nq")
+model = RagSequenceForGeneration.from_pretrained("facebook/rag-token-nq")
 
-@app.route(&#039;/generate&#039;, methods=[&#039;POST&#039;])
+@app.route('/generate', methods=['POST'])
 def generate():
     data = request.json
-    context = data[&#039;context&#039;]
-    question = data[&#039;question&#039;]
+    context = data['context']
+    question = data['question']
 
     # 编码输入
-    inputs = tokenizer(context, question, return_tensors=&#039;pt&#039;)
+    inputs = tokenizer(context, question, return_tensors='pt')
 
     # 生成答案
-    generated_ids = model.generate(inputs[&#039;input_ids&#039;], num_beams=5, max_length=50)
+    generated_ids = model.generate(inputs['input_ids'], num_beams=5, max_length=50)
     generated_text = tokenizer.batch_decode(generated_ids, skip_special_tokens=True)[0]
 
-    return jsonify({&#039;answer&#039;: generated_text})
+    return jsonify({'answer': generated_text})
 
-if __name__ == &#039;__main__&#039;:
-    app.run(debug=True)</code></pre>
+if __name__ == '__main__':
+    app.run(debug=True)
+```
+
+
 <p>运行Flask应用：</p>
-<pre><code class="language-bash">flask run</code></pre>
+
+```bash
+flask run
+```
+
+
 <p>通过本文的介绍，相信你已经对<strong>GraphRAG</strong>有了初步的了解，并能够动手构建一个简单的知识图谱驱动应用。<strong>GraphRAG</strong>结合了知识图谱的结构化信息和自然语言处理的强大能力，为生成高质量的文本提供了有力的支持。</p>
 <hr />
 <p>这样，你可以更好地理解如何通过结合知识图谱和自然语言处理来创建一个智能的应用程序。

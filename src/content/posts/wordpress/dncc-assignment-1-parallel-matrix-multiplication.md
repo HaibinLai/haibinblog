@@ -30,12 +30,27 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <p>To use <code>OpenMPI</code>, we can install it from official website:
 <a href="https://www.open-mpi.org/software/ompi/v5.0/">https://www.open-mpi.org/software/ompi/v5.0/</a></p>
 <p>For ubuntu user it can install using apt.</p>
-<pre><code class="language-bash">sudo apt install openmpi-bin libopenmpi-dev</code></pre>
+
+```bash
+sudo apt install openmpi-bin libopenmpi-dev
+```
+
+
 <p>To use <code>Intel MPI</code>, you can use the following command after installing from <code>Intel MPI</code> <a href="https://www.intel.com/content/www/us/en/developer/tools/oneapi/base-toolkit-download.html">https://www.intel.com/content/www/us/en/developer/tools/oneapi/base-toolkit-download.html</a></p>
-<pre><code class="language-bash"># source /path/to/intel/setvars.sh # if use
-mpicc mpi_matrix_base.c -o mpi_matmul</code></pre>
+
+```bash
+# source /path/to/intel/setvars.sh # if use
+mpicc mpi_matrix_base.c -o mpi_matmul
+```
+
+
 <p><strong>Run the code</strong></p>
-<pre><code class="language-bash">mpirun -np 4 ./mpi_matmul</code></pre>
+
+```bash
+mpirun -np 4 ./mpi_matmul
+```
+
+
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-002-c3c336baf778.webp" width="80%">
 </div>
@@ -57,16 +72,21 @@ $$AB= \begin{bmatrix} A^{(1)}\ A^{(2)}\ \vdots\ A^{(P)} \end{bmatrix} B = \begin
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-005-2b6337ef0573.webp" alt="image.png" /></p>
 <h3>Init</h3>
 <p>Warning: if the size is greater than 512, it will cause fault. To solve this, a optimal solution is to assign them on heap by using <code>malloc</code>.</p>
-<pre><code class="language-CPP">int rank, mpiSize;
+
+```cpp
+int rank, mpiSize;
 double a[MAT_SIZE][MAT_SIZE],      /* matrix A to be multiplied */
          b[MAT_SIZE][MAT_SIZE],       /* matrix B to be multiplied */
          c[MAT_SIZE][MAT_SIZE],       /* result matrix C */
          bfRes[MAT_SIZE][MAT_SIZE];   /* brute force result bfRes */
 
 /* You need to intialize MPI here */
-MPI_Init(&amp;argc, &amp;argv);
-MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
-MPI_Comm_size(MPI_COMM_WORLD, &amp;mpiSize);</code></pre>
+MPI_Init(&argc, &argv);
+MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+MPI_Comm_size(MPI_COMM_WORLD, &mpiSize);
+```
+
+
 <h3>Communication</h3>
 <p>We use <code>MPI_Scatterv</code> to separate matrix A, and use <code>MPI_Bcast</code> to send matrix B to each process.</p>
 <div align="center">
@@ -79,49 +99,64 @@ MPI_Comm_size(MPI_COMM_WORLD, &amp;mpiSize);</code></pre>
 <li>Each process inits buffer <code>A_local</code> and <code>C_local</code> for receiving data and computation.</li>
 <li>Broadcast matrix A.</li>
 </ol>
-<pre><code class="language-c">/* Send matrix data to the worker tasks */
-MPI_Bcast(&amp;b[0][0], MAT_SIZE*MAT_SIZE, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+
+```c
+/* Send matrix data to the worker tasks */
+MPI_Bcast(&b[0][0], MAT_SIZE*MAT_SIZE, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
 // split A by row
 int rows_per_proc = MAT_SIZE / mpiSize;
 int rem = MAT_SIZE % mpiSize;
 int offset = 0;
-for (int p = 0; p &lt; mpiSize; p++) {
-    int rows = rows_per_proc + (p &lt; rem ? 1 : 0);
+for (int p = 0; p < mpiSize; p++) {
+    int rows = rows_per_proc + (p < rem ? 1 : 0);
     sendcounts[p] = rows * MAT_SIZE;     // number of elements
     displs[p]     = offset * MAT_SIZE;   // displacement (in elements)
     offset += rows;
 }
 myrows = sendcounts[rank] / MAT_SIZE;
 
-// each process&#039;s local buffer
+// each process's local buffer
 double *A_local = malloc((size_t)myrows * MAT_SIZE * sizeof(double));
 double *C_local = calloc((size_t)myrows * MAT_SIZE, sizeof(double));
 
 // distribute rows of A
-MPI_Scatterv(&amp;a[0][0], sendcounts, displs, MPI_DOUBLE,
+MPI_Scatterv(&a[0][0], sendcounts, displs, MPI_DOUBLE,
     A_local, myrows*MAT_SIZE, MPI_DOUBLE,
-    0, MPI_COMM_WORLD);</code></pre>
+    0, MPI_COMM_WORLD);
+```
+
+
 <p><strong>Why we use <code>MPI_Scatterv</code>:</strong>
 <code>MPI_Scatter</code> distributes equal-sized chunks of data from the root to all processes, so every process receives the same number of elements.<br />
 <code>MPI_Scatterv</code> is more flexible: <strong>it allows variable-sized chunks</strong>, using <code>sendcounts</code> and <code>displs</code> to specify how much data each process gets and where it starts in the buffer.</p>
 <p>Since  we may not divide all the data equally (like for N=500, process_num=8), there must have a process take extra computation.</p>
 <h3>Local Computation</h3>
 <p>Same as single thread computation.</p>
-<pre><code class="language-CPP">/* Compute its own piece */
-for (int i = 0; i &lt; myrows; i++) {
-    for (int k = 0; k &lt; MAT_SIZE; k++) {
+
+```cpp
+/* Compute its own piece */
+for (int i = 0; i < myrows; i++) {
+    for (int k = 0; k < MAT_SIZE; k++) {
         double a_k = A_local[i*MAT_SIZE + k];
-        for (int j = 0; j &lt; MAT_SIZE; j++) {
+        for (int j = 0; j < MAT_SIZE; j++) {
             C_local[i*MAT_SIZE + j] += a_k * b[k][j];
         }
     }
-}</code></pre>
+}
+```
+
+
 <h3>Gather the result</h3>
 <p>We use <code>MPI_Gatherv</code> to collect result to matrix c. The reason for using <code>MPI_Gatherv</code> rather than <code>MPI_Gather</code> is the same as <code>MPI_Scatterv</code>.</p>
-<pre><code class="language-CPP">MPI_Gatherv(C_local, myrows*MAT_SIZE, MPI_DOUBLE,
-    &amp;c[0][0], sendcounts, displs, MPI_DOUBLE,
-    0, MPI_COMM_WORLD);</code></pre>
+
+```cpp
+MPI_Gatherv(C_local, myrows*MAT_SIZE, MPI_DOUBLE,
+    &c[0][0], sendcounts, displs, MPI_DOUBLE,
+    0, MPI_COMM_WORLD);
+```
+
+
 <h2>Experiments</h2>
 <h3>Testbed</h3>
 <p>We conducted the evaluation on a machine with an Intel(R) Xeon(R) Gold 5320 CPU (52 physical cores / 104 threads), 128 GB of memory, running Ubuntu 22.04 with <code>OpenMPI</code> 4.0.3 version.</p>
@@ -139,10 +174,15 @@ for (int i = 0; i &lt; myrows; i++) {
 <p>The speedup of a parallel program is limited by the fraction of the code that remains sequential. Even if most of the computation can be parallelized, the serial portion and communication overhead prevent achieving ideal linear scaling. In our case, using 32 processes cannot give 32× acceleration because synchronization, data distribution, and non-parallelizable parts dominate at higher process counts. Thus, the law predicts diminishing returns as the number of processes increases.</p>
 <h3>Using intel ipm profiler to profile MPI time</h3>
 <p>We use following variable to initiate intel mpi profiler:</p>
-<pre><code class="language-bash">source /path/to/intel/setvars.sh
+
+```bash
+source /path/to/intel/setvars.sh
 export I_MPI_STATS=5
 mpirun -np 4 ./matmul # run the mpi program
-aps --report /path/to/report</code></pre>
+aps --report /path/to/report
+```
+
+
 <p>We can see that the whole program use 1.29s (from <code>main</code> function, matrix init to <code>return 0</code>), among <code>MPI_Bcast</code>, <code>MPI_Scatterv</code>, <code>MPI_Gatherv</code>, we can see that <code>MPI_Bcast</code> rank 1st for this 3 functions (This is obvious, since we use <code>MPI_Bcast</code> to separate matrix B).</p>
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-009-0f35f4754444.webp" width="60%">
@@ -154,21 +194,33 @@ aps --report /path/to/report</code></pre>
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-010-59112e9bd91e.webp" width="55%">
 </div>
 <p>baseline</p>
-<pre><code class="language-txt">baseline = {
+
+```text
+baseline = {
     10: 0.000004,
     50: 0.000580,
     100: 0.004633,
     250: 0.057622,
     500: 0.455162,
-}</code></pre>
+}
+```
+
+
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-011-62d3939bc64d.webp" width="95%">
 </div>
 <p>We can see that for single thread, the MPI program needs more time than baseline brute force matmul. While as the processes number goes up, for large matrix size like N=250, N=500, we gain some performance. <strong>But since the synchronization overhead rises up as the number of process rise up, we see performance slow down. (like N=250, p=32, we get less speedup)</strong></p>
 <p>As for single thread MPI program, they still have some overhead on MPI and data movement. We can see this from assembly:</p>
-<pre><code>mpigcc -g -S -fverbose-asm -masm=intel mpi_matrix_base.c -o run_asm</code></pre>
+
+```text
+mpigcc -g -S -fverbose-asm -masm=intel mpi_matrix_base.c -o run_asm
+```
+
+
 <p>For example, we can see the asm code for <code>MPI_Scatterv</code>, here the compiler will let the program to save its register data and call <code>MPI_Scatterv@PLT</code> from runtime library, which cause some overhead.</p>
-<pre><code class="language-asm"># mpi_matrix_base.c:83:       MPI_Scatterv(&amp;a[0][0], sendcounts, displs, MPI_DOUBLE,
+
+```asm
+# mpi_matrix_base.c:83:       MPI_Scatterv(&a[0][0], sendcounts, displs, MPI_DOUBLE,
     .loc 1 83 7
     mov eax, DWORD PTR -8000124[rbp]    # tmp243, myrows
     imul    edi, eax, 500   # _34, tmp243,
@@ -185,54 +237,84 @@ aps --report /path/to/report</code></pre>
     mov ecx, 1275070475 #,
     mov rdi, rax    #, tmp247
     call    MPI_Scatterv@PLT    #
-    add rsp, 32 #,</code></pre>
+    add rsp, 32 #,
+```
+
+
 <h3>Docker execution result</h3>
 <p>My docker file struct:</p>
-<pre><code class="language-txt">.
+
+```text
+.
 ├─ Dockerfile
 ├─ docker-compose.yml
 ├─ entrypoint.sh
 ├─ work/                 # /workspace
 │  ├─ matmul
 │  ├─ hosts
-│  └─ ssh/               </code></pre>
-<p>download ubuntu 22.04 image from <a href="https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/">https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/</a></p>
-<pre><code class="language-bash"># ubuntu-base-22.04.5-base-amd64.tar.gz:
-wget https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04-base-amd64.tar.gz</code></pre>
-<p>import as docker image</p>
-<pre><code class="language-bash">cat ubuntu-base-22.04-base-amd64.tar.gz | sudo docker import - ubuntu:22.04</code></pre>
-<p>build my container:</p>
-<pre><code class="language-bash">ssh-keygen -t rsa -b 4096 -N &quot;&quot; -f work/ssh/id_rsa
-docker compose up -d --build</code></pre>
-<p>From this ubuntu linux image, we further build a docker image with <code>openssh</code> and <code>openmpi</code>.</p>
-<pre><code class="language-Dockerfile">FROM ubuntu:22.04
+│  └─ ssh/               
+```
 
-# OpenMPI &amp; OpenSSH
+
+<p>download ubuntu 22.04 image from <a href="https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/">https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/</a></p>
+
+```bash
+# ubuntu-base-22.04.5-base-amd64.tar.gz:
+wget https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04-base-amd64.tar.gz
+```
+
+
+<p>import as docker image</p>
+
+```bash
+cat ubuntu-base-22.04-base-amd64.tar.gz | sudo docker import - ubuntu:22.04
+```
+
+
+<p>build my container:</p>
+
+```bash
+ssh-keygen -t rsa -b 4096 -N "" -f work/ssh/id_rsa
+docker compose up -d --build
+```
+
+
+<p>From this ubuntu linux image, we further build a docker image with <code>openssh</code> and <code>openmpi</code>.</p>
+
+```dockerfile
+FROM ubuntu:22.04
+
+# OpenMPI & OpenSSH
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update &amp;&amp; \
+RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       build-essential openmpi-bin libopenmpi-dev \
-      openssh-server openssh-client ca-certificates sudo &amp;&amp; \
+      openssh-server openssh-client ca-certificates sudo && \
     rm -rf /var/lib/apt/lists/*
 
 # mpi User
-RUN useradd -ms /bin/bash mpi &amp;&amp; echo &quot;mpi ALL=(ALL) NOPASSWD:ALL&quot; &gt;&gt; /etc/sudoers
+RUN useradd -ms /bin/bash mpi && echo "mpi ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 # SSH
 RUN mkdir -p /var/run/sshd
-RUN sed -ri &#039;s/^#?PasswordAuthentication .*/PasswordAuthentication no/&#039; /etc/ssh/sshd_config &amp;&amp; \
-    sed -ri &#039;s/^#?PermitRootLogin .*/PermitRootLogin no/&#039; /etc/ssh/sshd_config &amp;&amp; \
-    echo &quot;PubkeyAuthentication yes&quot; &gt;&gt; /etc/ssh/sshd_config
+RUN sed -ri 's/^#?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config && \
+    sed -ri 's/^#?PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config && \
+    echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
 
 WORKDIR /workspace
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh &amp;&amp; chown -R mpi:mpi /workspace
+RUN chmod +x /entrypoint.sh && chown -R mpi:mpi /workspace
 
 # USER mpi
-ENTRYPOINT [&quot;bash&quot;, &quot;/entrypoint.sh&quot;]
-# ENTRYPOINT [&quot;/entrypoint.sh&quot;]</code></pre>
+ENTRYPOINT ["bash", "/entrypoint.sh"]
+# ENTRYPOINT ["/entrypoint.sh"]
+```
+
+
 <p>In <code>docker-compose.yml</code> file, we let <code>./work</code> map to <code>/workspace</code> inside docker nodes.</p>
-<pre><code class="language-yaml">version: &quot;3.8&quot;
+
+```yaml
+version: "3.8"
 
 services:
   node1:
@@ -243,7 +325,7 @@ services:
     volumes:
       - ./work:/workspace
     ports:
-      - &quot;2201:22&quot;
+      - "2201:22"
 
   node2:
     build: .
@@ -253,7 +335,7 @@ services:
     volumes:
       - ./work:/workspace
     ports:
-      - &quot;2202:22&quot;
+      - "2202:22"
 
   node3:
     build: .
@@ -263,59 +345,77 @@ services:
     volumes:
       - ./work:/workspace
     ports:
-      - &quot;2203:22&quot;
+      - "2203:22"
 
 networks:
   cluster:
-    driver: bridge</code></pre>
+    driver: bridge
+```
+
+
 <p>In <code>entrypoint.sh</code>, we let each nodes connect to each other with <code>ssh</code>.</p>
-<pre><code class="language-bash">#!/usr/bin/env bash
+
+```bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 user=mpi
 home=/home/$user
 
-if [ &quot;$(id -u)&quot; != &quot;0&quot; ]; then
-  echo &quot;This entrypoint must run as root.&quot;
+if [ "$(id -u)" != "0" ]; then
+  echo "This entrypoint must run as root."
   exit 1
 fi
 
 mkdir -p /etc/ssh
 ssh-keygen -A
 
-mkdir -p &quot;$home/.ssh&quot; /var/run/sshd /workspace/ssh
-chmod 700 &quot;$home/.ssh&quot;
+mkdir -p "$home/.ssh" /var/run/sshd /workspace/ssh
+chmod 700 "$home/.ssh"
 
 if [ ! -f /workspace/ssh/id_rsa ]; then
-  ssh-keygen -t rsa -b 4096 -N &quot;&quot; -f /workspace/ssh/id_rsa
+  ssh-keygen -t rsa -b 4096 -N "" -f /workspace/ssh/id_rsa
 fi
-cp /workspace/ssh/id_rsa{,.pub} &quot;$home/.ssh/&quot;
-cat /workspace/ssh/id_rsa.pub &gt;&gt; &quot;$home/.ssh/authorized_keys&quot;
+cp /workspace/ssh/id_rsa{,.pub} "$home/.ssh/"
+cat /workspace/ssh/id_rsa.pub >> "$home/.ssh/authorized_keys"
 
-cat &gt; &quot;$home/.ssh/config&quot; &lt;&lt;EOF
+cat > "$home/.ssh/config" <<EOF
 Host *
   StrictHostKeyChecking no
   UserKnownHostsFile /dev/null
   LogLevel ERROR
 EOF
 
-chown -R $user:$user &quot;$home/.ssh&quot;
-chmod 600 &quot;$home/.ssh&quot;/*
+chown -R $user:$user "$home/.ssh"
+chmod 600 "$home/.ssh"/*
 
 # 3) sshd
 /usr/sbin/sshd
 
 # 4) mpi user
-exec su - $user -c &quot;cd /workspace &amp;&amp; tail -f /dev/null&quot;</code></pre>
+exec su - $user -c "cd /workspace && tail -f /dev/null"
+```
+
+
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-012-faafcfd111d2.webp" width="70%">
 </div>
 <p>We enter node1 as user <code>mpi</code></p>
-<pre><code class="language-bash">sudo docker exec -it -u mpi node1 /bin/bash</code></pre>
+
+```bash
+sudo docker exec -it -u mpi node1 /bin/bash
+```
+
+
 <p>And we compile the code and run it:</p>
-<pre><code class="language-bash">sudo mpicc mpi_matrix_base.c  -o matmul
+
+```bash
+sudo mpicc mpi_matrix_base.c  -o matmul
 mpirun --oversubscribe -np 8   --hostfile /workspace/hosts   --mca plm_rsh_agen
-t &quot;ssh -l mpi&quot;   -mca btl_tcp_if_include eth0   ./matmul 500</code></pre>
+t "ssh -l mpi"   -mca btl_tcp_if_include eth0   ./matmul 500
+```
+
+
 <p>Then we can see <code>Result is correct.</code>:</p>
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-013-8d67404ad260.webp" width="90%">
@@ -346,32 +446,37 @@ t &quot;ssh -l mpi&quot;   -mca btl_tcp_if_include eth0   ./matmul 500</code></p
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-015-114cab2564ed.webp" width="40%">
 </div>
 <p>So when the CPU workers are calculating the part, we can <strong>let MPI to prefetch the next data blocks</strong>  from root process.</p>
-<pre><code class="language-CPP">int cur = 0, next = 1;
+
+```cpp
+int cur = 0, next = 1;
 
 compute_and_communicate_first_block(...);
 
-for (int t = 1; t &lt; T; ++t) {
-  // init next blocks and calculate val &quot;cur&quot; and &quot;next&quot;
+for (int t = 1; t < T; ++t) {
+  // init next blocks and calculate val "cur" and "next"
   calc_count_displs_for_block(t, ...);
-  MPI_Iscatterv(&amp;A[0][0], countsA_blk, displsA_blk, MPI_DOUBLE,
+  MPI_Iscatterv(&A[0][0], countsA_blk, displsA_blk, MPI_DOUBLE,
                 Ablk[next], rows_t*N_local, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
   // Compute (Overlap with Iscatterv)
   compute_block(Ablk[cur], B, Cblk[cur], rows_cur, N);
 
   // wait until Ablk[next] is ready
-  MPI_Wait(&amp;rq_scatter, MPI_STATUS_IGNORE);
+  MPI_Wait(&rq_scatter, MPI_STATUS_IGNORE);
 
   // collect data
   MPI_Igatherv(Cblk[cur], rows_cur*N, MPI_DOUBLE,
-               &amp;C[0][0], countsC_blk_cur, displsC_blk_cur, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+               &C[0][0], countsC_blk_cur, displsC_blk_cur, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
   // swap buffer
   int tmp = cur; cur = next; next = tmp;
 
   // test if Igatherv complete
-  MPI_Wait(&amp;rq_gather, MPI_STATUS_IGNORE);
-}</code></pre>
+  MPI_Wait(&rq_gather, MPI_STATUS_IGNORE);
+}
+```
+
+
 <p>Runtime graph:</p>
 <div align="center">
 <img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-12/dncc-assignment-1-parallel-matrix-multiplication/body-016-a85df0aeacf8.webp" width="70%">

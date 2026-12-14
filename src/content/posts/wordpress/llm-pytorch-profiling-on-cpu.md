@@ -24,7 +24,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <p>We do an indepth analysis for LLM using pytorch profiler and Intel Vtune</p>
 <h2>life is short, but it’s long enough to be foolish</h2>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-pytorch-profiling-on-cpu/body-001-b4e96b3ea107.webp" alt="" /></p>
-<pre><code class="language-python">import torch
+
+```python
+import torch
 from transformers import pipeline
 from torch.profiler import profile, record_function, ProfilerActivity
 from torch.utils.tensorboard import SummaryWriter  # 用于 TensorBoard 日志
@@ -33,20 +35,20 @@ from torch.utils.tensorboard import SummaryWriter  # 用于 TensorBoard 日志
 torch.manual_seed(123)
 
 # 模型 ID
-model_id = &quot;meta-llama/Llama-3.2-1B&quot;
+model_id = "meta-llama/Llama-3.2-1B"
 
 # 创建文本生成 pipeline
-print(&quot;Device set to use cpu&quot;)
+print("Device set to use cpu")
 pipe = pipeline(
-    &quot;text-generation&quot;,
+    "text-generation",
     model=model_id,
     torch_dtype=torch.bfloat16,
-    device=&quot;cpu&quot;,
+    device="cpu",
     max_new_tokens=256,
 )
 
 # 输入提示
-prompt = &quot;The key to life is&quot;
+prompt = "The key to life is"
 
 # 使用 PyTorch Profiler 分析
 with profile(
@@ -54,19 +56,24 @@ with profile(
     record_shapes=True,
     profile_memory=True,
     with_stack=True,
-    on_trace_ready=torch.profiler.tensorboard_trace_handler(&quot;log_dir&quot;)  # 直接写入 TensorBoard 日志
+    on_trace_ready=torch.profiler.tensorboard_trace_handler("log_dir")  # 直接写入 TensorBoard 日志
 ) as prof:
-    with record_function(&quot;model_inference&quot;):
+    with record_function("model_inference"):
         res = pipe(prompt)
 
 # 输出生成结果
-print(&quot;Generated text:&quot;, res[0][&quot;generated_text&quot;])
+print("Generated text:", res[0]["generated_text"])
 
 # 打印表格（可选）
-print(prof.key_averages().table(sort_by=&quot;cpu_time_total&quot;, row_limit=10))
-</code></pre>
+print(prof.key_averages().table(sort_by="cpu_time_total", row_limit=10))
+
+```
+
+
 <h2>Result analysis</h2>
-<pre><code class="language-txt">-----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+
+```text
+-----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
                                                  Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg       CPU Mem  Self CPU Mem    # of Calls
 -----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
                                       model_inference        16.49%        3.372s       100.00%       20.442s       20.442s           0 b      -7.37 Gb             1
@@ -80,22 +87,27 @@ print(prof.key_averages().table(sort_by=&quot;cpu_time_total&quot;, row_limit=10
                                             aten::cat         1.83%     373.101ms         2.67%     546.518ms      31.923us       1.06 Gb       1.06 Gb         17120
                                              aten::to         0.34%      69.092ms         2.23%     455.568ms       9.413us     226.32 Mb           0 b         48399
 -----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
-Self CPU time total: 20.442s</code></pre>
+Self CPU time total: 20.442s
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-pytorch-profiling-on-cpu/body-002-1b68bf80f6ea.webp" alt="" /></p>
 <p><a href="https://github.com/pytorch/pytorch/blob/main/aten/src/ATen/native/Linear.cpp">pytorch/aten/src/ATen/native/Linear.cpp at main · pytorch/pytorch</a></p>
-<pre><code class="language-CPP">Tensor linear(const Tensor&amp; input, const Tensor&amp; weight, const std::optional&lt;Tensor&gt;&amp; bias_opt) {
+
+```cpp
+Tensor linear(const Tensor& input, const Tensor& weight, const std::optional<Tensor>& bias_opt) {
   // _matmul_impl checks this again later, but _flatten_nd_linear does not work on scalars inputs,
-  // so let&#039;s try to catch this here already
+  // so let's try to catch this here already
   const auto input_dim = input.dim();
   const auto weight_dim = weight.dim();
-  TORCH_CHECK(input_dim != 0 &amp;&amp; weight_dim != 0,
-              &quot;both arguments to linear need to be at least 1D, but they are &quot;,
-              input_dim, &quot;D and &quot;, weight_dim, &quot;D&quot;);
+  TORCH_CHECK(input_dim != 0 && weight_dim != 0,
+              "both arguments to linear need to be at least 1D, but they are ",
+              input_dim, "D and ", weight_dim, "D");
 
   // See [Note: hacky wrapper removal for optional tensor]
   auto bias = bias_opt.has_value()
-    ? c10::MaybeOwned&lt;Tensor&gt;::borrowed(*bias_opt)
-    : c10::MaybeOwned&lt;Tensor&gt;::owned(std::in_place);
+    ? c10::MaybeOwned<Tensor>::borrowed(*bias_opt)
+    : c10::MaybeOwned<Tensor>::owned(std::in_place);
   if (input.is_mkldnn()) {
     return at::mkldnn_linear(input, weight, *bias);
   }
@@ -104,18 +116,18 @@ Self CPU time total: 20.442s</code></pre>
     return xnnpack::linear(input, weight, *bias);
   }
 #endif
-  if (input_dim == 2 &amp;&amp; bias-&gt;defined()) {
+  if (input_dim == 2 && bias->defined()) {
     // Fused op is marginally faster.
     return at::addmm(*bias, input, weight.t());
   }
-  if (bias-&gt;defined() &amp;&amp; !input.is_xla()) {
+  if (bias->defined() && !input.is_xla()) {
     // Also hit the fused path for contiguous 3D input, if not using xla
     // backend. Reshaping/flattening has some performance implications on xla.
-    if (input.is_contiguous() &amp;&amp; input_dim == 3) {
+    if (input.is_contiguous() && input_dim == 3) {
       return _flatten_nd_linear(input, weight, *bias);
-    } else if (input.is_contiguous() &amp;&amp; input.layout() == c10::kStrided &amp;&amp; weight.layout() == c10::kStrided &amp;&amp; bias-&gt;dim() == 1) {
+    } else if (input.is_contiguous() && input.layout() == c10::kStrided && weight.layout() == c10::kStrided && bias->dim() == 1) {
       return _flatten_nd_linear(input, weight, *bias);
-    } else if (parseLinearFlatten3d() &amp;&amp; input_dim == 3) {
+    } else if (parseLinearFlatten3d() && input_dim == 3) {
       // If user forces flattening via env var
       const Tensor input_cont = input.contiguous();
       return _flatten_nd_linear(input_cont, weight, *bias);
@@ -125,17 +137,20 @@ Self CPU time total: 20.442s</code></pre>
   // Haibin: matmul!
   auto output = at::matmul(input, weight.t());
 
-  if (bias-&gt;defined()) {
+  if (bias->defined()) {
     // for composite compliance use out-of-place version of `add`
     if (isTensorSubclassLike(*bias) ||
-        bias-&gt;_fw_grad(/*level*/ 0).defined()) {
+        bias->_fw_grad(/*level*/ 0).defined()) {
       output = at::add(output, *bias);
     } else {
       output.add_(*bias);
     }
   }
   return output;
-}</code></pre>
+}
+```
+
+
 <h2>Mem</h2>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-pytorch-profiling-on-cpu/body-003-b00c31c2e4b3.webp" alt="" /></p>
 <p>aten::reshape 和 aten::cat 占用大量内存，尝试减少中间张量的创建或复用内存。</p>
@@ -147,7 +162,9 @@ Self CPU time total: 20.442s</code></pre>
 <p><a href="https://pytorch.ac.cn/tutorials/intermediate/torchserve_with_ipex.html">https://pytorch.ac.cn/tutorials/intermediate/torchserve_with_ipex.html</a>
 <a href="https://pytorch.org/tutorials/intermediate/torchserve_with_ipex.html">https://pytorch.org/tutorials/intermediate/torchserve_with_ipex.html</a></p>
 <h2>ATen</h2>
-<pre><code class="language-CPP">#pragma once
+
+```cpp
+#pragma once
 
 #include algorithm
 #include atomic
@@ -167,24 +184,24 @@ inline void invoke_parallel(
     int64_t begin,
     int64_t end,
     int64_t grain_size,
-    const F&amp; f) {
+    const F& f) {
   std::atomic_flag err_flag = ATOMIC_FLAG_INIT;
   std::exception_ptr eptr;
 
 #pragma omp parallel
   {
     // choose number of tasks based on grain size and number of threads
-    // can&#039;t use num_threads clause due to bugs in GOMP&#039;s thread pool (See
+    // can't use num_threads clause due to bugs in GOMP's thread pool (See
     // #32008)
     int64_t num_threads = omp_get_num_threads();
-    if (grain_size &gt; 0) {
+    if (grain_size > 0) {
       num_threads = std::min(num_threads, divup((end - begin), grain_size));
     }
 
     int64_t tid = omp_get_thread_num();
     int64_t chunk_size = divup((end - begin), num_threads);
     int64_t begin_tid = begin + tid * chunk_size;
-    if (begin_tid &lt; end) {
+    if (begin_tid < end) {
       try {
         internal::ThreadIdGuard tid_guard(tid);
         f(begin_tid, std::min(end, chunk_size + begin_tid));
@@ -200,7 +217,10 @@ inline void invoke_parallel(
   }
 }
 } // namespace at::internal
-#endif // _OPENMP</code></pre>
+#endif // _OPENMP
+```
+
+
 <h2>VTune Profiler</h2>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-pytorch-profiling-on-cpu/body-008-ee422ba70165.webp" alt="" /></p>
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-04/llm-pytorch-profiling-on-cpu/body-009-0330e6e85c17.webp" alt="" /></p>

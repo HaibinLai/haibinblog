@@ -45,23 +45,38 @@ Github: <a href="https://github.com/HaibinLai/CS205-CPP-Programing-Project">htt
 <h2>Part 1: 需求分析</h2>
 <p>我们需要一个什么样的Matrix类？我的第一个想法是，复刻一个跟OpenCV一样的就好了。我甚至已经想到，一个good example里一定有个哥们实现了这个。但是OpenCV为什么要这么设计？更多的时候是为了满足图像处理的需要。但是我想做出一个更普通的GpuMat，它可能没有channel，但是可以当作一个还算不错的矩阵类。我因此便提出了我对这个类的期望：</p>
 <p><strong>1. 安全需求</strong></p>
-<pre><code>可以安全申请内存，释放内存
 
-数据不会二次释放</code></pre>
+```text
+可以安全申请内存，释放内存
+
+数据不会二次释放
+```
+
+
 <p><strong>2. 计算性能需求</strong></p>
-<pre><code>数据复制到GPU的速度尽可能快
+
+```text
+数据复制到GPU的速度尽可能快
 
 启动最佳的线程数进行计算
 
-更多有趣的运算</code></pre>
+更多有趣的运算
+```
+
+
 <p><strong>3. 可用性需求</strong></p>
-<pre><code>更多的适合的数据类型，如FP16
+
+```text
+更多的适合的数据类型，如FP16
 
 可以使用多个GPU同时计算
 
 Python支持（有点大）
 
-ROI设计</code></pre>
+ROI设计
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2024-09/cpp-project4-a-2d-gpu-mat/body-002-d94c650cd2dd.webp" alt="" /></p>
 <h2>Part 2: 我们怎么开始：参(fu)考(zhi)</h2>
 <p>虽然以前写过一些简单的CUDA样板函数，但是写一个跟GPU深度结合的类我还是第一次。我首先参考cv::GpuMat。这个类没有cv::Mat那么庞大，拥有跟Mat类似的功能和api，同时它也是个二维矩阵，非常适合学习及改进。</p>
@@ -233,9 +248,11 @@ ROI设计</code></pre>
 <p>为了防止我在Project上传时cu文件无法上传，我先将代码丢在了这里。当然，也可以去</p>
 <p><a href="https://github.com/Laihb1106205841/GpuMat.github.io">Laihb1106205841/GpuMat.github.io: A matrix class for GPU on SUSTech 2024Spring C/C++ Project4</a> 我会上传对应的代码。</p>
 <hr />
-<pre><code class="language-C++">#include &lt;iostream&gt;
 
-#include &lt;vector&gt;
+```cpp
+#include <iostream>
+
+#include <vector>
 
 _class_ Matrix {
 
@@ -249,27 +266,27 @@ _private:_
 
 _public:_
 
-std::vector&lt;std::vector&lt;_float_&gt;&gt; *data; // 指向矩阵数据的指针
+std::vector<std::vector<_float_>> *data; // 指向矩阵数据的指针
 
     // 构造函数
 
     Matrix(_size_t_ _rows_, _size_t_ _cols_) : rows(rows), cols(cols) {
 
-        data = new std::vector&lt;std::vector&lt;_float_&gt;&gt;(_rows_, std::vector&lt;_float_&gt;(_cols_, 0.0f));
+        data = new std::vector<std::vector<_float_>>(_rows_, std::vector<_float_>(_cols_, 0.0f));
 
         ref_count = new _size_t_(1); // 初始引用计数为1
 
-        std::cout &lt;&lt; &quot;HI from cons\n&quot;;
+        std::cout << "HI from cons\n";
 
     }
 
     // 拷贝构造函数
 
-    Matrix(const Matrix&amp; _other_) : rows(_other_.rows), cols(_other_.cols), data(other.data), ref_count(_other_.ref_count) {
+    Matrix(const Matrix& _other_) : rows(_other_.rows), cols(_other_.cols), data(other.data), ref_count(_other_.ref_count) {
 
         (*ref_count)++;
 
-        std::cout &lt;&lt; &quot;HI from copy\n&quot;;
+        std::cout << "HI from copy\n";
 
     }
 
@@ -285,19 +302,19 @@ std::vector&lt;std::vector&lt;_float_&gt;&gt; *data; // 指向矩阵数据的�
 
             delete ref_count; // 释放引用计数器
 
-            std::cout &lt;&lt; &quot;Delete!\n&quot;;
+            std::cout << "Delete!\n";
 
         }
 
-        std::cout &lt;&lt; &quot;De\n&quot;;
+        std::cout << "De\n";
 
     }
 
     // 赋值运算符重载
 
-    Matrix&amp; operator=(const Matrix&amp; _other_) {
+    Matrix& operator=(const Matrix& _other_) {
 
-        if (this != &amp;_other_) {
+        if (this != &_other_) {
 
             (*ref_count)--;
 
@@ -327,11 +344,11 @@ std::vector&lt;std::vector&lt;_float_&gt;&gt; *data; // 指向矩阵数据的�
 
     // 重载 * 运算符以实现矩阵乘法
 
-    Matrix operator*(const Matrix&amp; _other_) {
+    Matrix operator*(const Matrix& _other_) {
 
         if (cols != _other_.rows) {
 
-            std::cerr &lt;&lt; &quot;Error: Matrix dimensions are incompatible for multiplication.&quot; &lt;&lt; std::endl;
+            std::cerr << "Error: Matrix dimensions are incompatible for multiplication." << std::endl;
 
             return Matrix(0, 0); // 返回一个空矩阵表示错误
 
@@ -339,13 +356,13 @@ std::vector&lt;std::vector&lt;_float_&gt;&gt; *data; // 指向矩阵数据的�
 
         Matrix result(rows, _other_.cols);
 
-        for (_size_t_ i = 0; i &lt; rows; ++i) {
+        for (_size_t_ i = 0; i < rows; ++i) {
 
-            for (_size_t_ j = 0; j &lt; _other_.cols; ++j) {
+            for (_size_t_ j = 0; j < _other_.cols; ++j) {
 
-                for (_size_t_ k = 0; k &lt; cols; ++k) {
+                for (_size_t_ k = 0; k < cols; ++k) {
 
-                    result.data-&gt;at(i).at(j) += data-&gt;at(i).at(k) * _other_.data-&gt;at(k).at(j);
+                    result.data->at(i).at(j) += data->at(i).at(k) * _other_.data->at(k).at(j);
 
                 }
 
@@ -361,15 +378,15 @@ std::vector&lt;std::vector&lt;_float_&gt;&gt; *data; // 指向矩阵数据的�
 
     _void_ print() {
 
-        for (_size_t_ i = 0; i &lt; rows; ++i) {
+        for (_size_t_ i = 0; i < rows; ++i) {
 
-            for (_size_t_ j = 0; j &lt; cols; ++j) {
+            for (_size_t_ j = 0; j < cols; ++j) {
 
-                std::cout &lt;&lt; data-&gt;at(i).at(j) &lt;&lt; &quot; &quot;;
+                std::cout << data->at(i).at(j) << " ";
 
             }
 
-            std::cout &lt;&lt; std::endl;
+            std::cout << std::endl;
 
         }
 
@@ -393,11 +410,11 @@ _int_ main() {
 
                  {11, 12}};
 
-    std::cout &lt;&lt; &quot;Matrix A:&quot; &lt;&lt; std::endl;
+    std::cout << "Matrix A:" << std::endl;
 
     A.print();
 
-    std::cout &lt;&lt; &quot;\nMatrix B:&quot; &lt;&lt; std::endl;
+    std::cout << "\nMatrix B:" << std::endl;
 
     B.print();
 
@@ -405,13 +422,16 @@ _int_ main() {
 
     Matrix D = A;
 
-    std::cout &lt;&lt; &quot;\nMatrix C (Result of A * B):&quot; &lt;&lt; std::endl;
+    std::cout << "\nMatrix C (Result of A * B):" << std::endl;
 
     C.print();
 
     return 0;
 
-}</code></pre>
+}
+```
+
+
 <p>还有两篇文章：
  <a href="https://zhuanlan.zhihu.com/p/643112072">内存分配不再神秘：深入剖析malloc函数实现原理与机制 - 知乎 (zhihu.com)</a></p>
 <p> <a href="https://blog.csdn.net/MR_kdcon/article/details/115324328">CUDA编程入门之处理Device显存的三个CUDA API_cuda有哪些api-CSDN博客</a></p>

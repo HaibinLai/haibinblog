@@ -72,7 +72,9 @@ cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-
 <li><strong>批归一化操作</strong>：对卷积的输出进行批量归一化，标准化输出。</li>
 </ol>
 <p>如果我们不进行算子融合，<strong>卷积操作的输出会存储到内存中，然后再读取用于批归一化计算</strong>。这会导致两次内存访问。</p>
-<pre><code class="language-python">import numpy as np
+
+```python
+import numpy as np
 
 # 简单的卷积操作
 def convolution(input_data, kernel):
@@ -112,9 +114,12 @@ kernel = np.array([[1, 0],
 # 执行算子融合
 output = conv_bn_fusion(input_data, kernel)
 
-print(&quot;Fused Output:&quot;)
+print("Fused Output:")
 print(output)
-</code></pre>
+
+```
+
+
 <p>通过算子融合，我们可以将卷积和批归一化操作合并为一个单一的操作，在一个阶段内完成卷积计算并直接进行批归一化。这样做的好处是：</p>
 <ul>
 <li>避免了中间结果的存储和内存访问。</li>
@@ -125,8 +130,13 @@ print(output)
 <li>
 <p><strong>矩阵乘法与加法融合</strong>：
 假设有一个操作序列，其中包括矩阵乘法和加法操作：</p>
-<pre><code class="language-plaintext">A = B * C
-D = A + E</code></pre>
+
+```plaintext
+A = B * C
+D = A + E
+```
+
+
 <p>如果不进行融合，首先会计算 <code>B * C</code>，然后将结果与 <code>E</code> 相加，产生一个中间结果 <code>A</code>，再进行加法。这会涉及两次矩阵操作和多次内存访问。通过算子融合，可以将矩阵乘法和加法合并为一个操作：<code>D = (B * C) + E</code>，从而减少一次内存存取操作。</p>
 </li>
 <li>
@@ -155,13 +165,18 @@ D = A + E</code></pre>
 <li><strong>程序验证</strong>：CFG 还可以用于形式化验证程序的正确性，比如检查程序的终止性、可达性等。</li>
 </ul>
 <p>假设一个简单的程序如下：</p>
-<pre><code class="language-c">int example(int x) {
-    if (x &gt; 0) {
+
+```c
+int example(int x) {
+    if (x > 0) {
         return x;
     } else {
         return -x;
     }
-}</code></pre>
+}
+```
+
+
 <p>这个程序的控制流图会有两个基本块：</p>
 <ol>
 <li>第一个基本块包含判断 <code>if (x &gt; 0)</code>，并根据结果跳转到两个可能的分支。</li>
@@ -177,13 +192,23 @@ D = A + E</code></pre>
 <li><strong>功能</strong>：AST 关注的是程序的语法和语义层面，忽略了源代码的具体格式和语法细节，突出程序的逻辑结构。每个节点代表一个语言元素，如变量、常量、运算符等。</li>
 </ul>
 <p>例如，考虑以下代码：</p>
-<pre><code class="language-c">int x = a + b;</code></pre>
+
+```c
+int x = a + b;
+```
+
+
 <p>该表达式在 AST 中可能表现为如下结构：</p>
-<pre><code>Assign
+
+```text
+Assign
 ├── Variable(x)
 └── Add
       ├── Variable(a)
-      └── Variable(b)</code></pre>
+      └── Variable(b)
+```
+
+
 <ol start="2">
 <li>
 <p><strong>控制流图（CFG）</strong>：</p>
@@ -209,20 +234,30 @@ AST-CFG 是将 <strong>AST</strong> 和 <strong>CFG</strong> 两种分析工具�
 </ol></li>
 </ul>
 <p>假设你有如下的代码片段：</p>
-<pre><code class="language-c">int foo(int x) {
-    if (x &gt; 0) {
+
+```c
+int foo(int x) {
+    if (x > 0) {
         return x + 1;
     } else {
         return x - 1;
     }
-}</code></pre>
+}
+```
+
+
 <p>在 <strong>AST</strong> 中，你会看到类似如下的结构：</p>
-<pre><code>Function(foo)
+
+```text
+Function(foo)
   ├── Parameter(x)
   └── If
-      ├── Condition(x &gt; 0)
+      ├── Condition(x > 0)
       ├── Then(Return(x + 1))
-      └── Else(Return(x - 1))</code></pre>
+      └── Else(Return(x - 1))
+```
+
+
 <p>而在 <strong>CFG</strong> 中，你会看到控制流的图示，表示 <code>if</code> 判断的两个分支（<code>x &gt; 0</code> 和 <code>else</code>）以及相应的跳转关系。</p>
 <p>在 <strong>AST-CFG</strong> 中，你会得到一种结构，既展示了程序的语法（如条件判断和返回值），又展示了程序的执行路径（例如从 <code>if</code> 分支到不同的返回语句）。</p>
 <p><strong>AST-CFG</strong> 是通过结合抽象语法树和控制流图，提供了一种综合性的分析工具。它既考虑程序的语法结构，又考虑程序执行的控制流路径，这使得它在程序优化、静态分析、漏洞检测等领域中具有重要的应用价值。</p>
@@ -521,16 +556,18 @@ Iowa State University</p>
 <p>submit and wait for the completion of pending work</p>
 </li>
 </ol>
-<pre><code class="language-cpp">#include &lt;cuda/experimental/stf.cuh&gt;
+
+```cpp
+#include <cuda/experimental/stf.cuh>
 
 using namespace cuda::experimental::stf;
 
-template &lt;typename T&gt;
-__global__ void axpy(T a, slice&lt;T&gt; x, slice&lt;T&gt; y) {
+template <typename T>
+__global__ void axpy(T a, slice<T> x, slice<T> y) {
     int tid = blockIdx.x * blockDim.x + threadIdx.x;
     int nthreads = gridDim.x * blockDim.x;
 
-    for (int ind = tid; ind &lt; x.size(); ind += nthreads) {
+    for (int ind = tid; ind < x.size(); ind += nthreads) {
         y(ind) += a * x(ind);
     }
 }
@@ -541,7 +578,7 @@ int main(int argc, char** argv) {
     const size_t N = 16;
     double X[N], Y[N];
 
-    for (size_t ind = 0; ind &lt; N; ind++) {
+    for (size_t ind = 0; ind < N; ind++) {
         X[ind] = sin((double)ind);
         Y[ind] = col((double)ind);
     }
@@ -552,35 +589,43 @@ int main(int argc, char** argv) {
     double alpha = 3.14;
 
     /* Compute Y = Y + alpha X */
-    ctx.task(lX.read(), lY.rw())-&gt;*[&amp;](cudaStream_t s, auto sX, auto sY) {
-        axpy&lt;&lt;&lt;16, 128, 0, s&gt;&gt;&gt;(alpha, sX, sY);
+    ctx.task(lX.read(), lY.rw())->*[&](cudaStream_t s, auto sX, auto sY) {
+        axpy<<<16, 128, 0, s>>>(alpha, sX, sY);
     };
 
     ctx.finalize();
-}</code></pre>
-<pre><code class="language-CPP">auto lX = ctx.logical_data(X);
+}
+```
+
+
+
+```cpp
+auto lX = ctx.logical_data(X);
 auto lY = ctx.logical_data(Y);
 
 // Task 1
-ctx.task(lX.read(), lY.read())-&gt;*[](cudaStream_t stream, auto sX, auto sY) {
-    K1&lt;&lt;&lt;..., stream&gt;&gt;&gt;(sX, sY);
-    K2&lt;&lt;&lt;..., stream&gt;&gt;&gt;(sX, sY);:
+ctx.task(lX.read(), lY.read())->*[](cudaStream_t stream, auto sX, auto sY) {
+    K1<<<..., stream>>>(sX, sY);
+    K2<<<..., stream>>>(sX, sY);:
 };
 
 // Task 2
-ctx.task(lX.rw())-&gt;*[](cudaStream_t stream, auto sX) {
-    K3&lt;&lt;&lt;..., stream&gt;&gt;&gt;(sX);
+ctx.task(lX.rw())->*[](cudaStream_t stream, auto sX) {
+    K3<<<..., stream>>>(sX);
 };
 
 // Task 3
-ctx.task(lY.rw())-&gt;*[](cudaStream_t stream, auto sY) {
-    K4&lt;&lt;&lt;..., stream&gt;&gt;&gt;(sY);
+ctx.task(lY.rw())->*[](cudaStream_t stream, auto sY) {
+    K4<<<..., stream>>>(sY);
 };
 
 // Task 4
-ctx.host_launch(lX.read(), lY.read())-&gt;*[](auto sX, auto sY) {
+ctx.host_launch(lX.read(), lY.read())->*[](auto sX, auto sY) {
     callback(sX, sY);
-};</code></pre>
+};
+```
+
+
 <p><img src="https://raw.githubusercontent.com/HaibinLai/image-backend/main/2025-03/sc-24-brief-summary-4/body-046-fd1a9b1516e9.webp" alt="task-sequence-user.png" /></p>
 <h3>KaMPIng: Flexible and (Near) Zero-Overhead C++ Bindings for MPI</h3>
 <p>Karlsruhe Institute of Technology</p>
