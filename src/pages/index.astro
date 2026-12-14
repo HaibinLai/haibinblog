@@ -17,6 +17,17 @@ const allPosts = (await getCollection(
 const posts = allPosts.filter((post) => !post.data.hideFromHome);
 const base = import.meta.env.BASE_URL;
 const postSlug = (post: (typeof posts)[number]) => post.data.slug ?? post.id.replace(/^wordpress\//, '');
+
+// Only pair editions that are both published and listed on the home page.
+const translations = Map.groupBy(
+  posts.filter(({ data }) => data.translationKey && data.language),
+  ({ data }) => data.translationKey,
+);
+const pairs = [...translations.values()].flatMap((versions) => {
+  const zh = versions.find(({ data }) => data.language === 'zh-CN');
+  const en = versions.find(({ data }) => data.language === 'en');
+  return zh && en ? [[postSlug(zh), postSlug(en)]] : [];
+});
 ---
 
 <BaseLayout description="Haibin Lai's research notes and essays.">
@@ -24,6 +35,22 @@ const postSlug = (post: (typeof posts)[number]) => post.data.slug ?? post.id.rep
     <LeftNavigation posts={posts} />
     <section class="post-feed" aria-label="Writing">
       <FeaturedPosts posts={posts} />
+      {pairs.length > 0 && (
+        <details class="reading-settings" data-pairs={JSON.stringify(pairs)} hidden>
+          <summary title="Reading settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 7h4m6 0h8M3 17h8m6 0h4" />
+              <circle cx="10" cy="7" r="3" /><circle cx="14" cy="17" r="3" />
+            </svg>
+            阅读设置
+          </summary>
+          <fieldset>
+            <legend>双语文章默认语言</legend>
+            <label><input type="radio" name="home-language" value="zh-CN" checked /> 中文</label>
+            <label><input type="radio" name="home-language" value="en" /> English</label>
+          </fieldset>
+        </details>
+      )}
       <p class="filter-status" id="feed-status" hidden></p>
       <div class="post-list">
       {posts.map((post) => {
@@ -172,6 +199,67 @@ const postSlug = (post: (typeof posts)[number]) => post.data.slug ?? post.id.rep
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', scheduleUpdate, { passive: true });
     window.addEventListener('pageshow', scheduleUpdate);
+
+    const settings = document.querySelector('.reading-settings');
+    if (settings) {
+      // Leave navigation and single matches from the existing tag/category filter alone.
+      const listed = new Map(cards.filter((card) => !card.hidden).map((card) => [card.dataset.postSlug, card]));
+      const pairs = JSON.parse(settings.dataset.pairs)
+        .map(([zh, en]) => [listed.get(zh), listed.get(en)])
+        .filter(([zh, en]) => zh && en);
+      if (pairs.length) {
+        const key = 'haibin-home-bilingual-language';
+        const display = (language) => {
+          const english = language === 'en';
+          settings.querySelector(english ? '[value="en"]' : '[value="zh-CN"]').checked = true;
+          for (const [zh, en] of pairs) {
+            zh.hidden = english;
+            en.hidden = !english;
+          }
+          scheduleUpdate();
+        };
+        const restore = () => {
+          let saved;
+          try { saved = localStorage.getItem(key); } catch {}
+          display(saved);
+        };
+        restore();
+        settings.hidden = false;
+        if (tag || category) {
+          const count = listed.size - pairs.length;
+          document.querySelector('#feed-status').textContent = `${tag || category} · ${count} ${count === 1 ? 'post' : 'posts'}`;
+        }
+        settings.addEventListener('change', ({ target }) => {
+          display(target.value);
+          try { localStorage.setItem(key, target.value); } catch {}
+        });
+        settings.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            settings.open = false;
+            settings.querySelector('summary').focus();
+          }
+        });
+        document.addEventListener('click', (event) => {
+          if (!settings.contains(event.target)) settings.open = false;
+        });
+        window.addEventListener('pageshow', (event) => { if (event.persisted) restore(); });
+      }
+    }
     updateActivePost();
   })();
 </script>
+
+<style>
+  .reading-settings { position: relative; width: fit-content; margin: 8px 0 -12px auto; font-size: .78rem; }
+  .reading-settings summary { display: flex; align-items: center; gap: 6px; padding: 6px 0 6px 8px; color: var(--muted); cursor: pointer; list-style: none; }
+  .reading-settings summary::-webkit-details-marker { display: none; }
+  .reading-settings[open] summary, .reading-settings summary:hover { color: var(--accent-dark); }
+  .reading-settings fieldset {
+    position: absolute; z-index: 2; right: 0; top: 100%; min-width: max-content;
+    display: flex; gap: 18px; margin: 0; padding: 40px 18px 14px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow);
+  }
+  .reading-settings legend { position: absolute; top: 12px; padding: 0; font-weight: 600; }
+  .reading-settings label { display: flex; gap: 6px; align-items: center; padding-block: 3px; cursor: pointer; }
+  .reading-settings input { margin: 0; accent-color: var(--accent); }
+</style>
