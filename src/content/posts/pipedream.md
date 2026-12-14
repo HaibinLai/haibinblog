@@ -6,6 +6,7 @@ category: Paper Reading
 categories: []
 tags: [MLSys, Pipeline Parallelism, Distributed Training]
 language: zh-CN
+translationKey: revisiting-pipedream
 draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120650-5fe2d1b7791c.png
