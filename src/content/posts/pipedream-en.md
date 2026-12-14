@@ -959,6 +959,7 @@ That’s a very direct connection between the design of a distributed training s
     .prose h2[id^="8-pipedream"] ~ .article-table-scroll table { font-size: .85rem; table-layout: fixed; }
     .prose h2[id^="8-pipedream"] ~ .article-table-scroll table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
   }
+  .prose .article-table-scroll { position: relative; }
   .prose .katex svg { height: inherit; max-width: none; }
   .prose .paper-figure__open { position: static; display: block; margin: .6rem auto 0; }
   @media (max-width: 520px) {
