@@ -494,24 +494,22 @@ $$
 下面用一个参数张量写出完整的更新过程。假设每一步都已通过反向传播得到当前梯度，两个状态张量只在训练开始时初始化一次。
 
 ```python
-import torch
+# 手写 Adam（单个参数张量）
+m = torch.zeros_like(p)
+v = torch.zeros_like(p)
+t = 0
 
-lr, beta1, beta2, eps = 1e-3, 0.9, 0.999, 1e-8
+for step in range(num_steps):
+    t += 1
+    g = grad(p)                              # 当前 minibatch 的梯度
 
-@torch.no_grad()
-def adam_step(p, g, m, v, t):
-    # t 从 1 开始，m 和 v 保存未修正的滑动平均
-    m.mul_(beta1).add_(g, alpha=1 - beta1)
-    v.mul_(beta2).addcmul_(g, g, value=1 - beta2)
-    m_hat = m / (1 - beta1**t)
-    v_hat = v / (1 - beta2**t)
-    p.addcdiv_(m_hat, v_hat.sqrt() + eps, value=-lr)
+    m = beta1 * m + (1 - beta1) * g          # 一阶矩
+    v = beta2 * v + (1 - beta2) * g * g      # 二阶矩（逐元素平方）
 
-# 用开头的两个梯度验证第一步
-p = torch.zeros(2)
-m, v = torch.zeros_like(p), torch.zeros_like(p)
-adam_step(p, torch.tensor([1.0, 100.0]), m, v, t=1)
-print(p)  # tensor([-0.0010, -0.0010])
+    m_hat = m / (1 - beta1 ** t)             # 偏差修正
+    v_hat = v / (1 - beta2 ** t)
+
+    p = p - lr * m_hat / (v_hat.sqrt() + eps)
 ```
 
 这里有个容易写错的地方。下一轮递推时要用 $m_t$ 和 $v_t$。如果把修正后的值直接写回状态，下一步就会把已经归一化过的历史再修正一遍。
