@@ -1,34 +1,29 @@
 ---
-import { postCardImage } from '../data/postImages';
-import { postHref, readingLink, type PostGroup } from '../lib/postGroups';
-import EditionLinks from './EditionLinks.astro';
+interface Props {
+  slug: string;
+  title: string;
+  description: string;
+  date: Date;
+  category: string;
+  tags: string[];
+  href: string;
+  cardImage?: string;
+  cardImageFit?: 'cover' | 'contain';
+}
 
-interface Props { group: PostGroup }
-
-const { group } = Astro.props;
-const { slug, primary, alternate, publishedAt, tags, categories, cover } = group;
-const base = import.meta.env.BASE_URL;
-const link = readingLink(group, base);
-const formattedDate = publishedAt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const { slug, title, description, date, category, tags, href, cardImage, cardImageFit = 'cover' } = Astro.props;
+const formattedDate = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 ---
 
-<article class="post-card" data-post-slug={slug} data-categories={JSON.stringify(categories)} data-tags={JSON.stringify(tags)}>
+<article class="post-card" data-post-slug={slug} data-category={category} data-tags={JSON.stringify(tags)}>
   <div class="post-card-body">
-    <div class="post-card-meta">
-      <span data-en={alternate?.data.category}>{primary.data.category}</span>
-      <time datetime={publishedAt.toISOString()} data-local-date>{formattedDate}</time>
-      <EditionLinks group={group} />
-    </div>
-    <h2><a {...link} data-en={alternate?.data.title}>{primary.data.title}</a></h2>
-    {alternate && (
-      <a class="alternate-title" href={postHref(alternate, base)} data-en-href={postHref(primary, base)}
-        hreflang="en" data-en={primary.data.title} data-reading-language="en">{alternate.data.title}</a>
-    )}
-    <p data-en={alternate?.data.description}>{primary.data.description}</p>
+    <div class="post-card-meta"><span>{category}</span><time datetime={date.toISOString()}>{formattedDate}</time></div>
+    <h2><a href={href}>{title}</a></h2>
+    <p>{description}</p>
     {tags.length > 0 && <div class="tag-list">{tags.map((tag) => <span>{tag}</span>)}</div>}
   </div>
-  <a class="post-card-thumbnail" {...link} data-image-fit={cover.data.cardImageFit} aria-hidden="true" tabindex="-1">
+  <a class="post-card-thumbnail" data-image-fit={cardImageFit} href={href} aria-hidden="true" tabindex="-1">
     <span class="post-card-thumbnail-fallback" aria-hidden="true"></span>
-    <img src={postCardImage(cover, base)} alt="" width="640" height="400" loading="lazy" decoding="async" onerror="this.hidden=true" />
+    {cardImage && <img src={cardImage} alt="" width="640" height="400" loading="lazy" decoding="async" onerror="this.hidden=true" />}
   </a>
 </article>

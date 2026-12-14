@@ -1,12 +1,19 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import EditionLinks from '../../components/EditionLinks.astro';
-import { groupPosts, readingLink } from '../../lib/postGroups';
 
 const base = import.meta.env.BASE_URL;
-const posts = groupPosts(await getCollection('posts'));
-const categories = [...new Set(posts.flatMap((post) => post.categories))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const posts = (await getCollection('posts', ({ data }) => !data.draft))
+  .map((post) => ({
+    slug: post.data.slug ?? post.id.replace(/^wordpress\//, ''),
+    title: post.data.title,
+    description: post.data.description,
+    category: post.data.category,
+    tags: post.data.tags,
+    publishedAt: post.data.publishedAt,
+  }))
+  .sort((a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf() || a.slug.localeCompare(b.slug));
+const categories = [...new Set(posts.map((post) => post.category))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 const byYear = Map.groupBy(posts, (post) => post.publishedAt.getUTCFullYear());
 const years = [...byYear].sort((a, b) => b[0] - a[0]);
 const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -16,21 +23,21 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
   <div class="archive-page content-shell">
     <header class="archive-heading">
       <div>
-        <p class="archive-kicker" data-zh="全部文章">ALL WRITING</p>
-        <h1 data-zh="文章归档">Archive</h1>
+        <p class="archive-kicker">ALL WRITING</p>
+        <h1>Archive</h1>
       </div>
-      <p data-zh={`共 ${posts.length} 篇`}>{posts.length} articles</p>
+      <p>{posts.length} articles</p>
     </header>
 
     <div class="archive-controls">
       <label>
-        <span data-zh="搜索">Search</span>
-        <input id="archive-search" type="search" placeholder="Title or topic" data-zh-placeholder="中英文标题或主题" autocomplete="off" />
+        <span>Search</span>
+        <input id="archive-search" type="search" placeholder="Title or topic" autocomplete="off" />
       </label>
       <label>
-        <span data-zh="分类">Category</span>
+        <span>Category</span>
         <select id="archive-category">
-          <option value="" data-zh="全部分类">All categories</option>
+          <option value="">All categories</option>
           {categories.map((category) => <option value={category}>{category}</option>)}
         </select>
       </label>
@@ -46,25 +53,22 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
               <li
                 class="archive-row"
                 data-archive-row
-                data-categories={JSON.stringify(post.categories)}
-                data-search={post.versions.flatMap(({ data }) => [data.title, data.description, data.category, ...data.tags]).join(' ')}
+                data-category={post.category}
+                data-search={[post.title, post.description, post.category, ...post.tags].join(' ')}
               >
-                <time datetime={post.publishedAt.toISOString()} data-local-date="short">{dateLabel.format(post.publishedAt)}</time>
+                <time datetime={post.publishedAt.toISOString()}>{dateLabel.format(post.publishedAt)}</time>
                 <div class="archive-row-main">
-                  <div class="archive-title">
-                    <a {...readingLink(post, base)} data-en={post.alternate?.data.title}>{post.primary.data.title}</a>
-                    <EditionLinks group={post} />
-                  </div>
-                  <p data-en={post.alternate?.data.description}>{post.primary.data.description}</p>
+                  <a href={base + 'posts/' + post.slug + '/'}>{post.title}</a>
+                  <p>{post.description}</p>
                 </div>
-                <span class="archive-row-category" data-en={post.alternate?.data.category}>{post.primary.data.category}</span>
+                <span class="archive-row-category">{post.category}</span>
               </li>
             ))}
           </ol>
         </section>
       ))}
     </div>
-    <p class="archive-empty" id="archive-empty" data-zh="没有匹配的文章。" hidden>No matching articles.</p>
+    <p class="archive-empty" id="archive-empty" hidden>No matching articles.</p>
   </div>
 </BaseLayout>
 
@@ -86,7 +90,7 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
         let yearShown = 0;
         section.querySelectorAll('[data-archive-row]').forEach((row) => {
           const match = (!query || normalize(row.dataset.search).includes(query))
-            && (!selectedCategory || JSON.parse(row.dataset.categories).includes(selectedCategory));
+            && (!selectedCategory || row.dataset.category === selectedCategory);
           row.hidden = !match;
           if (match) yearShown += 1;
         });
@@ -94,15 +98,12 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
         section.querySelector('[data-archive-year-count]').textContent = String(yearShown);
         shown += yearShown;
       });
-      resultCount.textContent = document.documentElement.dataset.siteLang === 'zh-CN'
-        ? (shown === total ? `共 ${total} 篇文章` : `显示 ${shown} 篇，共 ${total} 篇`)
-        : shown === total
+      resultCount.textContent = shown === total
         ? total + ' articles'
         : shown + ' of ' + total + ' articles';
       empty.hidden = shown !== 0;
     };
 
-    document.addEventListener('site-language-change', filter);
     search.addEventListener('input', filter);
     category.addEventListener('change', filter);
   })();
@@ -127,9 +128,8 @@ const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numer
   .archive-row:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
   .archive-row time { padding-top: 3px; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .archive-row-main { min-width: 0; }
-  .archive-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 14px; }
-  .archive-title > a { display: block; color: var(--ink); font-size: .98rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-  .archive-title > a:hover { color: var(--accent-dark); }
+  .archive-row-main a { display: block; color: var(--ink); font-size: .98rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  .archive-row-main a:hover { color: var(--accent-dark); }
   .archive-row-main p { margin: 4px 0 0; overflow: hidden; color: var(--muted); font-size: .79rem; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
   .archive-row-category { padding-top: 4px; overflow: hidden; color: var(--gold-dark); font-size: .76rem; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
   .archive-empty { margin: 50px 0; color: var(--muted); text-align: center; }

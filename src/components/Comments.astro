@@ -19,30 +19,30 @@ const hasImportedComments = comments.length > 0;
   <div class="comments-heading">
     <div>
       <p class="comments-eyebrow">DISCUSSION</p>
-      <h2 id="comments-title" data-zh="评论">Comments</h2>
+      <h2 id="comments-title">Comments</h2>
     </div>
-    <span>{commentCount} <span data-zh="条历史评论">imported</span></span>
+    <span>{commentCount} imported</span>
   </div>
 
   {hasImportedComments ? (
     <div class="comments-history" aria-label="Imported comments">
-      <p class="comments-history-label" data-zh="原 WordPress 站点的评论">Comments from the original WordPress site</p>
+      <p class="comments-history-label">Comments from the original WordPress site</p>
       {comments.map((comment) => (
         <article class="comments-history-item">
           <div class="comments-history-meta">
             <strong>{comment.author}</strong>
-            {comment.replyTo && <span><span data-zh="回复">replied to</span> {comment.replyTo}</span>}
+            {comment.replyTo && <span>replied to {comment.replyTo}</span>}
           </div>
           <p>{comment.content}</p>
         </article>
       ))}
     </div>
   ) : (
-    <p class="comments-empty" data-zh="还没有历史评论，欢迎在下方留言。">No imported comments yet. Start the conversation below.</p>
+    <p class="comments-empty">No imported comments yet. Start the conversation below.</p>
   )}
 
   <div class="github-comments" aria-label="GitHub comments">
-    <p class="github-comments-label" data-zh="使用 GitHub 留言">Leave a comment with GitHub</p>
+    <p class="github-comments-label">Leave a comment with GitHub</p>
     <script
       is:inline
       src="https://utteranc.es/client.js"

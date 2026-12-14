@@ -6,7 +6,6 @@ import LanguageSwitcher from '../../components/LanguageSwitcher.astro';
 import RightSidebar from '../../components/RightSidebar.astro';
 import ViewCount from '../../components/ViewCount.astro';
 import Comments from '../../components/Comments.astro';
-import { groupPosts, isArticle, postHref } from '../../lib/postGroups';
 import { countArticleWords } from '../../lib/articleStats';
 import '../../lib/paper-figures/style.css';
 
@@ -30,23 +29,36 @@ export async function getStaticPaths() {
 
 const { post, redirectTo } = Astro.props;
 if (redirectTo) return Astro.redirect(`${import.meta.env.BASE_URL}posts/${redirectTo}/`);
-const allPosts = await getCollection('posts', ({ data }) => !data.draft);
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
 const base = import.meta.env.BASE_URL;
+const currentSlug = post.data.slug ?? post.id.replace(/^wordpress\//, '');
 const originalPath = post.data.oldPostSlugs[0] ? `/posts/${encodeURIComponent(post.data.oldPostSlugs[0])}/` : undefined;
 const originalIssueTerm = post.data.oldPostSlugs[0]
   ? `${base}posts/${encodeURIComponent(post.data.oldPostSlugs[0])}/`
   : undefined;
-const group = post.data.translationKey
-  ? groupPosts(allPosts.filter(({ data }) => data.translationKey === post.data.translationKey))[0]
-  : undefined;
-const translationOptions = group?.alternate ? group.versions.map((candidate) => {
-  const href = postHref(candidate, base);
-  return {
-    language: candidate.data.language!, href, absoluteHref: new URL(href, Astro.site).href,
-    title: candidate.data.title, active: candidate.id === post.id,
-  };
-}) : [];
-const articles = allPosts.filter(isArticle);
+const languageOrder = { 'zh-CN': 0, en: 1 } as const;
+const translationOptions = post.data.translationKey && post.data.language
+  ? allPosts
+      .filter((candidate) => (
+        candidate.data.translationKey === post.data.translationKey
+        && candidate.data.language
+      ))
+      .map((candidate) => {
+        const slug = candidate.data.slug ?? candidate.id.replace(/^wordpress\//, '');
+        return {
+          language: candidate.data.language!,
+          href: `${base}posts/${slug}/`,
+          absoluteHref: new URL(`${base}posts/${slug}/`, Astro.site).href,
+          title: candidate.data.title,
+          active: slug === currentSlug,
+        };
+      })
+      .sort((a, b) => languageOrder[a.language] - languageOrder[b.language])
+  : [];
+if (new Set(translationOptions.map(({ language }) => language)).size !== translationOptions.length) {
+  throw new Error(`Translation group "${post.data.translationKey}" contains duplicate language entries.`);
+}
 const hasTranslationPair = translationOptions.length === 2;
 const alternateLinks = hasTranslationPair
   ? translationOptions.map(({ language, absoluteHref }) => ({
@@ -82,11 +94,11 @@ const wordCount = countArticleWords(post.body ?? '');
       <p class="post-description">{post.data.description}</p>
       <div class="post-info">
         <span>{authorName || 'Haibin Lai'}</span>
-        <time datetime={post.data.publishedAt.toISOString()} data-local-date>{publishedDate}</time>
-        {updatedDate && post.data.updatedAt && <span><span data-zh="更新于">Updated</span> <time datetime={post.data.updatedAt.toISOString()} data-local-date>{updatedDate}</time></span>}
-        <span><ViewCount scope="page" value={post.data.viewCount ?? 0} /> <span data-zh="次浏览">views</span></span>
-        <a class="post-comments-link" href="#comments">{post.data.commentCount} <span data-zh="条评论">comments</span></a>
-        <span>{wordCount.toLocaleString('en-US')} <span data-zh="字">Words</span></span>
+        <time datetime={post.data.publishedAt.toISOString()}>{publishedDate}</time>
+        {updatedDate && <span>Updated {updatedDate}</span>}
+        <span><ViewCount scope="page" value={post.data.viewCount ?? 0} /> views</span>
+        <a class="post-comments-link" href="#comments">{post.data.commentCount} comments</a>
+        <span>{wordCount.toLocaleString('en-US')} Words</span>
       </div>
     </header>
     <div class="article-layout">
@@ -202,7 +214,7 @@ const wordCount = countArticleWords(post.body ?? '');
     <Comments comments={post.data.comments} commentCount={post.data.commentCount} issueTerm={originalIssueTerm} />
     {post.data.showCitation && (
       <details class="citation">
-        <summary data-zh="引用这篇文章">If you need to cite this post</summary>
+        <summary>If you need to cite this post</summary>
         <div class="citation-content">
           <p>Haibin Lai. ({publishedDate}). “{post.data.title}” [Blog post]. Retrieved from <a href={Astro.url.href}>{Astro.url.href}</a></p>
           <pre><code>{citation}</code></pre>
@@ -210,6 +222,6 @@ const wordCount = countArticleWords(post.body ?? '');
       </details>
     )}
     </article>
-    <RightSidebar posts={groupPosts(articles.filter(({ data }) => !data.hideFromHome))} statsPosts={groupPosts(articles)} />
+    <RightSidebar posts={allPosts} />
   </div>
 </BaseLayout>

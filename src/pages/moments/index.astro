@@ -103,19 +103,19 @@ const groups = fragments.reduce<Array<{
   <section class="fragments-page content-shell">
     <header class="moments-profile">
       <div class="moments-cover" style={`background-image: url('${base}images/blog-cover.jpg')`}>
-        <h1 data-zh="生活片段">Moments</h1>
+        <h1>Moments</h1>
         <div class="moments-identity">
           <strong>haibin</strong>
           <img src={GITHUB_AVATAR_URL} alt="Haibin's GitHub avatar" fetchpriority="high" />
         </div>
       </div>
-      <p class="moments-signature" data-zh="系统研究、大语言模型、学术生活与日常。">Systems research, LLMs, academic life, and ordinary days.</p>
+      <p class="moments-signature">Systems research, LLMs, academic life, and ordinary days.</p>
     </header>
 
     <div class="fragments-list">
       {groups.map((group) => (
         <>
-          <div class="fragment-month" data-en={group.posts[0].data.publishedAt.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: siteTimeZone })}>{group.month}</div>
+          <div class="fragment-month">{group.month}</div>
           {group.posts.map((post) => {
             const href = `${base}posts/${postSlug(post)}/`;
             const visibleComments = post.data.comments.slice(-8);
@@ -132,7 +132,7 @@ const groups = fragments.reduce<Array<{
                     <div class="fragment-content-wrap">
                       {post.data.title && <h2 class="fragment-title"><a href={href}>{post.data.title}</a></h2>}
                       {post.fragment.html && <div class="fragment-content" data-fragment-content set:html={post.fragment.html} />}
-                      {post.fragment.html && <button type="button" class="fragment-expand" data-en="Read more" aria-expanded="false">全文</button>}
+                      {post.fragment.html && <button type="button" class="fragment-expand" aria-expanded="false">全文</button>}
                     </div>
                   )}
 
@@ -149,11 +149,11 @@ const groups = fragments.reduce<Array<{
                   <div class="fragment-meta">
                     <div class="fragment-meta-copy">
                       <a href={href}>
-                        <time data-en={post.data.publishedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: siteTimeZone })} datetime={post.data.publishedAt.toISOString()} title={fullDateLabel.format(post.data.publishedAt)}>
+                        <time datetime={post.data.publishedAt.toISOString()} title={fullDateLabel.format(post.data.publishedAt)}>
                           {dateLabel.format(post.data.publishedAt)}
                         </time>
                       </a>
-                      <a href={href} data-en="Details">详情</a>
+                      <a href={href}>详情</a>
                     </div>
                     <a class="fragment-action" href={href} aria-label={`查看《${post.data.title}》全文`} title="阅读全文">
                       <span aria-hidden="true">••</span>
@@ -165,13 +165,13 @@ const groups = fragments.reduce<Array<{
                       {visibleComments.map((comment) => (
                         <div class="fragment-comment">
                           <span class="fragment-comment-author">{comment.author}</span>
-                          {comment.replyTo && <span class="fragment-comment-reply"><span data-en="replied to">回复</span> {comment.replyTo}</span>}
+                          {comment.replyTo && <span class="fragment-comment-reply">回复 {comment.replyTo}</span>}
                           <span class="fragment-comment-colon">：</span>
                           <span class="fragment-comment-content">{comment.content}</span>
                         </div>
                       ))}
                       {post.data.comments.length > visibleComments.length && (
-                        <a class="fragment-comments-more" data-en={`All ${post.data.commentCount} comments`} href={`${href}#comments`}>查看全部 {post.data.commentCount} 条评论</a>
+                        <a class="fragment-comments-more" href={`${href}#comments`}>查看全部 {post.data.commentCount} 条评论</a>
                       )}
                     </div>
                   )}
@@ -200,9 +200,7 @@ const groups = fragments.reduce<Array<{
       button.addEventListener('click', () => {
         const expanded = content.classList.toggle('is-expanded');
         button.setAttribute('aria-expanded', String(expanded));
-        button.dataset.zh = expanded ? '收起' : '全文';
-        button.dataset.en = expanded ? 'Show less' : 'Read more';
-        button.textContent = document.documentElement.dataset.siteLang === 'en' ? button.dataset.en : button.dataset.zh;
+        button.textContent = expanded ? '收起' : '全文';
       });
     });
 
