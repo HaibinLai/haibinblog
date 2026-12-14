@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { groupPosts, postHref, postSlug } from '../lib/postGroups';
 import '../styles/analytics-dashboard.css';
 
 interface Props {
@@ -13,14 +14,14 @@ const endpoint = (
   import.meta.env.PUBLIC_VIEW_COUNTER_URL
   || 'https://haibinblog-view-counter.haibinlai.workers.dev'
 ).replace(/\/$/, '');
-const postSlug = (post: CollectionEntry<'posts'>) => post.data.slug ?? post.id.replace(/^wordpress\//, '');
-const postMetadata = Object.fromEntries(posts.map((post) => {
-  const slug = postSlug(post);
-  return [`/posts/${slug}/`, {
+const postMetadata = groupPosts(posts).map(({ versions, publishedAt }) => ({
+  date: publishedAt.toISOString().slice(0, 10),
+  versions: versions.map((post) => ({
+    paths: [postSlug(post), ...post.data.oldPostSlugs].map((slug) => `/posts/${slug}/`),
     title: post.data.title,
-    href: `${base}posts/${slug}/`,
-    date: post.data.publishedAt.toISOString().slice(0, 10),
-  }];
+    href: postHref(post, base),
+    language: post.data.language,
+  })),
 }));
 ---
 
@@ -28,44 +29,44 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
   <header class="analytics-header">
     <div>
       <p class="analytics-kicker">GLHF / ANALYTICS</p>
-      <h1>阅读数据</h1>
-      <p>访问概览与最近 14 天的文章阅读变化</p>
+      <h1 data-en="Reading statistics">阅读数据</h1>
+      <p data-en="Site traffic and reading trends over the last 14 days">访问概览与最近 14 天的文章阅读变化</p>
     </div>
     <p class="analytics-snapshot" data-snapshot aria-live="polite">正在读取统计数据…</p>
   </header>
 
   <div class="analytics-overview" aria-label="阅读概览">
-    <div><span>总浏览量</span><strong data-stat="site-total">—</strong><small>截至今日 00:00</small></div>
-    <div><span>昨日浏览</span><strong data-stat="yesterday-views">—</strong><small data-yesterday-date>完整自然日</small></div>
-    <div><span>文章总数</span><strong>{articleCount}</strong><small>公开正文文章</small></div>
-    <div><span>篇均浏览</span><strong data-stat="average">—</strong><small>总浏览量 / 正文文章</small></div>
+    <div><span data-en="Total views">总浏览量</span><strong data-stat="site-total">—</strong><small data-en="As of midnight">截至今日 00:00</small></div>
+    <div><span data-en="Yesterday">昨日浏览</span><strong data-stat="yesterday-views">—</strong><small data-yesterday-date>完整自然日</small></div>
+    <div><span data-en="Articles">文章总数</span><strong>{articleCount}</strong><small data-en="Published articles">公开正文文章</small></div>
+    <div><span data-en="Views per article">篇均浏览</span><strong data-stat="average">—</strong><small data-en="Total views / articles">总浏览量 / 正文文章</small></div>
   </div>
 
   <section class="analytics-section" aria-labelledby="trends-title">
     <div class="analytics-section-heading">
-      <div><p class="analytics-section-index">01 / ARTICLE TRENDS</p><h2 id="trends-title">最受关注的 5 篇</h2></div>
-      <span>最近 14 个完整自然日</span>
+      <div><p class="analytics-section-index">01 / ARTICLE TRENDS</p><h2 id="trends-title" data-en="Trending articles">近期热门文章</h2></div>
+      <span data-en="Last 14 full days">最近 14 个完整自然日</span>
     </div>
     <div class="analytics-trend-layout">
-      <div class="analytics-chart analytics-line-chart" data-trend-chart aria-live="polite"><p>正在加载阅读趋势…</p></div>
+      <div class="analytics-chart analytics-line-chart" data-trend-chart aria-live="polite"><p data-en="Loading trends…">正在加载阅读趋势…</p></div>
       <ol class="analytics-legend" data-trend-legend aria-label="近 14 天阅读排名"></ol>
     </div>
   </section>
 
   <section class="analytics-section" aria-labelledby="daily-title">
     <div class="analytics-section-heading">
-      <div><p class="analytics-section-index">02 / DAILY VIEWS</p><h2 id="daily-title">每日访问</h2></div>
-      <span>全站访问量</span>
+      <div><p class="analytics-section-index">02 / DAILY VIEWS</p><h2 id="daily-title" data-en="Daily views">每日访问</h2></div>
+      <span data-en="Sitewide">全站访问量</span>
     </div>
-    <div class="analytics-chart" data-daily-chart aria-live="polite"><p>正在加载逐日数据…</p></div>
+    <div class="analytics-chart" data-daily-chart aria-live="polite"><p data-en="Loading daily views…">正在加载逐日数据…</p></div>
   </section>
 
   <section class="analytics-section" aria-labelledby="popular-title">
     <div class="analytics-section-heading">
-      <div><p class="analytics-section-index">03 / ALL-TIME</p><h2 id="popular-title">累计热门文章</h2></div>
-      <span>截至今日 00:00</span>
+      <div><p class="analytics-section-index">03 / ALL-TIME</p><h2 id="popular-title" data-en="Most read articles">累计热门文章</h2></div>
+      <span data-en="As of midnight">截至今日 00:00</span>
     </div>
-    <div class="analytics-table-wrap" data-popular-table aria-live="polite"><p>正在加载文章排名…</p></div>
+    <div class="analytics-table-wrap" data-popular-table aria-live="polite"><p data-en="Loading rankings…">正在加载文章排名…</p></div>
   </section>
 
   <p class="analytics-note" data-tracking-note>逐日数据从 Cloudflare 统计启用后开始积累；历史总阅读量包含 WordPress 迁移基线。统计按芝加哥时间每日 00:00 更新。</p>
@@ -84,11 +85,34 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
       const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
       return `${values.year}-${values.month}-${values.day}`;
     };
-    const metaFor = (path) => postMetadata[path] || {
-      title: decodeURIComponent(path.split('/').filter(Boolean).pop() || path),
-      href: '#',
-      date: '',
+    const text = (zh, en) => document.documentElement.dataset.siteLang === 'en' ? en : zh;
+    const byPath = new Map();
+    for (const group of postMetadata) {
+      for (const version of group.versions) {
+        for (const path of version.paths) byPath.set(path, group);
+      }
+    }
+    const metaFor = (path) => {
+      const group = byPath.get(path);
+      if (!group) return { title: path.split('/').filter(Boolean).pop() || path, href: '#', date: '' };
+      const preferred = group.versions.find((v) => v.language === document.documentElement.dataset.siteLang);
+      return { ...(preferred || group.versions[0]), date: group.date };
     };
+    // Combine the paths present in each ranking without changing page-level view tracking.
+    function combine(items) {
+      const rows = new Map();
+      for (const item of items) {
+        let path = item.path;
+        try { path = decodeURIComponent(path); } catch {}
+        const key = byPath.get(path)?.versions[0].paths[0] || path;
+        const row = rows.get(key) || { path: key, total: 0, views: 0, values: [] };
+        row.total += item.total || 0;
+        row.views += item.views || 0;
+        item.values?.forEach((value, i) => { row.values[i] = (row.values[i] || 0) + value; });
+        rows.set(key, row);
+      }
+      return [...rows.values()].sort((a, b) => (b.total || b.views) - (a.total || a.views));
+    }
     const message = (value) => {
       root.querySelectorAll('[data-trend-chart], [data-daily-chart], [data-popular-table]').forEach((node) => {
         const paragraph = document.createElement('p');
@@ -106,7 +130,7 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
       daily.forEach((item, index) => {
         const column = document.createElement('div');
         column.className = 'analytics-bar-column';
-        column.title = `${item.date}: ${number(item.views)} 次`;
+        column.title = `${item.date}: ${number(item.views)} ${text('次', 'views')}`;
         column.setAttribute('aria-label', column.title);
         const value = document.createElement('span');
         value.className = 'analytics-bar-value';
@@ -127,13 +151,18 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
     const renderPopular = (items) => {
       const wrap = root.querySelector('[data-popular-table]');
       if (!items.length) {
-        wrap.textContent = '暂无文章阅读数据。';
+        wrap.textContent = text('暂无文章阅读数据。', 'No article views yet.');
         return;
       }
       const table = document.createElement('table');
       table.className = 'analytics-table';
-      table.innerHTML = '<thead><tr><th>排名</th><th>文章</th><th>浏览量</th><th>发布日期</th></tr></thead><tbody></tbody>';
-      const body = table.querySelector('tbody');
+      const head = table.createTHead().insertRow();
+      for (const label of text(['排名', '文章', '浏览量', '发布日期'], ['Rank', 'Article', 'Views', 'Published'])) {
+        const cell = document.createElement('th');
+        cell.textContent = label;
+        head.append(cell);
+      }
+      const body = table.createTBody();
       items.forEach((item, index) => {
         const meta = metaFor(item.path);
         const row = document.createElement('tr');
@@ -158,7 +187,7 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
       const wrap = root.querySelector('[data-trend-chart]');
       const legend = root.querySelector('[data-trend-legend]');
       if (!items.length) {
-        wrap.textContent = '这 14 天还没有新的文章阅读数据。';
+        wrap.textContent = text('这 14 天还没有新的文章阅读数据。', 'No article views in the last 14 days.');
         legend.replaceChildren();
         return;
       }
@@ -179,7 +208,7 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', '近 14 天浏览最多的 5 篇文章，每日阅读量折线图');
+      svg.setAttribute('aria-label', text('热门文章每日阅读量折线图', 'Daily views by article'));
       const grid = Array.from({ length: steps + 1 }, (_, step) => {
         const y = yFor(step * tick);
         return `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"/><text x="${pad.left - 10}" y="${y + 4}" text-anchor="end">${step * tick}</text>`;
@@ -212,7 +241,7 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
           circle.setAttribute('class', 'analytics-point');
           circle.dataset.series = String(index);
           const title = document.createElementNS(svg.namespaceURI, 'title');
-          title.textContent = `${metaFor(item.path).title} · ${daily[day].date}: ${number(value)} 次`;
+          title.textContent = `${metaFor(item.path).title} · ${daily[day].date}: ${number(value)} ${text('次', 'views')}`;
           circle.append(title);
           svg.append(circle);
         });
@@ -246,6 +275,32 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
     let loadedDate = '';
     let lastDaily = null;
     let lastTrending = null;
+    let snapshot, loadError;
+    const renderSnapshot = () => {
+      const status = root.querySelector('[data-snapshot]');
+      const note = root.querySelector('[data-tracking-note]');
+      const since = snapshot?.trackingSince;
+      note.textContent = text(
+        `逐日数据${since ? '始于 ' + since : '从 Cloudflare 统计启用后开始积累'}。历史总阅读量包含 WordPress 迁移基线。统计按芝加哥时间每日 00:00 更新。`,
+        `Daily counts ${since ? 'start on ' + since : 'come from Cloudflare'}. Totals include historical WordPress views. Data updates at midnight in Chicago.`,
+      );
+      if (loadError) {
+        status.textContent = text('暂时无法更新', 'Update unavailable');
+        message(loadError === 'outdated-statistics-service'
+          ? text('统计服务尚未更新，图表将在服务升级后显示。', 'Charts will appear after the statistics service is updated.')
+          : text('统计服务暂时不可用，请稍后刷新。', 'Statistics are temporarily unavailable. Please try again later.'));
+        return;
+      }
+      if (!snapshot) {
+        status.textContent = text('正在读取统计数据…', 'Loading statistics…');
+        return;
+      }
+      status.textContent = text(`截至 ${snapshot.snapshotDate} 00:00 · 芝加哥时间`, `As of ${snapshot.snapshotDate} 00:00 · Chicago`);
+      renderTrends(lastDaily, lastTrending);
+      renderDaily(lastDaily);
+      renderPopular(combine(snapshot.popularAtMidnight || []));
+    };
+    document.addEventListener('site-language-change', renderSnapshot);
     let loading = false;
     const load = async () => {
       if (loading) return;
@@ -258,23 +313,18 @@ const postMetadata = Object.fromEntries(posts.map((post) => {
           throw new Error('outdated-statistics-service');
         }
         loadedDate = data.snapshotDate;
-        root.querySelector('[data-snapshot]').textContent = `截至 ${data.snapshotDate} 00:00 · 芝加哥时间`;
+        snapshot = data;
+        loadError = null;
         root.querySelector('[data-stat="site-total"]').textContent = number(data.overview.siteTotalAtMidnight);
         root.querySelector('[data-stat="yesterday-views"]').textContent = number(data.overview.yesterdayViews);
         root.querySelector('[data-yesterday-date]').textContent = data.periodEnd;
         root.querySelector('[data-stat="average"]').textContent = number(Math.round(data.overview.siteTotalAtMidnight / Math.max(1, articleCount)));
-        if (data.trackingSince) {
-          root.querySelector('[data-tracking-note]').textContent = `逐日数据始于 ${data.trackingSince}；历史总阅读量包含 WordPress 迁移基线。统计按芝加哥时间每日 00:00 更新。`;
-        }
         lastDaily = data.daily;
-        lastTrending = data.trending || [];
-        renderTrends(lastDaily, lastTrending);
-        renderDaily(data.daily);
-        renderPopular(data.popularAtMidnight || []);
+        lastTrending = combine(data.trending || []);
+        renderSnapshot();
       } catch (error) {
-        const outdated = error instanceof Error && error.message === 'outdated-statistics-service';
-        root.querySelector('[data-snapshot]').textContent = outdated ? '统计服务待更新' : '暂时无法更新';
-        message(outdated ? '统计服务尚未更新，图表将在服务升级后显示。' : '统计服务暂时不可用，请稍后刷新。');
+        loadError = error.message || 'offline';
+        renderSnapshot();
       } finally {
         loading = false;
       }

@@ -1,24 +1,21 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import { readingLink, type PostGroup } from '../lib/postGroups';
 import SectionTitle from './SectionTitle.astro';
 import ViewCount from './ViewCount.astro';
 import { GITHUB_AVATAR_URL, SITE_VIEW_BASELINE } from '../data/site';
 import { postCardImage } from '../data/postImages';
 
 interface Props {
-  posts: CollectionEntry<'posts'>[];
-  statsPosts?: CollectionEntry<'posts'>[];
+  posts: PostGroup[];
+  statsPosts?: PostGroup[];
 }
 
 const { posts, statsPosts = posts } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const postSlug = (post: CollectionEntry<'posts'>) => post.data.slug ?? post.id.replace(/^wordpress\//, '');
-const recent = [...posts]
-  .sort((a, b) => (b.data.updatedAt ?? b.data.publishedAt).valueOf() - (a.data.updatedAt ?? a.data.publishedAt).valueOf())
-  .slice(0, 5);
-const commentCount = statsPosts.reduce((total, post) => total + post.data.commentCount, 0);
+const recent = [...posts].sort((a, b) => +b.latest - +a.latest).slice(0, 5);
+const commentCount = statsPosts.reduce((total, group) => total + group.comments, 0);
 const popularTags = [...posts.reduce((counts, post) => {
-  post.data.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1));
+  post.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1));
   return counts;
 }, new Map<string, number>())]
   .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -31,8 +28,19 @@ const formatDate = (date: Date) => date.toLocaleDateString('en-US', {
 });
 ---
 <aside class="right-sidebar">
-  <section class="author-card sidebar-panel"><div class="author-cover" style={`background-image: url('${base}images/blog-cover.jpg')`}></div><div class="author-body"><img class="author-avatar" src={GITHUB_AVATAR_URL} alt="Haibin's GitHub avatar" /><div class="author-name">haibin <span>UChicago</span></div><p class="author-bio">Systems research, LLMs, academic life, and ordinary days.</p><div class="author-stats"><div><strong>{statsPosts.length}</strong><span>Articles</span></div><div><strong>{commentCount}</strong><span>Comments</span></div><div><a class="view-stats-link" href={`${base}statistics/`} aria-label="查看阅读数据"><strong><ViewCount scope="site" value={SITE_VIEW_BASELINE} /></strong><span>Views</span></a></div></div></div></section>
-  <section class="sidebar-panel recent-panel"><SectionTitle>Recent Update</SectionTitle>{recent.map((post) => <a class="recent-item" href={`${base}posts/${postSlug(post)}/`}><img class="recent-thumb" data-image-fit={post.data.cardImageFit} src={postCardImage(post, base)} alt="" loading="lazy" decoding="async" /><div><strong>{post.data.title}</strong><time>{formatDate(post.data.updatedAt ?? post.data.publishedAt)}</time></div></a>)}</section>
-  <section class="sidebar-panel tags-panel"><SectionTitle>Popular Tags</SectionTitle><div class="sidebar-tags">{popularTags.map(([tag, count]) => <a data-tag-filter={tag} href={`${base}?tag=${encodeURIComponent(tag)}`}>{tag}<small>{count}</small></a>)}</div></section>
-  <section class="sidebar-panel passage-panel"><SectionTitle>Passage</SectionTitle><p>“The future is discovered through the work that survives contact with reality.”</p></section>
+  <section class="author-card sidebar-panel"><div class="author-cover" style={`background-image: url('${base}images/blog-cover.jpg')`}></div><div class="author-body"><img class="author-avatar" src={GITHUB_AVATAR_URL} alt="Haibin's GitHub avatar" /><div class="author-name">haibin <span>UChicago</span></div><p class="author-bio" data-zh="系统研究、大语言模型、学术生活与日常。">Systems research, LLMs, academic life, and ordinary days.</p><div class="author-stats"><div><strong>{statsPosts.length}</strong><span data-zh="文章">Articles</span></div><div><strong>{commentCount}</strong><span data-zh="评论">Comments</span></div><div><a class="view-stats-link" href={`${base}statistics/`} aria-label="查看阅读数据"><strong><ViewCount scope="site" value={SITE_VIEW_BASELINE} /></strong><span data-zh="浏览">Views</span></a></div></div></div></section>
+  <section class="sidebar-panel recent-panel">
+    <SectionTitle><span data-zh="最近更新">Recent Update</span></SectionTitle>
+    {recent.map((group) => (
+      <a class="recent-item" {...readingLink(group, base)}>
+        <img class="recent-thumb" data-image-fit={group.cover.data.cardImageFit} src={postCardImage(group.cover, base)} alt="" loading="lazy" decoding="async" />
+        <div>
+          <strong data-en={group.alternate?.data.title}>{group.primary.data.title}</strong>
+          <time datetime={group.latest.toISOString()} data-local-date>{formatDate(group.latest)}</time>
+        </div>
+      </a>
+    ))}
+  </section>
+  <section class="sidebar-panel tags-panel"><SectionTitle><span data-zh="热门标签">Popular Tags</span></SectionTitle><div class="sidebar-tags">{popularTags.map(([tag, count]) => <a data-tag-filter={tag} href={`${base}?tag=${encodeURIComponent(tag)}`}>{tag}<small>{count}</small></a>)}</div></section>
+  <section class="sidebar-panel passage-panel"><SectionTitle><span data-zh="摘录">Passage</span></SectionTitle><p>“The future is discovered through the work that survives contact with reality.”</p></section>
 </aside>

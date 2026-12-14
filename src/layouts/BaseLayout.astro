@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import ViewTracker from '../components/ViewTracker.astro';
 import { getCollection } from 'astro:content';
+import { groupPosts, isArticle, postHref } from '../lib/postGroups';
 
 interface Props {
   title?: string;
@@ -17,30 +18,26 @@ interface Props {
 const {
   title = "Haibin's Blog",
   description = 'Research notes, life fragments, and work in progress.',
-  lang = 'zh-CN',
+  lang,
   viewPath,
   alternates = [],
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const fragmentCategories = new Set(['fragments', 'life-fragments']);
-const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && ![data.category, ...data.categories]
-  .some((category) => fragmentCategories.has(category.trim().toLowerCase()))))
-  .map((post) => {
-    const slug = post.data.slug ?? post.id.replace(/^wordpress\//, '');
-    return {
-      title: post.data.title,
-      description: post.data.description,
-      category: post.data.category,
-      tags: post.data.tags,
-      date: post.data.publishedAt.toISOString(),
-      href: `${base}posts/${slug}/`,
-    };
-  })
-  .sort((a, b) => b.date.localeCompare(a.date));
+const searchPosts = groupPosts(await getCollection('posts', isArticle)).map(({ versions, publishedAt }) => ({
+  date: publishedAt.toISOString(),
+  versions: versions.map((post) => ({
+    title: post.data.title,
+    description: post.data.description,
+    category: post.data.category,
+    tags: post.data.tags,
+    language: post.data.language,
+    href: postHref(post, base),
+  })),
+}));
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang ?? 'zh-CN'} data-content-lang={lang} data-paired={alternates.length === 2 ? 'true' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -53,56 +50,74 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
     ))}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" />
     <title>{title}</title>
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let saved;
+        try {
+          saved = localStorage.getItem('haibin-language');
+          if (localStorage.getItem('haibin-theme') === 'dark') root.classList.add('dark');
+        } catch {}
+        const browser = (navigator.languages || [navigator.language]).find((lang) => /^(zh|en)(-|$)/i.test(lang));
+        const preference = ['zh-CN', 'en'].includes(saved) ? saved : /^en/i.test(browser || '') ? 'en' : 'zh-CN';
+        root.dataset.siteLang = root.dataset.paired ? root.lang : preference;
+        if (!root.dataset.contentLang) root.lang = root.dataset.siteLang;
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
       <div class="brand-links">
         <a class="brand" href={base} aria-label="Haibin's Blog home"><img src={`${base}images/logo.png`} alt="" />Haibin's blog</a>
-        <a class="archive-shortcut" href={`${base}archive/`} aria-current={Astro.url.pathname === `${base}archive/` ? 'page' : undefined}>Archive</a>
+        <a class="archive-shortcut" data-zh="归档" href={`${base}archive/`} aria-current={Astro.url.pathname === `${base}archive/` ? 'page' : undefined}>Archive</a>
       </div>
       <div class="header-tools">
         <div class="search-shell">
-          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Enter keywords to search" aria-label="Search" aria-controls="site-search-results" aria-expanded="false" autocomplete="off" /></label>
-          <div id="site-search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search articles" data-zh-placeholder="搜索文章" aria-label="搜索文章 / Search articles" aria-controls="site-search-results" aria-expanded="false" autocomplete="off" /></label>
+          <div id="site-search-results" class="search-results" role="listbox" aria-label="搜索结果 / Search results" hidden></div>
         </div>
-        <button class="theme-toggle" type="button" aria-label="Toggle dark mode">☼</button>
-        <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">☰</button>
+        <div class="site-language" role="group" aria-label="阅读语言 / Reading language">
+          <button type="button" lang="zh-CN" data-site-language="zh-CN" title="中文">中文</button>
+          <button type="button" lang="en" data-site-language="en" aria-label="English" title="English">EN</button>
+        </div>
+        <button class="theme-toggle" type="button" aria-label="切换深色模式 / Toggle dark mode">☼</button>
+        <button class="menu-toggle" type="button" aria-label="开关导航 / Toggle navigation" aria-controls="site-navigation" aria-expanded="false">☰</button>
         <nav id="site-navigation" class="primary-nav" aria-label="Primary navigation">
           <div class="nav-group">
-            <a class="nav-parent" href={base}>Homepage <span aria-hidden="true">⌄</span></a>
+            <a class="nav-parent" href={base}><span class="nav-home" data-zh="首页">Home</span> <span aria-hidden="true">⌄</span></a>
             <div class="nav-submenu" aria-label="Homepage categories">
               <a href={`${base}?category=CPP`}>CPP</a>
               <a href={`${base}?category=OS`}>OS</a>
-              <a href={`${base}?category=Compilers`}>编译器</a>
-              <a href={`${base}?category=${encodeURIComponent('复盘')}`}>复盘</a>
-              <a href={`${base}math-toolkit/`}>Mathematical Toolkit</a>
+              <a href={`${base}?category=Compilers`} data-en="Compilers">编译器</a>
+              <a href={`${base}?category=${encodeURIComponent('复盘')}`} data-en="Reflections">复盘</a>
+              <a href={`${base}math-toolkit/`} data-zh="数学工具箱">Mathematical Toolkit</a>
             </div>
           </div>
-          <a href={`${base}moments/`}>Moments</a>
+          <a href={`${base}moments/`} data-zh="生活片段">Moments</a>
           <div class="nav-group nav-group-wide">
             <a class="nav-parent" href="https://haibinlai.github.io/self_thinking/glhf/">GLHF <span aria-hidden="true">⌄</span></a>
             <div class="nav-submenu" aria-label="GLHF tools and statistics">
-              <span class="nav-submenu-label">Tools</span>
-              <a href="https://haibinlai.github.io/self_thinking/glhf/">GLHF 目录</a>
+              <span class="nav-submenu-label" data-zh="工具">Tools</span>
+              <a href="https://haibinlai.github.io/self_thinking/glhf/" data-en="GLHF directory">GLHF 目录</a>
               <a href="https://haibinlai.github.io/self_thinking/">Caseboard</a>
-              <a href="https://www.haibinlaiblog.top/index.php/clipboard/">剪贴板</a>
-              <a href={`${base}todo/`}>Todo List</a>
-              <a href={`${base}math-toolkit/`}>Mathematical Toolkit</a>
-              <span class="nav-submenu-label">Statistics</span>
-              <a href={`${base}statistics/`}>阅读数据</a>
-              <a href={`${base}posts/caseboard-xiang-zhen-tan-yi-yang-zuo-ke-yan/`}>Caseboard 文章</a>
+              <a href="https://www.haibinlaiblog.top/index.php/clipboard/" data-en="Clipboard">剪贴板</a>
+              <a href={`${base}todo/`} data-zh="待办事项">Todo List</a>
+              <a href={`${base}math-toolkit/`} data-zh="数学工具箱">Mathematical Toolkit</a>
+              <span class="nav-submenu-label" data-zh="统计">Statistics</span>
+              <a href={`${base}statistics/`} data-en="Reading statistics">阅读数据</a>
+              <a href={`${base}posts/caseboard-xiang-zhen-tan-yi-yang-zuo-ke-yan/`} data-en="About Caseboard">Caseboard 文章</a>
             </div>
           </div>
-          <a href={`${base}friends/`}>My Friends</a>
-          <a href="https://github.com/HaibinLai" rel="me">My Github</a>
-          <a href="https://haibinlai.github.io" rel="me">My CV</a>
+          <a href={`${base}friends/`} data-zh="友链">Friends</a>
+          <a href="https://github.com/HaibinLai" rel="me">GitHub</a>
+          <a href="https://haibinlai.github.io" rel="me" data-zh="简历">CV</a>
         </nav>
       </div>
     </header>
     <main><slot /></main>
     <footer class="site-footer">
       <span>Haibin Lai</span>
-      <span>Research, notes, and ordinary days.</span>
+      <span data-zh="研究、笔记与日常。">Research, notes, and ordinary days.</span>
     </footer>
     <script is:inline type="application/json" id="site-search-index" set:html={JSON.stringify(searchPosts).replace(/</g, '\\u003c')}></script>
     <script is:inline>
@@ -141,16 +156,20 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
           const query = normalize(searchInput.value).trim();
           if (!query) { closeSearch(); searchResults.replaceChildren(); return; }
           const terms = query.split(/\s+/).filter(Boolean);
-          const matches = searchIndex.map((post) => {
-            const title = normalize(post.title);
-            const description = normalize(post.description);
-            const category = normalize(post.category);
-            const tags = normalize((post.tags || []).join(' '));
+          const language = document.documentElement.dataset.siteLang;
+          const matches = searchIndex.map(({ versions, date }) => {
+            const post = versions.find((item) => item.language === language) || versions[0];
+            const other = versions.find((item) => item !== post);
+            const titles = versions.map((item) => normalize(item.title));
+            const title = titles.join(' ');
+            const description = normalize(versions.map((item) => item.description).join(' '));
+            const category = normalize(versions.map((item) => item.category).join(' '));
+            const tags = normalize(versions.flatMap((item) => item.tags).join(' '));
             const haystack = `${title} ${category} ${tags} ${description}`;
             if (!terms.every((term) => haystack.includes(term))) return null;
             let score = 0;
-            if (title === query) score += 120;
-            if (title.startsWith(query)) score += 70;
+            if (titles.includes(query)) score += 120;
+            if (titles.some((item) => item.startsWith(query))) score += 70;
             if (title.includes(query)) score += 45;
             terms.forEach((term) => {
               if (title.includes(term)) score += 18;
@@ -158,15 +177,17 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
               if (tags.includes(term)) score += 7;
               if (description.includes(term)) score += 2;
             });
-            return { post, score };
-          }).filter(Boolean).sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date)).slice(0, 8);
+            return { post, other, date, score };
+          }).filter(Boolean).sort((a, b) => b.score - a.score || b.date.localeCompare(a.date)).slice(0, 8);
 
           searchResults.replaceChildren();
           const heading = document.createElement('p');
           heading.className = 'search-results-heading';
-          heading.textContent = matches.length ? `${matches.length} 个最相关结果` : '没有找到相关文章';
+          heading.textContent = language === 'en'
+            ? (matches.length ? `Top results (${matches.length})` : 'No matching articles')
+            : (matches.length ? `${matches.length} 个最相关结果` : '没有找到相关文章');
           searchResults.append(heading);
-          matches.forEach(({ post }, index) => {
+          matches.forEach(({ post, other, date: publishedAt }, index) => {
             const link = document.createElement('a');
             link.href = post.href;
             link.setAttribute('role', 'option');
@@ -175,8 +196,8 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
             const title = document.createElement('strong');
             title.textContent = post.title;
             const meta = document.createElement('span');
-            const date = new Intl.DateTimeFormat(document.documentElement.lang || 'zh-CN', { year: 'numeric', month: 'short' }).format(new Date(post.date));
-            meta.textContent = `${post.category || 'Article'} · ${date}`;
+            const date = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(publishedAt));
+            meta.textContent = [other?.title, post.category, date].filter(Boolean).join(' · ');
             link.append(title, meta);
             searchResults.append(link);
           });
@@ -189,10 +210,12 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
           menuToggle?.setAttribute('aria-expanded', 'false');
         };
 
-        if (localStorage.getItem('haibin-theme') === 'dark') document.documentElement.classList.add('dark');
+        document.addEventListener('site-language-change', () => {
+          if (!searchResults.hidden) runSearch();
+        });
         themeToggle?.addEventListener('click', () => {
           document.documentElement.classList.toggle('dark');
-          localStorage.setItem('haibin-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+          try { localStorage.setItem('haibin-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch {}
         });
         menuToggle?.addEventListener('click', () => {
           const open = header?.classList.toggle('is-menu-open') ?? false;
@@ -214,6 +237,9 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
           if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchInput?.focus(); }
         });
       })();
+    </script>
+    <script>
+      import '../scripts/siteLanguage';
     </script>
     <ViewTracker path={viewPath} />
   </body>
