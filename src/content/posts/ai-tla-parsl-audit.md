@@ -1,15 +1,22 @@
 ---
 title: AI 能把一个大型分布式库建模到多深？以 Parsl 的 TLA+ 审计为例
 slug: ai-tla-parsl-audit
-description: Parsl 取走任务后，发送却报错了。这篇文章沿着一次失败追到源码，用 TLA+ 模型和 Python 测试看看任务到底去了哪。
+description: 对TLA+等形式化验证语言在分布式系统上的探索
 publishedAt: 2026-11-29
 category: Research
-tags: [TLA+, Parsl, Formal Methods, Distributed Systems, AI]
+tags:
+  - TLA+
+  - Parsl
+  - Formal Methods
+  - Distributed Systems
+  - AI
 language: zh-CN
 draft: false
 featuredBannerImage: images/parsl-tla/cover.png
 showCitation: true
-cardImage: "https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-11/ai-tla-parsl-audit.webp"
+cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-11/ai-tla-parsl-audit.webp
+categories: []
+publisherRevision: 5b3540af-244c-4f19-a3db-0eecc705050b
 ---
 
 > 本文基于 [`tla-plus-parsl`](https://github.com/HaibinLai/tla-plus-parsl) 仓库的 `4424eb0` 版本。文中的 BUG 编号是项目内部的审计记录，不代表 Parsl 上游已经确认或修复相应问题。
