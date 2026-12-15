@@ -1,17 +1,20 @@
 ---
-title: "重读 PipeDream：从 1F1B 到梯度延迟"
-description: "我认为理解 PipeDream 最好的方式，就是按照作者设计系统时所遇到的问题，一步步推导下去。"
-publishedAt: "2026-12-14T12:27:49-06:00"
+title: 重读 PipeDream：从 1F1B 到梯度延迟
+description: 对Pipeline Parallelism的思考
+publishedAt: 2026-12-14T12:27:49-06:00
 category: Paper Reading
 categories: []
-tags: [MLSys, Pipeline Parallelism, Distributed Training]
+tags:
+  - MLSys
+  - Pipeline Parallelism
+  - Distributed Training
 language: zh-CN
 translationKey: revisiting-pipedream
 draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/misc/paste-20261214-120650-5fe2d1b7791c.png
 cardImageFit: contain
-publisherRevision: 0a074dce-c8b9-47f9-b534-8b614b900c2b
+publisherRevision: 0f453f66-44f3-4605-848d-21256b625398
 ---
 
 **SOSP 2019** · [PipeDream: Generalized Pipeline Parallelism for DNN Training](https://www.microsoft.com/en-us/research/publication/pipedream-generalized-pipeline-parallelism-for-dnn-training/)
