@@ -1,6 +1,6 @@
 ---
 title: 重读 Adam
-description: 梯度相差 100 倍，为什么 Adam 第一步几乎走得一样远？从动量、二阶矩和偏差修正推到更新公式，再用 MNIST 和一个凸优化反例检验直觉。
+description: 对Adam工作的出发点和优化思路进行思考
 publishedAt: 2026-12-14
 updatedAt: 2026-12-14
 category: Paper Reading
@@ -14,6 +14,7 @@ draft: false
 showCitation: true
 cardImage: https://raw.githubusercontent.com/HaibinLai/image-backend/main/2026-12/paper-reading-iclr15-adam-a-method-for-stochastic-optimization/adam-figure-2a-63a9638efed2.png
 cardImageFit: contain
+publisherRevision: f2315536-eea2-4787-a63f-b10262994f4f
 ---
 
 [Adam: A Method for Stochastic Optimization](https://arxiv.org/pdf/1412.6980)
