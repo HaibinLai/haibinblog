@@ -46,8 +46,8 @@ const pairs = [...translations.values()].flatMap((versions) => {
           </summary>
           <fieldset>
             <legend>双语文章默认语言</legend>
-            <label><input type="radio" name="home-language" value="zh-CN" checked /> 中文</label>
-            <label><input type="radio" name="home-language" value="en" /> English</label>
+            <label><input type="radio" name="home-language" value="zh-CN" /> 中文</label>
+            <label><input type="radio" name="home-language" value="en" checked /> English</label>
           </fieldset>
         </details>
       )}
@@ -210,7 +210,7 @@ const pairs = [...translations.values()].flatMap((versions) => {
       if (pairs.length) {
         const key = 'haibin-home-bilingual-language';
         const display = (language) => {
-          const english = language === 'en';
+          const english = language !== 'zh-CN';
           settings.querySelector(english ? '[value="en"]' : '[value="zh-CN"]').checked = true;
           for (const [zh, en] of pairs) {
             zh.hidden = english;
