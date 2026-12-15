@@ -12,6 +12,10 @@ import remarkCallouts from './src/plugins/remark-callouts.mjs';
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://haibinlai.github.io',
   base: process.env.PUBLIC_BASE_PATH || '/haibinblog/',
+  // All pages and version.json must identify the same static build.
+  vite: {
+    define: { 'import.meta.env.SITE_BUILD_TIME': JSON.stringify(Date.now()) },
+  },
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath, remarkCallouts],

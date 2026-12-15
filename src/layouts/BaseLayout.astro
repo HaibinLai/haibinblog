@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import UpdateNotice from '../components/UpdateNotice.astro';
 import ViewTracker from '../components/ViewTracker.astro';
 import { getCollection } from 'astro:content';
 
@@ -215,6 +216,7 @@ const searchPosts = (await getCollection('posts', ({ data }) => !data.draft && !
         });
       })();
     </script>
+    {import.meta.env.PROD && <UpdateNotice lang={lang} />}
     <ViewTracker path={viewPath} />
   </body>
 </html>
